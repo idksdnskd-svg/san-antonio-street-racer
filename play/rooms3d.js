@@ -208,7 +208,7 @@
   }
   const tracer = new T.Mesh(new T.BoxGeometry(1, 1.6, 1.6), new T.MeshBasicMaterial({color: '#fff6c8'})), flash = new T.Mesh(new T.IcosahedronGeometry(6, 0), new T.MeshBasicMaterial({color: '#ffd98a'})), ball = new T.Mesh(new T.SphereGeometry(5.5, 18, 12), new T.MeshPhongMaterial({color: '#e0702a', shininess: 20})), star = new T.Object3D(); ball.castShadow = true; scene.add(tracer, flash, ball);
   let look = 0, square = 0; const rest = {k: 0, eye: new T.Vector3(), at: new T.Vector3()}, eye = new T.Vector3(), head = new T.Vector3(), V = new T.Vector3(), beamRay = new T.Ray(), ray = new T.Raycaster();
-  function person(p, x, z, a) { const key = lookKey(p); let e = folk.get(p); if (!e || e.key !== key) { if (e) discard(e.mesh); e = {mesh: makePerson(p), key, a}; e.mesh.scale.setScalar(SIZE); scene.add(e.mesh); folk.set(p, e); } e.a += angle(a - e.a) * .15; e.mesh.position.set(x, 0, z); e.mesh.rotation.y = -(p === me ? a : e.a); pose(e.mesh, p); return e.mesh; }
+  function person(p, x, z, a) { const key = lookKey(p); let e = folk.get(p); if (!e || e.key !== key) { if (e) discard(e.mesh); e = {mesh: makePerson(p), key, a}; e.mesh.scale.setScalar(SIZE); scene.add(e.mesh); folk.set(p, e); } e.a += angle(a - e.a) * .15; e.mesh.position.set(x, (p.hop || 0) * SIZE, z); e.mesh.rotation.y = -(p === me ? a : e.a); pose(e.mesh, p); return e.mesh; }
   const blood = gore?.kit(scene, .8);
   let leaves = []; // the room's own double doors
   view3d.room = dt => {

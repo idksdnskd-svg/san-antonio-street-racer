@@ -25,9 +25,9 @@ controls = (() => {
 
   // ---------- The list of controls ----------
   const LIST = {
-    pad: [['LS', 'Steer, walk'], ['RT', 'Gas. On foot, punch or shoot'], ['LT', 'Brake and reverse. On foot, draw gun'], ['A', 'Race, talk, go in, select'], ['B', 'Drift. On foot, sit down. In menus, back'], ['X', 'Hold to boost or run'], ['Y', 'Get in or out'], ['LB', 'Switch 3D and 2D'], ['RB', 'Next radio station'], ['↑', 'Phone'], ['↓', 'This list'], ['←', 'Pick an item'], ['→', 'Use the item'], ['View', 'Map and travel'], ['Menu', 'Pause and settings'], ['LS press', 'Players online'], ['RS press', 'Clock on or off work']],
-    keyboard: [['W A S D', 'Drive or walk'], ['Shift', 'Boost or run'], ['Space', 'Drift. On foot, punch or shoot'], ['E', 'Race, talk, go in'], ['F', 'Get in or out'], ['Q', 'Draw gun'], ['X', 'Sit down'], ['1 to 6', 'Pick an item'], ['U', 'Use the item'], ['M', 'Map and travel'], ['P', 'Phone'], ['G', 'Pause and settings'], ['C', 'Switch 3D and 2D'], ['R', 'Next radio station'], ['V', 'Sound on or off'], ['J', 'Clock on or off work'], ['O', 'Players online'], ['T', 'Chat online'], ['Esc', 'Main menu']],
-    touch: [['Thumbstick', 'Steer, walk'], ['Drag', 'Look around'], ['Gas', 'Drive'], ['Brake', 'Slow down, then reverse'], ['Boost', 'Go faster. On foot, run'], ['Drift', 'Slide. On foot, punch or shoot'], ['Pink button', 'Race, talk, go in'], ['Purple button', 'Get in or out'], ['Teal button', 'Sit down'], ['Map', 'Tap to travel'], ['Phone', 'Calls, story, shops'], ['Gear', 'Pause and settings']]};
+    pad: [['LS', 'Steer, walk'], ['RT', 'Gas. On foot, punch or shoot'], ['LT', 'Brake and reverse. On foot, draw gun'], ['A', 'Race, talk, go in, select'], ['B', 'Drift. On foot, jump, or sit down by a seat. In menus, back'], ['X', 'Hold to boost or run'], ['Y', 'Get in or out'], ['LB', 'Switch 3D and 2D'], ['RB', 'Next radio station'], ['↑', 'Phone'], ['↓', 'This list'], ['←', 'Pick an item'], ['→', 'Use the item'], ['View', 'Map and travel'], ['Menu', 'Pause and settings'], ['LS press', 'Players online'], ['RS press', 'Clock on or off work']],
+    keyboard: [['W A S D', 'Drive or walk'], ['Shift', 'Boost or run'], ['Space', 'Drift. On foot, punch or shoot'], ['B', 'Jump'], ['E', 'Race, talk, go in'], ['F', 'Get in or out'], ['Q', 'Draw gun'], ['X', 'Sit down'], ['1 to 6', 'Pick an item'], ['U', 'Use the item'], ['M', 'Map and travel'], ['P', 'Phone'], ['G', 'Pause and settings'], ['C', 'Switch 3D and 2D'], ['R', 'Next radio station'], ['V', 'Sound on or off'], ['J', 'Clock on or off work'], ['O', 'Players online'], ['T', 'Chat online'], ['Esc', 'Main menu']],
+    touch: [['Thumbstick', 'Steer, walk'], ['Drag', 'Look around'], ['Gas', 'Drive'], ['Brake', 'Slow down, then reverse'], ['Boost', 'Go faster. On foot, run'], ['Drift', 'Slide. On foot, punch or shoot'], ['Jump', 'Jump, on foot'], ['Pink button', 'Race, talk, go in'], ['Purple button', 'Get in or out'], ['Teal button', 'Sit down'], ['Map', 'Tap to travel'], ['Phone', 'Calls, story, shops'], ['Gear', 'Pause and settings']]};
   const guiding = () => !$('menu').hidden && !$('guide').hidden;
   function guide(note = '') {
     if (phone?.shown()) phone.close(); openMenu(mode === 'pad' ? 'Xbox controls' : mode === 'touch' ? 'Mobile controls' : 'Keyboard controls', note || (mode === 'pad' ? 'The game is paused. Press D-pad down again to close this.' : 'The game is paused.'), []);
@@ -54,7 +54,7 @@ controls = (() => {
 
   // ---------- Controller ----------
   const B = {A: 0, B: 1, X: 2, Y: 3, LB: 4, RB: 5, LT: 6, RT: 7, VIEW: 8, MENU: 9, L3: 10, R3: 11, UP: 12, DOWN: 13, LEFT: 14, RIGHT: 15};
-  let was = [], pointer = null, turbo = 0, going = '', seen = false, reeling = false;
+  let was = [], pointer = null, turbo = 0, going = '', seen = false, reeling = false, hopped = false;
   const pads = () => { try { return [...(navigator.getGamepads?.() || [])].filter(p => p?.connected); } catch { return []; } }, find = () => { const all = pads(); return all.find(p => p.mapping === 'standard') || all[0] || null; };
   const press = code => dispatchEvent(new KeyboardEvent('keydown', {code, cancelable: true})), lift = code => dispatchEvent(new KeyboardEvent('keyup', {code}));
   const chatting = () => !$('chat').hidden, layer = () => !$('finale').hidden ? $('finale') : title?.shown() ? $('title') : !$('talk').hidden ? $('talk') : !$('menu').hidden ? $('menu') : null;
@@ -84,11 +84,11 @@ controls = (() => {
     if (!playing) return release();
     if (big && !menuing) { aim(x, y, dt, hit(B.A)); if (hit(B.B) || hit(B.VIEW)) bigMap(); return release(); }
     if (!menuing) {
-      if (hit(B.A) && now - clicked > 500) { press('KeyE'); reeling = true; } if (hit(B.B) && afoot()) press('KeyX'); if (hit(B.UP)) press('KeyP'); if (hit(B.DOWN)) return guide(); if (hit(B.LEFT)) items(); if (hit(B.RIGHT)) press('KeyU');
+      if (hit(B.A) && now - clicked > 500) { press('KeyE'); reeling = true; } if (hit(B.B) && afoot()) { if (cozy?.alt()) press('KeyX'); else hopped = true; } if (hit(B.UP)) press('KeyP'); if (hit(B.DOWN)) return guide(); if (hit(B.LEFT)) items(); if (hit(B.RIGHT)) press('KeyU');
     }
     if (reeling && !down(B.A)) { reeling = false; lift('KeyE'); }
     if (hit(B.Y)) press('KeyF'); if (hit(B.LT) && afoot()) press('KeyQ'); if (hit(B.LB)) press('KeyC'); if (hit(B.RB)) press('KeyR'); if (hit(B.VIEW)) press('KeyM'); if (hit(B.L3)) press('KeyO'); if (hit(B.R3)) press('KeyJ'); if (hit(B.MENU)) return settings.show(); if (layer()) return release();
-    const now2 = lean(x, y), gas = v(B.RT), stop = v(B.LT); if (afoot()) now2.drift = gas > .35; else { now2.up = gas > .06 ? gas : 0; now2.down = stop > .06 ? stop : 0; now2.drift = down(B.B) && !menuing; } now2.boost = down(B.X); hold(now2);
+    const now2 = lean(x, y), gas = v(B.RT), stop = v(B.LT); if (afoot()) now2.drift = gas > .35; else { now2.up = gas > .06 ? gas : 0; now2.down = stop > .06 ? stop : 0; now2.drift = down(B.B) && !menuing; } now2.boost = down(B.X); if (!down(B.B)) hopped = false; now2.jump = hopped && afoot(); hold(now2);
   }
   addEventListener('gamepadconnected', () => { if (title?.shown()) title.refresh(); else if (mode === 'pad') say('Controller connected', 'Press D-pad down for the controls list.', 4); });
   addEventListener('gamepaddisconnected', () => { release(); was = []; if (mode !== 'pad' || find()) return; if (title?.shown()) title.refresh(); else if ($('menu').hidden && !story?.talking()) guide('Your controller disconnected, so the game is paused. Turn it back on and press any button.'); });
@@ -144,6 +144,7 @@ controls = (() => {
   const TURN = ['race', 'foot', 'gun', 'sit'].map($);
   function round() {
     const on = mode === 'touch'; if (on) $('shoot').hidden = me.foot && !me.gun && !me.fishing && !campus?.busy() && !boss?.busy() && !canPunch(); else $('shoot').hidden = false; // Punch and Shoot share the spot where Gas was. It goes away where you can do neither
+    $('jump').hidden = !on || !(canJump() || me.leap);
     for (const b of TURN) { if (!on) { b.style.fontSize = ''; b.removeAttribute('aria-label'); continue; } const full = b.textContent.trim(), text = b.id === 'race' && /^Race /.test(full) ? 'Race' : full, long = Math.max(...text.split(' ').map(w => w.length)); b.setAttribute('aria-label', full); b.textContent = text; b.style.fontSize = (long < 6 && text.length < 11 ? 17 : long < 8 && text.length < 17 ? 14 : 11.5) + 'px'; }
   }
   document.addEventListener('contextmenu', e => { if (mode === 'touch' && e.target.tagName !== 'INPUT') e.preventDefault(); });

@@ -306,7 +306,7 @@
     if (c.tow) m.amber.visible = Math.floor(clock * 4) % 2 === 0;
     if (c.cop) { const on = Math.floor(clock * 6) % 2 && stars() && !(c.wreck > clock); m.red.visible = !!on; m.blue.visible = !on; }
   }
-  function posePerson(p) { const lo = farOff(p, pool.get(p)?.mesh.lo, 300) && !p.act && !p.fight && !p.hurt && !p.hero, m = show(p, lo ? q => Object.assign(GFX.people.makeFar(q), {lo}) : makePerson, lookKey(p) + lo); if (!m) return; m.position.set(p.x, settleTo(m, p), p.y); m.rotation.y = -p.a; if (p.big) m.scale.setScalar(p.big); if (p.boat && p.fishing) m.position.y += 4; pose(m, p); const near = p === me || dist(p, me) < 480; if (m.near !== near) { m.near = near; m.traverse(o => { if (o.isMesh) o.castShadow = near; }); } }
+  function posePerson(p) { const lo = farOff(p, pool.get(p)?.mesh.lo, 300) && !p.act && !p.leap && !p.fight && !p.hurt && !p.hero, m = show(p, lo ? q => Object.assign(GFX.people.makeFar(q), {lo}) : makePerson, lookKey(p) + lo); if (!m) return; m.position.set(p.x, settleTo(m, p) + (p.hop || 0), p.y); m.rotation.y = -p.a; if (p.big) m.scale.setScalar(p.big); if (p.boat && p.fishing) m.position.y += 4; pose(m, p); const near = p === me || dist(p, me) < 480; if (m.near !== near) { m.near = near; m.traverse(o => { if (o.isMesh) o.castShadow = near; }); } }
 
   // ---------- Small moving things reuse a fixed set of meshes ----------
   const stock = (n, geo, material) => Array.from({length: n}, () => { const m = new T.Mesh(geo, material()); m.visible = false; scene.add(m); return m; }), use = (list, items, place) => list.forEach((m, i) => { m.visible = i < items.length; if (m.visible) place(m, items[i]); });
@@ -354,6 +354,7 @@
     if (rivers) { // on the water the camera comes down between the banks, low enough to follow you under a bridge
       const at = {x: eye.x, y: eye.z}, f = rivers.floor(at); let y = Math.max(low + 26 + up, f + (f > -16 ? 20 : 9)); if (rivers.bridge(at) && f < -24) y = Math.min(y, -18); down = lerp(down, me.under ? 1 : 0, .07); if (down > .02) { eye.y = lerp(eye.y, y, down); if (me.under && down > .9) eye.y = Math.max(eye.y, f + 6); aimAt.y = lerp(aimAt.y, low + tip + (me.swim ? 8 : 24), down); }
     }
+    if (me.hop) { eye.y += me.hop * .3; aimAt.y += me.hop * .55; } // the camera follows a jump, but not all the way
     { const q = air?.cam() || street?.cam() || campus?.cam() || boss?.cam() || cozy?.view(); if (q) { V.set(q[0], q[1], q[2]); Z.set(q[3], q[4], q[5]); if (!shot.on || shot.eye.distanceTo(V) > 900) { shot.eye.copy(shot.on ? V : eye); shot.at.copy(shot.on ? Z : aimAt); } if (q.cut) { shot.eye.copy(V); shot.at.copy(Z); } const k = 1 - Math.exp(-6 * dt); shot.eye.lerp(V, k); shot.at.lerp(Z, k); eye.copy(shot.eye); aimAt.copy(shot.at); look = me.a; controls?.center(); } shot.on = !!q; } camera.position.copy(eye); camera.lookAt(aimAt); sky.position.copy(eye);
   }
   function setLight() {
