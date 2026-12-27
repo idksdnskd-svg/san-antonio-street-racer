@@ -108,7 +108,7 @@ cozy = (() => {
 
   // ---------- Sitting outside: the campus benches and the stadium stands ----------
   function outside() {
-    if (inside || !me.foot || me.gun || me.swim || !campus?.zone(me) || campus.busy()) return null; if (pose) return null; outs ||= campus.benches.map(b => ({kind: 'park', mode: 'sit', out: true, x: b.x, y: b.y, a: Math.PI / 2 - b.t, top: 13}));
+    if (inside || !me.foot || me.gun || me.swim || (!campus?.zone(me) && !parks?.at(me)) || campus.busy()) return null; if (pose) return null; outs ||= [...campus.benches, ...(parks?.benches || [])].map(b => ({kind: 'park', mode: 'sit', out: true, x: b.x, y: b.y, a: Math.PI / 2 - b.t, top: 13}));
     const b = outs.filter(b => dist(b, me) < 38).sort((a, b) => dist(a, me) - dist(b, me))[0]; if (b) return {label: 'Sit down', run: () => settle(b)};
     const {ST} = campus, up = me.y < ST.y, edge = Math.abs(me.y - ST.y) - 430; if (Math.abs(me.x - ST.x) > 500 || edge > 5 || edge < -46) return null; return {label: 'Sit in the stands', run: () => { for (let r = 2; r < 9; r++) { const y = ST.y + (up ? -1 : 1) * (430 + (r + .5) * 14.7); for (const dx of [0, 14, -14, 28, -28]) { const x = me.x + dx; if (!campus.crowd.some(c => c.up === up && c.row === r && Math.abs(c.x - x) < 11)) return settle({kind: 'stands', mode: 'sit', out: true, x, y, a: up ? S : N, top: 17 + r * 11}); } } }};
   }
