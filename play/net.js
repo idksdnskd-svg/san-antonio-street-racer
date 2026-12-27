@@ -79,14 +79,14 @@ net = (() => {
   let before = performance.now(); function tick() {
     const now = performance.now(), dt = Math.min(.1, (now - before) / 1000); before = now; if (!room) return;
     for (const m of mates.values()) { const age = Math.min(.35, (now - m.when) / 1000), x = m.tx + m.vx * age, y = m.ty + m.vy * age, far = Math.hypot(x - m.x, y - m.y), k = far > 500 ? 1 : 1 - Math.exp(-11 * dt), ox = m.x, oy = m.y; m.x += (x - m.x) * k; m.y += (y - m.y) * k; m.a += angle(m.ta - m.a) * (1 - Math.exp(-12 * dt)); m.v = Math.hypot(m.vx, m.vy); if (far < 500) m.step += Math.hypot(m.x - ox, m.y - oy) / 14; hopping(m, dt); if (m.swim) { m.back = m.vx * Math.cos(m.a) + m.vy * Math.sin(m.a) < -5; paddle(m, dt); } m.act = now < (m.waving || 0) ? 'wave' : undefined; }
-    for (const m of mates.values()) if (m.aimed && clock >= m.aimed.t) { const {n} = m.aimed; m.aimed = null; if (!me.foot || me.boat || clock < safe || inside || !fights(m) || dist(m, me) > 60) continue; const a = Math.atan2(me.y - m.y, me.x - m.x); health -= [.07, .09, .14][n]; hurtBy = m; me.hurt = {at: clock, n, a, back: Math.cos(angle(a - me.a)) > 0}; thud(n); if (n) gore?.spray(me.x, me.y, 27, a, n * 3, 80, .8); }
+    for (const m of mates.values()) if (m.aimed && clock >= m.aimed.t) { const {n} = m.aimed; m.aimed = null; if (!me.foot || me.boat || clock < safe || inside || !fights(m) || dist(m, me) > 60) continue; const a = Math.atan2(me.y - m.y, me.x - m.x); vitals?.hurt([.07, .09, .14][n], a, {from: m}); me.hurt = {at: clock, n, a, back: Math.cos(angle(a - me.a)) > 0}; thud(n); if (n) gore?.spray(me.x, me.y, 27, a, n * 3, 80, .8); }
     if (invite && now > invite.until) invite = null; if (asked && now > asked.until) { say('No answer', 'They did not take the race this time.', 4); asked = null; tell({rq: null}); }
     if (held && !race) { if (!held.over) tell({rg: {id: held.id, n: -1, t: 0}}); held = null; }
-    if (health <= 0 && hurtBy) { const by = hurtBy; hurtBy = null; count++; tell({ko: {i: count, by: by.id}}); note2(`${by.name} took you down`); safe = clock + 5; caught('You are down', `${by.name} got you.`, .05); }
     const host = [mine, ...mates.keys()].sort()[0]; if (host && host !== mine) { const t = mates.get(host)?.time; if (t != null && Math.abs((t - save.time + 36) % 24 - 12) > .25) save.time = t; }
     if (me.act === 'wave' && now > waveUntil) me.act = null; if (now - sentAt > 80) push(); if (sayUntil && now > sayUntil) drawLog();
   }
-  let hurtBy = null; function push(all) {
+  function downed(by) { count++; tell({ko: {i: count, by: by.id}}); note2(`${by.name} took you down`); safe = clock + 5; caught('You are down', `${by.name} got you.`, .05); } // health.js calls this when another player landed the last hit
+  function push(all) {
     sentAt = performance.now(); const r = Math.round, away = title?.shown() || !$('menu').hidden || document.hidden, at = {x: r(me.x), y: r(me.y), a: +me.a.toFixed(2), u: away ? 0 : r(me.vx || 0), w: away ? 0 : r(me.vy || 0)}; if (me.foot) at.f = 1; if (me.gun) at.g = 1; if (me.swim) at.s = 1; if (me.leap && !me.leap.land) at.j = 1; if (me.boat) at.b = me.boat.kind; if (inside) at.i = line(inside.name, 40); if (away) at.z = 1; if (air?.busy() || me.hidden) at.h = 1;
     const body = {at, cr: {c: (me.foot && parked || me).color, s: (me.foot && parked || me).stripe || '', k: (me.foot && parked || me).kind || 'car'}, lk: {s: save.look.shirt || '#d81e6a', h: save.look.color, c: save.look.cut, p: save.look.pants || '', o: save.look.shoes || ''}, pk: me.foot && parked ? {x: r(parked.x), y: r(parked.y), a: +parked.a.toFixed(2)} : null, pv: save.pvp !== false}, text = JSON.stringify(body);
     if (all || sentAt - lastTime > 2000) { lastTime = sentAt; body.tm = +save.time.toFixed(2); } else if (text === was) return; was = text; tell(body);
@@ -94,7 +94,7 @@ net = (() => {
   let shots = 0; const fired = b => { if (room) tell({sh: {i: ++shots, x: Math.round(b.x), y: Math.round(b.y), a: +b.a.toFixed(3)}}); };
   let jabs = 0; const swung = (n, foe) => { if (room) tell({ph: {i: ++jabs, n, to: mates.has(foe?.id) ? foe.id : ''}}); };
   const near = r => [...mates.values()].filter(m => !m.gone && dist(m, me) < r).sort((a, b) => dist(a, me) - dist(b, me)), live = () => near(2600).slice(0, 14);
-  function wound(b) { if (!b.harm || clock < safe || inside || !fights(b.mate)) return; health -= me.foot ? .12 : .06; hurtBy = b.mate; puff(b.x, b.y, '#ff5a4d', .2); if (me.foot) gore?.spray(me.x, me.y, 22, b.a, 9, 130, .8); }
+  function wound(b) { if (!b.harm || clock < safe || inside || !fights(b.mate)) return; puff(b.x, b.y, '#ff5a4d', .2); vitals?.hurt(me.foot ? .12 : .06, b.a, {from: b.mate, blood: 9}); }
   function struck(path, b) { const m = live().find(m => segDist(m, path) < (m.foot ? 16 : 24)); if (!m) return false; puff(m.x, m.y, m.foot ? '#ff5a4d' : '#ffd23f', .18); if (m.foot && fights(m)) gore?.spray(m.x, m.y, 22, b.a, 6, 120, .7); return true; }
 
   // ---------- Chat ----------
@@ -120,6 +120,6 @@ net = (() => {
   }
   let waves = 0; $('crowd').onclick = e => { e.currentTarget.blur(); panel(); }; $('talkto').onclick = openChat;
   function hud() { $('online').hidden = !room; if (room) $('crowd').textContent = `Players ${mates.size + 1}${controls?.mode() === 'keyboard' ? ' (O)' : ''}`; }
-  return {join, leave, rename, tick, tickRace, fired, swung, wound, struck, action, panel, openChat, hud, challenge, accept, on: () => !!room, state: () => state, name: () => name, code: () => code, all: () => [...mates.values()], targets: () => near(520).filter(m => fights(m)),
+  return {join, leave, rename, tick, tickRace, fired, swung, downed, wound, struck, action, panel, openChat, hud, challenge, accept, on: () => !!room, state: () => state, name: () => name, code: () => code, all: () => [...mates.values()], targets: () => near(520).filter(m => fights(m)),
     folks: () => live().filter(m => m.foot), cars: () => live().flatMap(m => m.foot ? m.park ? [m.park] : [] : [m]), places: () => [...mates.values()].map(spot), tags: () => { const now = performance.now(); return live().map(m => ({t: now < (m.wordsUntil || 0) ? `${m.name}: ${m.words.length > 34 ? m.words.slice(0, 33) + '…' : m.words}` : m.name, x: m.x, y: m.y, h: m.foot ? 54 : 48, c: GREEN, far: 1600})); }};
 })();
