@@ -13,7 +13,7 @@ police = (() => {
   const beside = (c, side, out) => ({x: c.x + Math.cos(c.a) * 2 + Math.sin(c.a) * out * side, y: c.y + Math.sin(c.a) * 2 - Math.cos(c.a) * out * side}); // side 1 is the driver's
 
   // ---------- In and out of the car ----------
-  const roomy = (c, side) => { const p = beside(c, side, 36); return !solid(p.x, p.y, 8); }, door = (c, side) => roomy(c, side) || !roomy(c, -side) ? side : -side; // not into a wall
+  const roomy = (c, side) => { const p = beside(c, side, 36); return !solid(p.x, p.y, 8) && !wet(p); }, door = (c, side) => roomy(c, side) || !roomy(c, -side) ? side : -side; // not into a wall or the river
   const recruit = (c, side) => ({...beside(c, side, 14), a: c.a - Math.PI / 2 * side, car: c, side, uniform: true, shirt: NAVY, style: 'shirt', pants: '#161c2e', shoes: '#14151a', skin: pick(SKIN), hair: pick(HAIR.slice(0, 3)), cut: pick(['short', 'fade']), step: 0, vx: 0, vy: 0, panic: 0, down: 0, life: LIFE, reload: 1 + rand(1.5), hold: 0, aim: 0});
   function getOut(c) {
     c.v = 0; c.empty = true; for (let i = 0; i < c.crew; i++) officers.push(Object.assign(recruit(c, door(c, i ? -1 : 1)), {move: {t: 0, way: 1}, act: 'getin', bend: 1})); c.crew = 0;
@@ -69,7 +69,8 @@ police = (() => {
   // ---------- Cars: when to stop and let them out ----------
   function park(c, sees, dt) { // called for each police car that is after you. True when it should not drive on
     c.crew ??= stars() >= 3 ? 2 : 1; if (c.held) { c.v = 0; return true; } if (!c.crew) { c.v = Math.max(0, c.v - 600 * dt); return true; } if (ours(c).length) { c.v = 0; return true; } // waiting for a partner
-    if (!afoot() || !(sees || inside)) return false; const d = dist(c, me), stop = d < 150 + c.v * c.v / 1200 || (d < 620 && (c.stuck > .8 || (!wet(c) && wet({x: c.x + Math.cos(c.a) * (50 + c.v * c.v / 1200), y: c.y + Math.sin(c.a) * (50 + c.v * c.v / 1200)})))); // or at the edge of the water if (!stop && !c.stopping) return false; if (d > 620) { c.stopping = false; return false; }
+    if (!afoot() || !(sees || inside)) return false; const d = dist(c, me), stop = d < 240 + c.v * c.v / 1200 || (d < 620 && (c.stuck > .8 || (!wet(c) && wet({x: c.x + Math.cos(c.a) * (50 + c.v * c.v / 1200), y: c.y + Math.sin(c.a) * (50 + c.v * c.v / 1200)})))); // or at the edge of the water
+    if (!stop && !c.stopping) return false; if (d > 620) { c.stopping = false; return false; }
     c.stopping = true; c.v = Math.max(0, c.v - 650 * dt); c.x += Math.cos(c.a) * c.v * dt; c.y += Math.sin(c.a) * c.v * dt; if (c.v < 5) { c.stopping = false; if (alive().length < MOST) getOut(c); } return true;
   }
 
