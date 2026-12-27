@@ -371,7 +371,7 @@ function routeTo(start, end, ban) { // shortest route over the road network
 
 // ---------- Racing ----------
 let race = null, msgUntil = 0, clock = 0, phone = null, story = null, title = null; // phone.js, story.js and menu.js fill in the last three
-const extras = kind => [...(kind === 'folks' ? [...(campus?.folks() || []), ...(candelas?.folks() || []), ...(towns?.folks() || []), ...(boss?.folks() || []), ...(airport?.folks() || [])] : []), ...(phone?.[kind]() || []), ...(story?.[kind]() || []), ...(kind === 'cars' ? street?.still() || [] : []), ...(net?.[kind]?.() || [])]; // cars, people and boxes they add to the world
+const extras = kind => [...(kind === 'folks' ? [...(campus?.folks() || []), ...(candelas?.folks() || []), ...(towns?.folks() || []), ...(boss?.folks() || []), ...(airport?.folks() || []), ...(police?.all() || [])] : []), ...(phone?.[kind]() || []), ...(story?.[kind]() || []), ...(kind === 'cars' ? street?.still() || [] : []), ...(net?.[kind]?.() || [])]; // cars, people and boxes they add to the world
 function say(title, text = '', secs = 5) { $('msg').replaceChildren(Object.assign(document.createElement('b'), {textContent: title}), controls?.words(text) ?? text); msgUntil = clock + secs; }
 const nearby = () => [...RIVALS, ...traffic].filter(c => dist(c, me) < 230 && !(c.wreck > clock)).sort((a, b) => dist(a, me) - dist(b, me))[0];
 function raceKey(who) {
@@ -484,6 +484,7 @@ function bump(me, r, gap) { // keep a car or a person out of buildings, cars and
 
 const CUTS = {short: ['Short and neat', 15], fade: ['Skin fade', 20], curly: ['Curls', 25], curls: ['Loose curls', 28], long: ['Long hair', 30], afro: ['Afro', 30], mohawk: ['Mohawk', 35], bald: ['Shaved bald', 10]};
 let hunting = null; /* hunting.js fills this in: the wild animals */ let net = null, cities = null, boss = null, towns = null, candelas = null, atlas = null, air = null, gore = null, settings = null, controls = null; // settings.js fills in the last one. gore.js fills this in: blood, and how bodies fall
+let police = null; // police.js fills this in: officers who get out of their cars and chase you on foot
 let wheel = null, sights = null; // wheel.js and sights.js fill these in: the weapon wheel, and aiming your gun
 let pack = null, stores = null; // items.js: what you carry and your guns. stores.js: the gun store, Bass Pro Shops, Twin Peaks, Valero and H-E-B
 let street = null; // street.js fills this in: doors, taking cars and talking to strangers
@@ -516,7 +517,7 @@ function gunKey() { if (me.boat || street?.busy() || boss?.busy() || me.fishing 
 const BLOWS = [{t: .34, hit: .12, crime: .1}, {t: .4, hit: .15, crime: .1}, {t: .52, hit: .21, crime: .15}]; // t: how long it takes, hit: when it lands
 let swung = false;
 const canPunch = () => me.foot && !me.gun && !me.boat && !me.swim && !me.fishing && !me.hidden && !me.hop && !race && !street?.busy() && !campus?.busy() && !boss?.busy() && !cozy?.busy() && !air?.busy() && !(inside ? inside.room.calm || inside.place.type === 'home' : campus?.zone(me));
-function rivalsNear() { return inside ? inside.people.filter(p => !p.down) : [...people.filter(p => !p.down && Math.abs(p.x - me.x) < 90), ...(net?.targets() || []).filter(m => m.foot && !m.swim && !m.boat)]; }
+function rivalsNear() { return inside ? inside.people.filter(p => !p.down) : [...(police?.alive() || []), ...people.filter(p => !p.down && Math.abs(p.x - me.x) < 90), ...(net?.targets() || []).filter(m => m.foot && !m.swim && !m.boat)]; }
 function boxing(dt) { // true while a punch is in the air. Called every frame on foot
   const want = !!(keys.drift || mouse.down), fresh = want && !swung, big = inside ? 1.45 : 1, m = inside || me; swung = want; let f = me.fight; if (f && (clock > f.until || me.gun || me.swim)) f = me.fight = null; if (!canPunch()) { me.fight = null; return false; }
   const busy = f && clock - f.at < BLOWS[f.n].t; if (fresh && busy) f.more = true;
@@ -533,7 +534,7 @@ function boxing(dt) { // true while a punch is in the air. Called every frame on
 function thud(n) { if (!au) return; const t = au.ctx.currentTime; note(au.fx, t, 150 - n * 18, .5 + n * .1, .13, 'triangle', .002, 48); hiss(au.fx, t, .3 + n * .08, .07, 'lowpass', 1100); }
 function land(p, n, big) { // a punch connects
   thud(n); const a = me.a, h = 27 * big; puffs.push({x: p.x - Math.cos(a) * 5, y: p.y - Math.sin(a) * 5, color: '#fff3d0', life: .12, full: .12, h, q: 2.2 * big}); if (net?.all().includes(p)) { p.hurt = {at: clock, n}; return; }
-  const front = Math.cos(angle(a - p.a)) < 0; p.hurt = {at: clock, n, back: !front, a}; p.blows = (p.blowsAt > clock - 12 ? p.blows || 0 : 0) + 1; p.blowsAt = clock; crime(BLOWS[n].crime); if (n) gore?.spray(p.x, p.y, 27, a, n * 3, 80, .8);
+  const front = Math.cos(angle(a - p.a)) < 0; p.hurt = {at: clock, n, back: !front, a}; p.blows = (p.blowsAt > clock - 12 ? p.blows || 0 : 0) + 1; p.blowsAt = clock; if (n) gore?.spray(p.x, p.y, 27, a, n * 3, 80, .8); if (police?.has(p)) return police.punched(p, n, a); crime(BLOWS[n].crime);
   if (p.blows > 2) { p.blows = 0; if (inside) p.down = 1; else p.down = clock + 20; crime(.3); if (gore) gore.floor(p, a); } else if (!inside) scare(p, 6); if (!inside) for (const q of people) if (q !== p && dist(q, me) < 260) scare(q, 4);
 }
 // Jumping: a quick crouch, up, down, and a bend of the knees as you land. people.js draws it from hop, how high off the ground you are, and leap
@@ -561,10 +562,10 @@ function walkMe(dt) {
   moveMe(dt); reload -= dt;
   if (me.swim) { me.gun = false; paddle(me, dt); return; }
   if (!me.gun || !(mouse.down || keys.drift) || campus?.zone(me)) return;
-  const reach = pack.gun().range, prey = !aimed && !mouse.down && hunting?.aim(reach), near = [...people, ...(net?.targets() || [])].filter(p => !p.down && dist(p, me) < Math.min(520, reach)).sort((a, b) => dist(a, me) - dist(b, me))[0];
+  const reach = pack.gun().range, prey = !aimed && !mouse.down && hunting?.aim(reach), handy = l => l.filter(p => !p.down && dist(p, me) < Math.min(520, reach)).sort((a, b) => dist(a, me) - dist(b, me))[0], near = handy((police?.alive() || []).filter(p => police.clearShot(me, p))) || handy([...people, ...(net?.targets() || [])]); // officers first
   if (aimed); else if (typeof prey === 'number') me.a = prey; else if (mouse.down) me.a = view3d.aim(mouse); else if (near) me.a = Math.atan2(near.y - me.y, near.x - me.x);
   if (reload > 0) return; const shot = pack.fire(); reload = shot ? shot.rate : .4; if (!shot) return;
-  const way = aimed ? sights.shot(me, [...people.filter(p => !p.down), ...(net?.targets() || []), ...(hunting?.all().filter(q => !q.down) || []), ...traffic, ...RIVALS, ...cops], reach) : me.a, flying = pack.bullets(shot, me.x, me.y, way); gunshot(1); bullets.push(...flying); net?.fired(flying[Math.floor(flying.length / 2)]); hunting?.heard(me); puff(me.x + Math.cos(way) * 34, me.y + Math.sin(way) * 34, '#ffd23f', .08);
+  const way = aimed ? sights.shot(me, [...people.filter(p => !p.down), ...(police?.alive() || []), ...(net?.targets() || []), ...(hunting?.all().filter(q => !q.down) || []), ...traffic, ...RIVALS, ...cops], reach) : me.a, flying = pack.bullets(shot, me.x, me.y, way); gunshot(1); bullets.push(...flying); net?.fired(flying[Math.floor(flying.length / 2)]); hunting?.heard(me); puff(me.x + Math.cos(way) * 34, me.y + Math.sin(way) * 34, '#ffd23f', .08);
   if (!hunting?.legal() && people.some(p => !p.down && dist(p, me) < 700)) crime(.08);
   for (const p of people) if (dist(p, me) < 700) scare(p, 5);
 }
@@ -605,9 +606,9 @@ function updateBullets(dt) {
     const path = {a: from, b}, hit = (list, r) => list.filter(o => segDist(o, path) < r).sort((p, q) => dist(p, from) - dist(q, from))[0];
     if (campus?.zone(b)) { b.life = 0; continue; } if (b.mate && !inside && segDist(me, path) < (me.foot ? 16 : 24)) { b.life = 0; net?.wound(b); continue; } if (!b.mate && !b.cop && net?.struck(path, b)) { b.life = 0; continue; } const wall = [...lotCars, ...(street?.still() || [])].some(c => dist(c, b) < 24) || near9(b).some(o => Math.abs(o.x - b.x) < o.w && Math.abs(o.y - b.y) < o.d) || LANDMARKS.some(l => Math.hypot(l.x - b.x, l.y - 30 - b.y) < 90);
     if (b.cop) { if (!inside && segDist(me, path) < (me.foot ? 16 : 24)) { b.life = 0; health -= me.foot ? .1 : .05; puff(b.x, b.y, '#ff5a4d', .2); if (me.foot) gore?.spray(me.x, me.y, 22, b.a, 9, 130, .8); } else if (wall) b.life = 0; continue; } if (b.mate) { if (wall) { puff(b.x, b.y, '#f3d3a4', .2); b.life = 0; } continue; }
-    const person = hit(people.filter(p => !p.down), 17), car = !person && hit([...traffic, ...RIVALS, ...cops], 24);
+    const person = hit([...people.filter(p => !p.down), ...(police?.alive() || [])], 17), car = !person && hit([...traffic, ...RIVALS, ...cops], 24);
     if (!person && !car && !wall && hunting?.struck(path, b)) { b.life = 0; continue; }
-    if (person) { knock(person, b.a); crime(1); } else if (car) {
+    if (person && police?.has(person)) police.shot(person, b); else if (person) { knock(person, b.a); crime(1); } else if (car) {
       puff(b.x, b.y, '#ffd23f', .15);
       if (!car.boss && !(car.wreck > clock)) { car.hits = (car.hits || 0) + (b.power || 1); crime(car.cop ? .15 : .1); if (car.hits >= (car.cop ? 6 : 4)) { car.hits = 0; car.wreck = clock + 12; crime(car.cop ? .8 : .4); } }
     }
@@ -626,7 +627,7 @@ function crime(amount) {
   const before = stars(); heat = Math.min(5, heat + amount); seenAt = {x: me.x, y: me.y}; seenTime = clock;
   if (!before && stars()) say('You are wanted', 'Police are on the way. Get out of their sight and stay hidden until the stars fade.', 6);
 }
-function clearHeat() { heat = 0; bust = 0; cops = []; seenAt = null; }
+function clearHeat() { heat = 0; bust = 0; cops = []; seenAt = null; police?.clear(); }
 function caught(title, text, share) { me.fishing = null; campus?.reset(); boss?.stop(); cozy?.clear(); Object.assign(me, {flooded: false, towed: false, soak: 0}); phone?.reset(); // busted or shot: pay up and start again downtown
   const fine = Math.round(save.cash * share); save.cash -= fine; if (race) endRace(); clearHeat(); rob = null; bullets = []; parked = null; health = 1; street?.fresh(); paint(me);
   inside = null; raid = 0; const home = SHOPS.find(p => p.type === 'home' && p.tier === save.home), at = me.x > 32000 || me.y > SIZE ? {...nearCity(me).back, a: Math.PI / 2} : home ? home.road : {x: 6450, y: 6130, a: 0};
@@ -652,29 +653,30 @@ function spawnCop() {
 }
 function updatePolice(dt) {
   const level = stars(), speed = Math.hypot(me.vx, me.vy);
-  if (!level) { heat = Math.max(0, heat - dt * .05); health = Math.min(1, health + dt * .1); cops = cops.filter(c => dist(c, me) < 1300); for (const c of cops) { c.v = 0; } return; }
-  const active = cops.filter(c => !(c.wreck > clock));
-  if (!inside && active.some(c => dist(c, me) < SIGHT)) { seenAt = {x: me.x, y: me.y}; seenTime = clock; for (const c of cops) c.goal = null; }
+  if (!level) { heat = Math.max(0, heat - dt * .05); health = Math.min(1, health + dt * .1); cops = cops.filter(c => dist(c, me) < 1300); for (const c of cops) { c.v = 0; } police?.tick(dt); return; }
+  const active = cops.filter(c => !(c.wreck > clock) && police?.manned(c) !== false), awake = active.filter(c => c.crew !== 0); // awake: somebody is sitting in it
+  if (!inside && (awake.some(c => dist(c, me) < SIGHT) || police?.sees())) { seenAt = {x: me.x, y: me.y}; seenTime = clock; for (const c of cops) c.goal = null; }
   const hidden = clock - seenTime;
   if (hidden > COOL_AFTER) { heat -= dt * .25; health = Math.min(1, health + dt * .05); if (!stars()) { clearHeat(); return say('You lost them', 'The police have given up the search.'); } }
-  cops = cops.filter(c => (!c.wreck || c.wreck > clock) && dist(c, me) < 4500);
-  if (active.length < level + 1) for (let i = 0; i < 4 && cops.length < level + 3; i++) { const n = cops.length; spawnCop(); if (cops.length > n) break; }
-  let holding = false;
+  cops = cops.filter(c => (!c.wreck || c.wreck > clock) && dist(c, me) < (c.crew === 0 && !active.includes(c) ? 1500 : 4500));
+  if (active.length < level + 1) for (let i = 0; i < 4 && cops.length < level + 3 + Math.min(4, cops.length - active.length); i++) { const n = cops.length; spawnCop(); if (cops.length > n) break; }
+  let holding = !!police?.tick(dt);
   for (const c of cops) {
     if (c.wreck > clock) { c.v = 0; continue; }
     const d = dist(c, me), sees = !inside && hidden < .1 && d < SIGHT, x = c.x, y = c.y;
+    if (police?.park(c, sees, dt)) continue;
     const goal = hidden < .1 ? me : (c.goal ||= seenAt); if (goal !== me && dist(c, goal) < 250) c.goal = pick(pick(segs.filter(s => segDist(seenAt, s) < 1500)).b.links);
     if (clock > c.plan || !c.next) { c.next = clock < c.detour || !(sees && d < 480) ? chaseRoute(c, goal) : me; c.plan = clock + .4 + rand(.3); }
     const close = d < (me.foot ? 80 : 60) && speed < 280 && sees;
     steer(c, c.next, close ? 0 : (540 + level * 35) * (hidden < .1 ? 1 : .6), 3.4, dt, 16500); c.vx = c.vy = 0; bump(c, 18, 40);
     if (!close && Math.hypot(c.x - x, c.y - y) < 40 * dt) c.stuck += dt; else c.stuck = 0;
     if (c.stuck > 1.5) { c.detour = clock + 2.5; c.plan = 0; c.stuck = 0; c.a += Math.PI * .7; }
-    if (!inside && d < 125 && (me.foot || speed < 70)) holding = true;
-    if (level >= 3 && sees && d < 520 && (c.reload -= dt) < 0) { c.reload = 1.5 - level * .15 + rand(.4); const a = Math.atan2(me.y - c.y, me.x - c.x) + rand(.2) - .1; gunshot(.45); bullets.push({x: c.x, y: c.y, a, life: .5, cop: true}); }
+    if (!inside && !me.foot && d < 125 && speed < 70) holding = true; // on foot, it takes an officer on foot to hold you
+    if (level >= 3 && sees && !me.foot && d < 520 && (c.reload -= dt) < 0) { c.reload = 1.5 - level * .15 + rand(.4); const a = Math.atan2(me.y - c.y, me.x - c.x) + rand(.2) - .1; gunshot(.45); bullets.push({x: c.x, y: c.y, a, life: .5, cop: true}); }
   }
   bust = clamp(bust + (holding ? dt / (me.foot && speed > 200 ? 4 : 2.2) : -dt * .6), 0, 1);
   if (health <= 0) caught('You are down', 'You wake up with a hospital bill.', .2); else if (bust >= 1) arrest();
-  raid = inside && active.some(c => dist(c, me) < 420) ? raid + dt / 8 : Math.max(0, raid - dt / 4); if (raid >= 1) arrest();
+  raid = inside && (active.some(c => dist(c, me) < 420) || police?.near(420)) ? raid + dt / 8 : Math.max(0, raid - dt / 4); if (raid >= 1) arrest();
 }
 
 // ---------- Money: robbing stores, trading weed and buying cars. E does whatever fits where you stand ----------
@@ -1180,7 +1182,7 @@ function renderMap() {
   for (const d of boats?.docks || []) { dot(d.foot, '#fff', 165); dot(d.foot, '#0f8f9a', 125); }
   for (const p of SHOPS) { const c = {store: '#d42a2a', weed: '#2f8f3a', cars: '#7b2fc0', home: '#0b7f8a', barber: '#2458c9', job: '#b35a00', diner: '#c1502e', garage: '#4a5f6c'}[p.type]; dot(p, '#fff', 175); dot(p, p.dot || c, 135); }
   if (stars()) { mc.strokeStyle = '#2458c9'; mc.lineWidth = 90; mc.beginPath(); mc.arc(seenAt.x, seenAt.y, 1000, 0, TAU); mc.stroke(); }
-  for (const r of RIVALS) dot(r, '#ffd23f', 170); for (const p of net?.all() || []) { dot(p, '#fff', 270); dot(p, '#12a150', 200); } if (stars()) for (const c of cops) dot(c, '#2458c9', 190); if (race) dot(race.foe, '#ff3131', 220); { const own = street ? street.own() : parked; if (own) dot(own, '#ff8fbe', 200); if (street?.goal()) dot(street.goal(), '#ff7a2f', 220); } if (waypoint() && !race) dot(waypoint(), '#ff7a2f', 260); if (big) atlas?.draw(mc, B, u); dot(me, '#fff', big ? 230 : 330); dot(me, '#d81e6a', big ? 165 : 245);
+  for (const r of RIVALS) dot(r, '#ffd23f', 170); for (const p of net?.all() || []) { dot(p, '#fff', 270); dot(p, '#12a150', 200); } if (stars()) { for (const c of cops) dot(c, '#2458c9', 190); for (const p of police?.alive() || []) dot(p, '#2458c9', 110); } if (race) dot(race.foe, '#ff3131', 220); { const own = street ? street.own() : parked; if (own) dot(own, '#ff8fbe', 200); if (street?.goal()) dot(street.goal(), '#ff7a2f', 220); } if (waypoint() && !race) dot(waypoint(), '#ff7a2f', 260); if (big) atlas?.draw(mc, B, u); dot(me, '#fff', big ? 230 : 330); dot(me, '#d81e6a', big ? 165 : 245);
 }
 const afoot = () => me.foot && (!me.boat || !!me.fishing); // in a boat you get the pedals of a car, until you start fishing
 function hud() {
@@ -1229,6 +1231,7 @@ hud(); requestAnimationFrame(loop);
 <script src="cozy.js"></script>
 <script src="street.js"></script>
 <script src="gore.js"></script>
+<script src="police.js"></script>
 <script src="hunting.js"></script>
 <script src="austin.js"></script>
 <script src="atlas.js"></script>
