@@ -9,7 +9,7 @@ police = (() => {
   const manned = c => c.crew > 0 || ours(c).length > 0; // is anybody left to drive this car
   const wet = p => !roadAt(p) && inRiver(p);
   const solid = (x, y, r = 0) => near9({x, y}).some(b => Math.abs(b.x - x) < b.w + r && Math.abs(b.y - y) < b.d + r) || LANDMARKS.some(l => Math.hypot(l.x - x, l.y - 30 - y) < 110 + r) || SHOPS.some(s => s.type !== 'weed' && Math.abs(s.x - x) < SHOP_HALF(s) + r && y > s.y - 76 - r && y < s.y - 2 + r);
-  function clearShot(p, q) { const d = dist(p, q), n = Math.ceil(d / 18); for (let i = 1; i < n; i++) if (solid(p.x + (q.x - p.x) * i / n, p.y + (q.y - p.y) * i / n)) return false; return true; }
+  function clearShot(p, q) { const d = dist(p, q), n = Math.ceil(d / 14); for (let i = 1; i < n; i++) { const x = p.x + (q.x - p.x) * i / n, y = p.y + (q.y - p.y) * i / n; if (solidAt(x, y) || solid(x, y)) return false; } return true; } // solidAt is what stops a bullet, parked cars included
   const beside = (c, side, out) => ({x: c.x + Math.cos(c.a) * 2 + Math.sin(c.a) * out * side, y: c.y + Math.sin(c.a) * 2 - Math.cos(c.a) * out * side}); // side 1 is the driver's
 
   // ---------- In and out of the car ----------
