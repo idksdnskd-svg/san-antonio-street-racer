@@ -52,7 +52,7 @@ hunting = (() => {
   // ---------- Shooting them ----------
   function drop(p, a, speed = 0) { p.down = clock + 90; p.v = 0; p.graze = 0; if (gore) speed ? gore.struck(p, speed, a) : gore.shot(p, a); }
   function struck(path, b) { // a bullet on its way from path.a to path.b. True if it hit an animal
-    const p = herd.filter(o => !o.down && segDist(o, path) < o.kind.wide * o.scale).sort((q, o) => dist(q, path.a) - dist(o, path.a))[0]; if (!p) return false; p.life -= b.power || 1;
+    const p = herd.filter(o => !o.down && segDist(o, path) < o.kind.wide * o.scale && meets(b, path, o, o.kind.wide * o.scale * 1.7)).sort((q, o) => dist(q, path.a) - dist(o, path.a))[0]; if (!p) return false; p.life -= b.power || 1;
     if (p.life > .01) { p.hurt = clock; p.flee = 0; scared(p, me, 6); gore?.spray(p.x, p.y, 15, b.a, 7, 110, .8); puff(p.x, p.y, p.kind.fur, .16); return true; }
     drop(p, b.a); const label = `${p.name}, ${p.lb} lb`; say(label, `Pick it up. It is worth $${p.value}.`, 4); return true;
   }

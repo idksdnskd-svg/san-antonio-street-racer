@@ -163,7 +163,7 @@
     if (m.horn) m.horn.visible = false; if (p.sit) { m.inner.position.y = -7 + (p.lift || 0); for (const i of [0, 1]) { m.legs[i].rotation.set(0, 0, 1.34); m.knees[i].rotation.z = -1.34; m.arms[i].rotation.set(0, 0, .75 + Math.sin(still * 1.3 + i * 2) * .06); m.elbows[i].rotation.z = .8; } if (p.act) seated(m, p); return; }
     if (p.lift) m.inner.position.y += p.lift;
     if (p.act) return sport(m, p, still);
-    if (p.gun) { m.chest.rotation.y = 0; m.arms[1].rotation.set(.12, 0, 1.52); m.elbows[1].rotation.z = .04; m.arms[0].rotation.set(-.62, 0, 1.3); m.elbows[0].rotation.set(0, 0, .3); if (two) reachTo(m, 0, 11.6, -1.6, 7.6, 0, -1, -.6); }
+    if (p.gun) { m.chest.rotation.y = 0; const tip = p === me ? sights?.tip() || 0 : 0; m.arms[1].rotation.set(.12, 0, 1.52 + tip); m.elbows[1].rotation.z = .04; m.arms[0].rotation.set(-.62, 0, 1.3 + tip); m.elbows[0].rotation.set(0, 0, .3); if (two) reachTo(m, 0, 11.6, -1.6, 7.6, 0, -1, -.6); }
   }
   // Front crawl when moving, backstroke in reverse, and treading water when still. The body tips over smoothly between them.
   // Each stroke is a loop of places for the hand, measured from the shoulder: [when, toward the chest, toward the head, out to the side, then the way the elbow points].
