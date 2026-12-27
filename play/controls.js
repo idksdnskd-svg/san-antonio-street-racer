@@ -47,7 +47,7 @@ controls = (() => {
   function hold(now) { for (const k in held) if (!now[k]) keys[k] = false; for (const k in now) if (now[k]) keys[k] = now[k]; held = {}; for (const k in now) if (now[k]) held[k] = 1; }
   const release = () => hold({});
   function lean(x, y) { // a stick as keys, from 0 to 1. Behind your back in 3D, pushing sideways walks you around in a curve
-    const out = {left: Math.max(0, -x), right: Math.max(0, x)}; if (!me.foot) return out; const chase = in3d() && (!inside || view3d.room) && !campus?.busy() && !cozy?.busy();
+    const out = {left: Math.max(0, -x), right: Math.max(0, x)}; if (!afoot()) return out; const chase = in3d() && (!inside || view3d.room) && !campus?.busy() && !cozy?.busy();
     out.up = chase && y < .5 ? Math.min(1, Math.max(-y, Math.abs(x) * .8)) : Math.max(0, -y); out.down = chase && y < .5 ? 0 : Math.max(0, y); return out;
   }
   const dead = (x, y, edge) => { const d = Math.hypot(x, y); if (d < edge) return [0, 0]; const m = Math.min(1, (d - edge) / (1 - edge)) / d; return [x * m, y * m]; };
@@ -84,11 +84,11 @@ controls = (() => {
     if (!playing) return release();
     if (big && !menuing) { aim(x, y, dt, hit(B.A)); if (hit(B.B) || hit(B.VIEW)) bigMap(); return release(); }
     if (!menuing) {
-      if (hit(B.A) && now - clicked > 500) { press('KeyE'); reeling = true; } if (hit(B.B) && me.foot) press('KeyX'); if (hit(B.UP)) press('KeyP'); if (hit(B.DOWN)) return guide(); if (hit(B.LEFT)) items(); if (hit(B.RIGHT)) press('KeyU');
+      if (hit(B.A) && now - clicked > 500) { press('KeyE'); reeling = true; } if (hit(B.B) && afoot()) press('KeyX'); if (hit(B.UP)) press('KeyP'); if (hit(B.DOWN)) return guide(); if (hit(B.LEFT)) items(); if (hit(B.RIGHT)) press('KeyU');
     }
     if (reeling && !down(B.A)) { reeling = false; lift('KeyE'); }
-    if (hit(B.Y)) press('KeyF'); if (hit(B.LT) && me.foot) press('KeyQ'); if (hit(B.LB)) press('KeyC'); if (hit(B.RB)) press('KeyR'); if (hit(B.VIEW)) press('KeyM'); if (hit(B.L3)) press('KeyO'); if (hit(B.R3)) press('KeyJ'); if (hit(B.MENU)) return settings.show(); if (layer()) return release();
-    const now2 = lean(x, y), gas = v(B.RT), stop = v(B.LT); if (me.foot) now2.drift = gas > .35; else { now2.up = gas > .06 ? gas : 0; now2.down = stop > .06 ? stop : 0; now2.drift = down(B.B) && !menuing; } now2.boost = down(B.X); hold(now2);
+    if (hit(B.Y)) press('KeyF'); if (hit(B.LT) && afoot()) press('KeyQ'); if (hit(B.LB)) press('KeyC'); if (hit(B.RB)) press('KeyR'); if (hit(B.VIEW)) press('KeyM'); if (hit(B.L3)) press('KeyO'); if (hit(B.R3)) press('KeyJ'); if (hit(B.MENU)) return settings.show(); if (layer()) return release();
+    const now2 = lean(x, y), gas = v(B.RT), stop = v(B.LT); if (afoot()) now2.drift = gas > .35; else { now2.up = gas > .06 ? gas : 0; now2.down = stop > .06 ? stop : 0; now2.drift = down(B.B) && !menuing; } now2.boost = down(B.X); hold(now2);
   }
   addEventListener('gamepadconnected', () => { if (title?.shown()) title.refresh(); else if (mode === 'pad') say('Controller connected', 'Press D-pad down for the controls list.', 4); });
   addEventListener('gamepaddisconnected', () => { release(); was = []; if (mode !== 'pad' || find()) return; if (title?.shown()) title.refresh(); else if ($('menu').hidden && !story?.talking()) guide('Your controller disconnected, so the game is paused. Turn it back on and press any button.'); });
@@ -121,7 +121,7 @@ controls = (() => {
   for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) cv.addEventListener(type, lookAway);
   function swing(dt) { // every frame of the 3D camera: how far you turn toward where you look
     if (gaze.id === null) gaze.idle += dt; if (!gaze.yaw && !gaze.pitch) return 0;
-    if (me.foot) { if (!(Math.hypot(...tilt) > 0 || (keys.drift && me.gun)) || occupied()) return 0; const d = gaze.yaw * (1 - Math.exp(-10 * dt)); gaze.yaw -= d; me.a += d; return d; }
+    if (afoot()) { if (!(Math.hypot(...tilt) > 0 || (keys.drift && me.gun)) || occupied()) return 0; const d = gaze.yaw * (1 - Math.exp(-10 * dt)); gaze.yaw -= d; me.a += d; return d; }
     if (gaze.idle > 1 && gaze.id === null && Math.hypot(me.vx, me.vy) > 40) { const k = Math.exp(-3 * dt); gaze.yaw *= k; gaze.pitch *= k; if (Math.abs(gaze.yaw) + Math.abs(gaze.pitch) < .002) center(); } return 0;
   }
   function orbit(back, up) { // [turn, distance behind, height, how much higher to look] for a camera that is normally this far back and up
