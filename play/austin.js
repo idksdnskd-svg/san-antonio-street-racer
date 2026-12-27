@@ -1,45 +1,56 @@
 'use strict';
-// The way to Austin: flights between the two airports, traffic on the long road, the map up there, and the food at Panera and Jersey Mike's
+// Getting between the cities: flights to and from all four airports, traffic on the long roads, the map out there, and the food at Panera and Jersey Mike's
 air = (() => {
-  const SAT = {code: 'SAT', city: 'San Antonio', at: LANDMARKS.find(l => l.name === 'San Antonio Airport'), strip: RUNWAYS[0]}, AUS = {code: 'AUS', city: 'Austin', at: LANDMARKS.find(l => l.name === 'Austin Airport'), strip: RUNWAYS[1]};
-  const here = () => me.x > 32000 ? AUS : SAT, other = a => a === SAT ? AUS : SAT, FARES = {economy: ['Economy', 79, 'A window seat and a small bag of peanuts'], first: ['First class', 240, 'A wide seat and a hot meal. You land with full health and full boost']};
+  const port = (code, city, i, hub, near, hello) => ({code, city, at: LANDMARKS.find(l => l.name === city + ' Airport'), strip: RUNWAYS[i], hub, near, hello});
+  const SAT = port('SAT', 'San Antonio', 0, N.DC, 1200, 'Welcome home.'), AUS = port('AUS', 'Austin', 1, N.g3, 1500, 'The Capitol, Sixth Street and the bat bridge are all close by.'), DFW = port('DFW', 'Dallas', 2, N.D22, 1500, 'Reunion Tower and Fair Park are both close by.'), IAH = port('IAH', 'Houston', 3, N.Q22, 1500, 'The Astrodome and Space Center Houston are both close by.'), PORTS = [SAT, AUS, DFW, IAH];
+  const here = () => PORTS.reduce((a, b) => dist(b.at, me) < dist(a.at, me) ? b : a), byCode = code => PORTS.find(p => p.code === code), others = a => PORTS.filter(p => p !== a);
+  // Every pair of cities: economy fare, first class fare, flight number and the road between them
+  const LINKS = {'SAT AUS': [79, 240, 281, 'I-35 through New Braunfels and San Marcos'], 'SAT DFW': [119, 320, 415, 'I-35 through Austin'], 'SAT IAH': [99, 280, 633, 'US 87 through La Vernia and I-10'], 'AUS DFW': [99, 280, 527, 'I-35 through Waco'], 'AUS IAH': [89, 260, 709, 'SH 71 and I-10'], 'DFW IAH': [109, 300, 845, 'I-45']};
+  const link = (a, b) => LINKS[`${a.code} ${b.code}`] || LINKS[`${b.code} ${a.code}`], number = (a, b) => link(a, b)[2] + (LINKS[`${a.code} ${b.code}`] ? 0 : 1); // the way back is one higher
+  const CLASSES = {economy: ['Economy', 0, 'A window seat and a small bag of peanuts'], first: ['First class', 1, 'A wide seat and a hot meal. You land with full health and full boost']}, fare = (a, b, kind) => link(a, b)[CLASSES[kind][1]];
 
   // ---------- Tickets ----------
-  let route = false; // the long drive, when you ask for directions
-  const ticket = () => save.ticket || null, lot = a => LOTS.find(l => l.place === a.at), gate = a => ({x: a.at.x, y: a.at.y + 105, r: 95});
-  function buy(kind) {
-    const a = here(), cost = FARES[kind][1]; if (save.cash < cost) return say('Not enough cash', `That seat costs $${cost}.`, 3); if (ticket()) refund(true);
-    save.cash -= cost; save.ticket = {from: a.code, kind, paid: cost}; route = false; chime([659, 880, 1047]); say(`${FARES[kind][0]} to ${other(a).city}`, inside?.place === a.at ? 'Press E at the desk to board.' : `Go to the ${a.city} airport and board at the desk inside. It is on your map.`, 6);
+  let route = null; // the city you asked for directions to
+  const ticket = () => { const t = save.ticket; if (t && !t.to) t.to = t.from === 'SAT' ? 'AUS' : 'SAT'; return t || null; }, lot = a => LOTS.find(l => l.place === a.at), gate = a => ({x: a.at.x, y: a.at.y + 105, r: 95}); // older saves have tickets with no destination on them
+  function buy(b, kind) {
+    const a = here(), cost = fare(a, b, kind), old = ticket()?.paid || 0; if (save.cash + old < cost) { say('Not enough cash', `That seat costs $${cost}.`, 3); return false; } if (old) refund(true);
+    save.cash -= cost; save.ticket = {from: a.code, to: b.code, kind, paid: cost}; route = null; chime([659, 880, 1047]); say(`${CLASSES[kind][0]} to ${b.city}`, inside?.place === a.at ? 'Press E at the desk to board.' : `Go to the ${a.city} airport and board at the desk inside. It is on your map.`, 6); return true;
   }
   function refund(quiet) { const t = ticket(); if (!t) return; save.cash += t.paid; save.ticket = null; if (!quiet) say('Ticket cancelled', `You got $${t.paid} back.`, 3); }
   function why() { return stars() ? 'Security will not let you through while the police are after you.' : race ? 'Finish your race first.' : job ? 'You are on shift. Clock off first.' : story?.busy() ? 'Finish your mission first, or drop it in the Story app.' : phone?.tow() ? 'Beto still has your car on the hook.' : ''; }
+  function boardNow() { const no = why(), t = ticket(); if (no) return say('You cannot board yet', no, 4); fly(byCode(t.to), t.kind); }
   function desk() { // at the counter inside an airport
-    const a = here(), t = ticket(); if (t && t.from === a.code) return {label: `Board flight to ${other(a).city}`, run: () => why() ? say('You cannot board yet', why(), 4) : fly(t.kind)}; return {label: 'Book a flight', run: counter};
+    const t = ticket(); return t && t.from === here().code ? {label: `Board flight to ${byCode(t.to).city}`, run: boardNow} : {label: 'Book a flight', run: counter};
   }
+  const pictures = {SAT: '#2b9c9a', AUS: '#bf5700', DFW: '#1f3a68', IAH: '#b3262e'};
   function counter() {
-    const a = here(), b = other(a); openMenu(`Flights to ${b.city}`, `You have $${save.cash}. Your car rides along on a truck and will be waiting in the lot when you land.`, Object.entries(FARES).map(([k, [name, cost, info]]) => ({pic: () => { g.scale(.36, .36); plane2d(g, k === 'first' ? '#c9983a' : '#d81e6a'); }, name, info, button: `Fly $${cost}`, off: save.cash < cost, run: () => { closeMenu(); buy(k); if (!why()) fly(k); else say('You cannot board yet', why(), 4); }})));
+    const a = here(), take = (b, kind) => { closeMenu(); if (buy(b, kind)) boardNow(); };
+    openMenu(`Flights from ${a.city}`, `You have $${save.cash}. Your car rides along on a truck and will be waiting in the lot when you land.`, others(a).map(b => ({pic: () => { g.scale(.36, .36); plane2d(g, pictures[b.code]); }, name: b.city, info: `Flight ${number(a, b)}. First class gets you a hot meal, full health and full boost.`, button: `Fly $${fare(a, b, 'economy')}`, off: save.cash < fare(a, b, 'economy'), run: () => take(b, 'economy'), more: [{text: `First class $${fare(a, b, 'first')}`, run: () => take(b, 'first')}]})));
+  }
+  function board() { // the screen over the ticket desks: your three flights, then some you cannot take
+    const a = here(), g = 'ABCD'[PORTS.indexOf(a)]; return [...others(a).map((b, i) => [`${number(a, b)}`, b.city, g + (i + 1), i ? 'On time' : 'Boarding']), ['946', 'Denver', g + 3, 'On time'], ['2204', 'Chicago', g + 2, 'Delayed'], ['1505', 'Phoenix', g + 1, 'Last call']];
   }
   function page({btn, close, draw}) { // the Flights app
     if (trip) return '<div class="card"><b>You are in the air</b>Please keep your phone in airplane mode.</div>';
-    const a = here(), b = other(a), t = ticket(), good = t && t.from === a.code; let out = t ? `<div class="card"><b>${FARES[t.kind][0]}, ${t.from} to ${t.from === 'SAT' ? 'AUS' : 'SAT'}</b>${good ? `Go to the ${a.city} airport and board at the desk inside. Follow the line on your map.` : 'This ticket leaves from the other city.'}<div class="acts">${btn('Cancel, get $' + t.paid + ' back', () => { refund(); draw(); }, false, 'quiet')}</div></div>` : '';
-    if (!good) for (const [k, [name, cost, info]] of Object.entries(FARES)) out += `<div class="card"><b>${a.city} to ${b.city}, ${name.toLowerCase()}</b>${info}.<div class="acts">${btn('Book for $' + cost, () => { buy(k); draw(); }, save.cash < cost)}</div></div>`;
-    return out + `<div class="card"><b>Or drive it</b>${route ? `The line on your map leads to downtown ${route.city}.` : `Take I-35 through New Braunfels and San Marcos. It is a long road, so fill up first.`}<div class="acts">${btn(route ? 'Stop directions' : `Directions to ${b.city}`, () => { route = route ? false : b; if (route) { close(); say(`On the way to ${b.city}`, 'Follow the line. I-35 is the long road northeast.', 5); } else draw(); }, false, route ? 'quiet' : '')}</div></div>`;
+    const a = here(), t = ticket(), good = t && t.from === a.code; let out = t ? `<div class="card"><b>${CLASSES[t.kind][0]}, ${t.from} to ${t.to}</b>${good ? `Go to the ${a.city} airport and board at the desk inside. Follow the line on your map.` : `This ticket leaves from ${byCode(t.from).city}.`}<div class="acts">${btn('Cancel, get $' + t.paid + ' back', () => { refund(); draw(); }, false, 'quiet')}</div></div>` : '';
+    for (const b of others(a)) out += `<div class="card"><b>${a.city} to ${b.city}</b>${good ? '' : 'First class comes with a hot meal, full health and full boost. '}Or drive: ${link(a, b)[3]}.<div class="acts">${good ? '' : Object.keys(CLASSES).map(k => btn(`${CLASSES[k][0]} $${fare(a, b, k)}`, () => { buy(b, k); draw(); }, save.cash + (t?.paid || 0) < fare(a, b, k))).join('')}${btn(route === b ? 'Stop directions' : 'Directions', () => { route = route === b ? null : b; if (route) { close(); say(`On the way to ${b.city}`, `Follow the line. Take ${link(a, b)[3]}. It is a long road, so fill up first.`, 5); } else draw(); }, false, 'quiet')}</div></div>`;
+    return out;
   }
-  const goal = () => { if (race || job || trip) return null; const t = ticket(); if (t && t.from === here().code) return gate(here()); if (!route) return null; const p = route === AUS ? N.g3 : N.DC; return {x: p.x, y: p.y, r: 200}; };
+  const goal = () => { if (race || job || trip) return null; const t = ticket(); if (t && t.from === here().code) return gate(here()); return route ? {x: route.hub.x, y: route.hub.y, r: 200} : null; };
 
   // ---------- The flight: take off, cruise over the ranches, land ----------
   let trip = null, fade = 0; const T0 = 7.2, T1 = 13.2, T2 = 20.4, E = k => k * k * (3 - 2 * k);
-  function fly(kind) {
-    const a = here(), b = other(a); save.ticket = null; phone?.close(); closeMenu(); leaveRoom(); street?.reset(); me.gun = false;
-    trip = {a, b, kind, t: 0, leg: -1, cut: true, x: 0, y: 0, h: 0, a0: 0, dir: b.at.x > a.at.x ? 1 : -1, bank: 0}; fade = 1; me.hidden = true; me.vx = me.vy = 0; place(); engineRoar(); say(`Flight ${a === SAT ? 281 : 282} to ${b.city}`, 'Press E or F to skip ahead.', 5);
+  function fly(b, kind) {
+    const a = here(); save.ticket = null; phone?.close(); closeMenu(); leaveRoom(); street?.reset(); me.gun = false;
+    trip = {a, b, kind, t: 0, leg: -1, cut: true, x: 0, y: 0, h: 0, a0: 0, dir: b.at.x > a.at.x ? 1 : -1, bank: 0, mid: a === SAT && b === AUS || a === AUS && b === SAT ? {x: 29500, y: 3400} : {x: (a.at.x + b.at.x) / 2, y: clamp((a.at.y + b.at.y) / 2, 3400, SIZE - 3400)}}; fade = 1; me.hidden = true; me.vx = me.vy = 0; place(); engineRoar(); say(`Flight ${number(a, b)} to ${b.city}`, 'Press E or F to skip ahead.', 5);
   }
   function engineRoar() { if (!au || !save.sound) return; const t = au.ctx.currentTime; hiss(au.fx, t, 6.5, .16, 'lowpass', 520); note(au.fx, t, 70, 6.5, .05, 'sawtooth', 2, 150); }
   function place() { // where the plane is right now. You stay put on each leg, so the scenery loads once
     const q = trip, t = q.t, leg = t < T0 ? 0 : t < T1 ? 1 : 2, d = q.dir, s = leg ? q.b.strip : q.a.strip, mid = (s.x0 + s.x1) / 2; if (leg !== q.leg) { q.leg = leg; q.cut = true; if (leg === 2 && au && save.sound) hiss(au.fx, au.ctx.currentTime + 3.1, .5, .22, 'highpass', 1600); }
     if (leg === 0) { const k = t, run = 62 * k * k, up = Math.max(0, k - 4); q.x = mid - d * 1500 + d * run; q.y = s.y; q.h = 34 * up * up; q.pitch = .24 * E(clamp((k - 3.6) / 1.1, 0, 1)); q.gear = k < 5.6; }
-    else if (leg === 1) { const k = t - T0; q.x = 29500 + d * (k - 3) * 230; q.y = 3400; q.h = 1000 + Math.sin(k * .8) * 8; q.pitch = .03; q.gear = false; q.bank = Math.sin(k * .7) * .07; }
+    else if (leg === 1) { const k = t - T0; q.x = q.mid.x + d * (k - 3) * 230; q.y = q.mid.y; q.h = 1000 + Math.sin(k * .8) * 8; q.pitch = .03; q.gear = false; q.bank = Math.sin(k * .7) * .07; }
     else { const k = t - T1, fall = clamp(1 - k / 3.1, 0, 1), roll = Math.max(0, k - 3.1), brake = Math.min(roll, 4.1); q.x = mid - d * 1650 + d * (Math.min(k, 3.1) * 430 + brake * 430 - brake * brake * 50); q.y = s.y; q.h = 300 * Math.pow(fall, 1.35); q.pitch = fall > 0 ? .07 : .07 * clamp(1 - roll * 2, 0, 1); q.gear = true; q.bank = 0; }
-    q.a0 = d > 0 ? 0 : Math.PI; if (in3d()) { me.x = leg === 1 ? 29500 : mid + d * (leg ? 0 : 200); me.y = leg === 1 ? 3300 : s.y + 160; } else { me.x = q.x; me.y = q.y; }
+    q.a0 = d > 0 ? 0 : Math.PI; if (in3d()) { me.x = leg === 1 ? q.mid.x : mid + d * (leg ? 0 : 200); me.y = leg === 1 ? q.mid.y - 100 : s.y + 160; } else { me.x = q.x; me.y = q.y; }
   }
   function land() {
     const {a, b, kind} = trip, l = lot(b); trip = null; fade = 1; me.hidden = false; street?.claim(); const own = parked; // your own car came along. Anything you borrowed stays behind
@@ -67,7 +78,7 @@ air = (() => {
   function tick(dt) {
     if (!dt) return; if (fade > 0) fade = Math.max(0, fade - dt / .7);
     if (trip) { trip.t += dt; if (trip.t >= T2) return land(); place(); const left = [T0, T1, T2].map(v => v - trip.t).filter(v => v > 0)[0]; if (left < .45) fade = Math.max(fade, 1 - left / .45); }
-    else if (route && dist(me, route === AUS ? N.g3 : N.DC) < (route === AUS ? 1500 : 1200)) { const {city} = route; route = false; say(`You made it to ${city}`, city === 'Austin' ? 'The Capitol, Sixth Street and the bat bridge are all close by.' : 'Welcome home.', 6); }
+    else if (route && dist(me, route.hub) < route.near) { const {city, hello} = route; route = null; say(`You made it to ${city}`, hello, 6); }
     if ((when -= dt) < 0) { when = .5; rehome(false); pace(); }
   }
   // The map shows San Antonio, or a window that slides along with you once you are on the road
@@ -89,6 +100,6 @@ air = (() => {
   function under(g) { airport?.ground2d(g); for (const k of RUNWAYS) if (me.x > k.x0 - 1600 && me.x < k.x1 + 1600 && Math.abs(me.y - k.y) < 1500) { R('#8a857c', k.x0 - 8, k.y - 78, k.x1 - k.x0 + 16, 156); R('#4d4c52', k.x0, k.y - 70, k.x1 - k.x0, 140); for (let x = k.x0 + 260; x < k.x1 - 260; x += 150) R('#f4f4f0', x, k.y - 3, 80, 6); for (const s of [k.x0 + 40, k.x1 - 130]) for (let i = 0; i < 8; i++) R('#f4f4f0', s, k.y - 58 + i * 15.5, 90, 7); } }
   function over(g) { if (!trip || in3d()) return; const q = trip, up = Math.min(q.h, 700); g.save(); g.translate(q.x + up * .3, q.y + up * .3); g.rotate(q.a0); g.scale(1, 1); g.globalAlpha = .25; g.fillStyle = '#000'; g.beginPath(); g.ellipse(0, 0, 90, 12, 0, 0, TAU); g.ellipse(-20, 0, 14, 88, 0, 0, TAU); g.fill(); g.restore(); g.save(); g.translate(q.x, q.y); g.rotate(q.a0); g.scale(1 + up / 900, 1 + up / 900); plane2d(g); g.restore(); }
   const draw = () => { if (fade > .01) { g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = `rgba(6,4,8,${fade})`; g.fillRect(0, 0, g.canvas.width, g.canvas.height); g.restore(); } };
-  const reset = () => { if (trip) me.hidden = false; trip = null; route = false; fade = 0; when = 0; };
-  return {plane2d, busy: () => !!trip, trip: () => trip, skip, cam, tick, under, over, draw, desk, order, page, goal, frame, reset, buy, fly, rehome, arrive};
+  const reset = () => { if (trip) me.hidden = false; trip = null; route = null; fade = 0; when = 0; };
+  return {plane2d, busy: () => !!trip, trip: () => trip, skip, cam, tick, under, over, draw, desk, board, order, page, goal, frame, reset, buy, fly, rehome, arrive};
 })();
