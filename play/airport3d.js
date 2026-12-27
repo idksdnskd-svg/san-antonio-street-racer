@@ -1,4 +1,4 @@
-// The two airports in 3D: the glass terminal, its gates and planes, the hangar, the control tower and the drop-off road. airport.js owns the layout.
+// The four airports in 3D: the glass terminal, its gates and planes, the hangar, the control tower and the drop-off road. airport.js owns the layout.
 (() => {
   if (!view3d || !airport) return;
   const {T, mat, glow, kit, door, board, ways, layer, many, tar, slab, warm, canvasTex} = view3d.kit, {fields, GATES, NOSE, PIER, CURB, box, quad, plaza, lane} = airport, plain = c => new T.MeshLambertMaterial({color: c}), done = [], planes = [];
@@ -32,7 +32,7 @@
     // Jet bridges, from the building to the left-hand door of each plane
     GATES.forEach((u, i) => { const from = u ? u - Math.sign(u) * 34 : 34, side = Math.sign(from - u), ax = from, az = u ? -56 : -62, bx = u + side * 21, bz = NOSE - 42, l = Math.hypot(bx - ax, bz - az), arm = k.box('#dde1e2', (ax + bx) / 2, 22, (az + bz) / 2, 15, 17, l); arm.rotation.y = Math.atan2(bx - ax, bz - az); const glassy = k.box(warm, (ax + bx) / 2, 28, (az + bz) / 2, 15.6, 6, l - 8); glassy.rotation.y = arm.rotation.y; const cap = k.box(A, (ax + bx) / 2, 39, (az + bz) / 2, 16, 1.6, l + 1); cap.rotation.y = arm.rotation.y;
       k.tube('#c5cbcd', ax, 0, az, 12, 12, 42, 20); k.box('#3b434a', bx, 21, bz, 17, 19, 15); k.tube('#8d969b', bx + side * 4, 0, bz + 16, 2.2, 2.2, 23, 10); k.box('#23262b', bx + side * 4, 0, bz + 16, 16, 6, 6);
-      k.box('#22303a', u, 46.5, u ? -58 : -66, 24, 20, 2); signText(k, `${'AB'[n]}${i + 1}`, '#22303a', '#ffd75e', u, 56.5, u ? -59.4 : -67.4, 22, 17, Math.PI); });
+      k.box('#22303a', u, 46.5, u ? -58 : -66, 24, 20, 2); signText(k, `${'ABCD'[n]}${i + 1}`, '#22303a', '#ffd75e', u, 56.5, u ? -59.4 : -67.4, 22, 17, Math.PI); });
     // The control tower
     { const x = f.tower.x - f.x, z = f.tower.y - f.y; k.box('#d8d2c5', x, 0, z, 58, 24, 52); k.box(A, x, 24, z, 60, 3, 54); k.box(warm, x, 8, z + 26.2, 40, 10, .8); k.tube(W, x, 24, z, 11, 15, 150, 24); for (const y of [70, 110, 150]) k.tube(A, x, y, z, 14.4 - y * .014, 14.6 - y * .014, 3, 24); k.tube(W, x, 172, z, 27, 13, 12, 24); k.tube('#c9cfd2', x, 184, z, 29, 29, 2, 24); k.tube(warm, x, 186, z, 27, 22, 17, 12); for (let i = 0; i < 12; i++) { const a = i * TAU / 12, m = k.box(S, x + Math.cos(a) * 24.8, 186, z + Math.sin(a) * 24.8, 1.3, 17, 1.3); m.rotation.set(Math.sin(a) * .28, 0, -Math.cos(a) * .28); } k.tube(W, x, 203, z, 26, 30, 5, 24); k.tube('#8d969b', x, 208, z, 5, 6, 6, 14); k.tube('#d42a2a', x, 214, z, .6, 1, 28, 8); k.ball(glow('#ff4a3a'), x, 243, z, 1.8); }
     // The hangar, open toward the runway with a small plane inside
