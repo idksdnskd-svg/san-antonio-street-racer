@@ -54,5 +54,5 @@
   }
   fields.forEach(build);
   // During a flight the camera follows the runway, so the parked planes closest to it step aside
-  let looked = -9; view3d.hook(() => { const t = air?.trip(), cam = view3d.kit.camera.position; if (!t && Math.abs(clock - looked) < .4) return; looked = clock; for (const g of done) g.visible = Math.hypot(g.position.x - me.x, g.position.z - me.y) < 6500; for (const g of planes) g.visible = Math.hypot(g.position.x - me.x, g.position.z - me.y) < 4200 && !(t && t.leg !== 1 && Math.hypot(g.position.x - cam.x, g.position.z - cam.z) < 420); });
+  view3d.hook(() => { const t = air?.trip(), cam = view3d.kit.camera.position; for (const g of done) g.visible = Math.hypot(g.position.x - me.x, g.position.z - me.y) < 6500; for (const g of planes) g.visible = Math.hypot(g.position.x - me.x, g.position.z - me.y) < 4200 && !(t && t.leg !== 1 && Math.hypot(g.position.x - cam.x, g.position.z - cam.z) < 420); });
 })();
