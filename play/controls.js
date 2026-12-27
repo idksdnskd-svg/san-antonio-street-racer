@@ -27,7 +27,7 @@ controls = (() => {
   const LIST = {
     pad: [['LS', 'Steer, walk'], ['RT', 'Gas. On foot, punch or shoot'], ['LT', 'Brake and reverse. On foot, draw gun'], ['A', 'Race, talk, go in, select'], ['B', 'Drift. On foot, jump, or sit down by a seat. In menus, back'], ['X', 'Hold to boost or run'], ['Y', 'Get in or out'], ['LB', 'Switch 3D and 2D'], ['RB', 'Next radio station'], ['↑', 'Phone'], ['↓', 'This list'], ['←', 'Pick an item. Hold for inventory'], ['→', 'Use the item'], ['View', 'Map and travel'], ['Menu', 'Pause and settings'], ['LS press', 'Players online'], ['RS press', 'Clock on or off work']],
     keyboard: [['W A S D', 'Drive or walk'], ['Shift', 'Boost or run'], ['Space', 'Drift. On foot, punch or shoot'], ['B', 'Jump'], ['E', 'Race, talk, go in'], ['F', 'Get in or out'], ['Q', 'Draw gun'], ['X', 'Sit down'], ['1 to 6', 'Pick an item'], ['U', 'Use the item'], ['I', 'Inventory and guns'], ['M', 'Map and travel'], ['P', 'Phone'], ['G', 'Pause and settings'], ['C', 'Switch 3D and 2D'], ['R', 'Next radio station'], ['V', 'Sound on or off'], ['J', 'Clock on or off work'], ['O', 'Players online'], ['T', 'Chat online'], ['Esc', 'Main menu']],
-    touch: [['Thumbstick', 'Steer, walk'], ['Drag', 'Look around'], ['Gas', 'Drive'], ['Brake', 'Slow down, then reverse'], ['Boost', 'Go faster. On foot, run'], ['Drift', 'Slide. On foot, punch or shoot'], ['Jump', 'Jump, on foot'], ['Pink button', 'Race, talk, go in'], ['Purple button', 'Get in or out'], ['Teal button', 'Sit down'], ['Map', 'Tap to travel'], ['Phone', 'Calls, story, shops'], ['Bag', 'Inventory and guns'], ['Gear', 'Pause and settings']]};
+    touch: [['Thumbstick', 'Steer, walk'], ['Drag', 'Look around'], ['Gas', 'Drive'], ['Brake', 'Slow down, then reverse'], ['Boost', 'Go faster. Slide your thumb here from Gas to use both. On foot, run'], ['Drift', 'Slide. On foot, punch or shoot'], ['Jump', 'Jump, on foot'], ['Pink button', 'Race, talk, go in'], ['Purple button', 'Get in or out'], ['Teal button', 'Sit down'], ['Map', 'Tap to travel'], ['Phone', 'Calls, story, shops'], ['Bag', 'Inventory and guns'], ['Gear', 'Pause and settings']]};
   const guiding = () => !$('menu').hidden && !$('guide').hidden;
   function guide(note = '') {
     if (phone?.shown()) phone.close(); openMenu(mode === 'pad' ? 'Xbox controls' : mode === 'touch' ? 'Mobile controls' : 'Keyboard controls', note || (mode === 'pad' ? 'The game is paused. Press D-pad down again to close this.' : 'The game is paused.'), []);
@@ -104,7 +104,14 @@ controls = (() => {
   // Every finger belongs to the one button it landed on until it lifts, even when the buttons change under it. A touch that just misses goes to the nearest round button
   const ROUND = [...document.querySelectorAll('#bar [data-k],#race,#foot,#gun,#sit')], SLOP = 9, fingers = new Map(), showing = b => b.offsetWidth > 0 && !b.disabled;
   function nearest(t) { let best = null, gap = SLOP; for (const b of ROUND) { if (!showing(b)) continue; const r = b.getBoundingClientRect(), d = Math.hypot(t.clientX - r.x - r.width / 2, t.clientY - r.y - r.height / 2) - r.width / 2; if (d < gap) { gap = d; best = b; } } return best; }
-  function raise(id) { const b = fingers.get(id); if (!b) return; fingers.delete(id); b.classList.remove('down'); const k = b.dataset.k; if (k && ![...fingers.values()].includes(b)) keys[k] = false; }
+  const both = new Map(), PAIR = {up: 'run', run: 'up'}, pressed = b => [...fingers.values(), ...both.values()].includes(b);
+  function free(b) { if (pressed(b)) return; b.classList.remove('down'); if (b.dataset.k) keys[b.dataset.k] = false; }
+  function raise(id) { const b = fingers.get(id), also = both.get(id); if (!b) return; fingers.delete(id); both.delete(id); free(b); if (also) free(also); }
+  // One thumb for Gas and Boost: slide from one onto the other and both stay on. Slide back to the first for that one alone, or lift to let go of both
+  function slide(t) {
+    const b = fingers.get(t.identifier), other = b && !me.foot && PAIR[b.id] && $(PAIR[b.id]); if (!other || !showing(other)) return; const over = nearest(t);
+    if (over === other && !both.has(t.identifier)) { both.set(t.identifier, other); other.classList.add('down'); keys[other.dataset.k] = true; } else if (over === b && both.has(t.identifier)) { both.delete(t.identifier); free(other); }
+  }
   const letGo = () => { for (const id of [...fingers.keys()]) raise(id); };
   // Drag anywhere that is not a button to look around. It swings back behind the car once you drive on, and on foot you walk the way you look
   const gaze = {yaw: 0, pitch: 0, id: null, x: 0, y: 0, far: 0, at: 0, idle: 9}, occupied = () => campus?.busy() || boss?.busy() || cozy?.busy() || me.fishing;
@@ -134,7 +141,7 @@ controls = (() => {
   }, {passive: false});
   for (const type of ['touchend', 'touchcancel']) document.addEventListener(type, e => { for (const t of e.changedTouches) raise(t.identifier); if (!e.touches.length) { letGo(); gaze.id = null; if (thumb) dropStick(); } }, true);
   // Nothing may zoom or slide the page while you play, because then the buttons are drawn in one place and pressed in another
-  document.addEventListener('touchmove', e => { if (mode === 'touch' && e.cancelable && !e.target.closest?.('#menu,#phone,#talk,#title,#finale')) e.preventDefault(); }, {passive: false});
+  document.addEventListener('touchmove', e => { if (mode === 'touch') for (const t of e.changedTouches) slide(t); if (mode === 'touch' && e.cancelable && !e.target.closest?.('#menu,#phone,#talk,#title,#finale')) e.preventDefault(); }, {passive: false});
   for (const type of ['gesturestart', 'gesturechange']) document.addEventListener(type, e => { if (mode === 'touch') e.preventDefault(); }, {passive: false});
   const settle = () => { if (mode === 'touch' && document.activeElement?.tagName !== 'INPUT' && (scrollX || scrollY || root.scrollTop || body.scrollTop)) { scrollTo(0, 0); root.scrollTop = body.scrollTop = 0; } };
   for (const type of ['scroll', 'resize', 'pageshow', 'focusout', 'orientationchange']) addEventListener(type, () => { settle(); setTimeout(settle, 350); }); for (const type of ['scroll', 'resize']) window.visualViewport?.addEventListener(type, settle);
@@ -165,7 +172,7 @@ controls = (() => {
   let then = 0;
   function tick(now) { // every frame, before anything moves
     const dt = Math.min(.05, (now - then) / 1000); then = now; const p = find(); if (p) { readPad(p, now, dt); was = p.buttons.map(b => b.pressed || b.value > .35); } else was = [];
-    if (trigger) mouse.down = --trigger > 0; if (mode === 'touch') { for (const [id, b] of fingers) if (!showing(b)) raise(id); if (layer() || chatting()) { letGo(); release(); } else if (thumb || Object.keys(held).length) hold(lean(...tilt)); }
+    if (trigger) mouse.down = --trigger > 0; if (mode === 'touch') { for (const [id, b] of fingers) if (!showing(b)) raise(id); for (const [id, b] of both) if (!showing(b) || me.foot) { both.delete(id); free(b); } if (layer() || chatting()) { letGo(); release(); } else if (thumb || Object.keys(held).length) hold(lean(...tilt)); }
   }
   return {tick, set, walk, round, look, swing, orbit, center, words, guide, fill, filled, mode: () => mode, last: () => XBOX ? 'pad' : last || (find() ? 'pad' : matchMedia('(pointer:coarse)').matches ? 'touch' : 'keyboard'), name: () => NAMES[mode], touch: () => mode === 'touch', pad: () => mode === 'pad', ready: () => !!find(), seen: () => seen, canFill: () => !installed,
     aims: () => !(XBOX && mode === 'pad') && (mode !== 'touch' || !me.foot || me.gun || me.fishing || campus?.busy() || boss?.busy())}; // on a phone, a stray tap on the street does not draw your gun, and on an Xbox neither does the browser's cursor
