@@ -355,7 +355,7 @@ const CARS = [ // name, price, paint, stripe, body, extra top speed, extra picku
   ['Hill Country GT', 4500, '#ff7a2f', '#16141a', 'sport', 105, 140, 1.15, 'Built for Loop 410'], ['Lone Star V12', 8000, '#16141a', '#ff3131', 'sport', 160, 210, 1.2, 'Nothing in town is faster'],
   ['1997 Chevy C1500', 0, '#8b939b', null, 'c1500', 25, 85, 1, 'Your first truck. Silver, cowl hood, chrome American Racing rims'],
 ].map(([name, price, color, stripe, kind, top, pull, turn, info]) => ({name, price, color, stripe, kind, top, pull, turn, info})).concat(VEHICLES); // the real brands come after these seven, from vehicles.js. Saved games know a car by its place in this list
-const FRESH = () => ({found: [], beaten: [], cash: 0, engine: 0, weed: 0, cars: [6], car: 6, chevy: true, houses: [], home: -1, fish: [], best: {}, school: {best: {}, medals: {}, passed: []}, rod: 0, bait: 0, stuff: [], followers: 0, posts: 0, mode: 'explore', story: 0, ends: [], picks: {}, gigs: 0, stash: {cash: 0, weed: 0}, bag: [], guns: ['pistol'], gun: 'pistol', time: 17.5, look: {cut: 'short', color: '#2a1a14'}, job: '', shifts: {}, view3d: true, sound: true, music: true, radio: 0, x: 6450, y: 6130, a: 0});
+const FRESH = () => ({found: [], beaten: [], cash: 0, engine: 0, weed: 0, cars: [6], car: 6, chevy: true, houses: [], home: -1, fish: [], best: {}, game: [], trophies: {}, school: {best: {}, medals: {}, passed: []}, rod: 0, bait: 0, stuff: [], followers: 0, posts: 0, mode: 'explore', story: 0, ends: [], picks: {}, gigs: 0, stash: {cash: 0, weed: 0}, bag: [], guns: ['pistol'], gun: 'pistol', time: 17.5, look: {cut: 'short', color: '#2a1a14'}, job: '', shifts: {}, view3d: true, sound: true, music: true, radio: 0, x: 6450, y: 6130, a: 0});
 let save = FRESH(); // menu.js swaps in the game you pick
 if (!save.starter) { save.cash += 300; save.starter = true; } // everyone gets $300 once, including games already under way
 const me = {x: save.x, y: save.y, a: save.a, vx: 0, vy: 0, boost: 1, hero: true};
@@ -515,7 +515,7 @@ function bump(me, r, gap) { // keep a car or a person out of buildings, cars and
 }
 
 const CUTS = {short: ['Short and neat', 15], fade: ['Skin fade', 20], curly: ['Curls', 25], curls: ['Loose curls', 28], long: ['Long hair', 30], afro: ['Afro', 30], mohawk: ['Mohawk', 35], bald: ['Shaved bald', 10]};
-let net = null, hunting = null, cities = null, boss = null, towns = null, candelas = null, atlas = null, air = null, gore = null, settings = null, controls = null; // settings.js fills in the last one. gore.js fills this in: blood, and how bodies fall
+let hunting = null; /* hunting.js fills this in: the wild animals */ let net = null, cities = null, boss = null, towns = null, candelas = null, atlas = null, air = null, gore = null, settings = null, controls = null; // settings.js fills in the last one. gore.js fills this in: blood, and how bodies fall
 let pack = null, stores = null; // items.js: what you carry and your guns. stores.js: the gun store, Bass Pro Shops, Twin Peaks, Valero and H-E-B
 let street = null; // street.js fills this in: doors, taking cars and talking to strangers
 let cozy = null; // cozy.js fills this in: sitting, lying down and using things
@@ -643,6 +643,7 @@ function updateBullets(dt) {
     if (campus?.zone(b)) { b.life = 0; continue; } if (b.mate && !inside && segDist(me, path) < (me.foot ? 16 : 24)) { b.life = 0; net?.wound(b); continue; } if (!b.mate && !b.cop && net?.struck(path, b)) { b.life = 0; continue; } const wall = [...lotCars, ...(street?.still() || [])].some(c => dist(c, b) < 24) || near9(b).some(o => Math.abs(o.x - b.x) < o.w && Math.abs(o.y - b.y) < o.d) || LANDMARKS.some(l => Math.hypot(l.x - b.x, l.y - 30 - b.y) < 90);
     if (b.cop) { if (!inside && segDist(me, path) < (me.foot ? 16 : 24)) { b.life = 0; health -= me.foot ? .1 : .05; puff(b.x, b.y, '#ff5a4d', .2); if (me.foot) gore?.spray(me.x, me.y, 22, b.a, 9, 130, .8); } else if (wall) b.life = 0; continue; } if (b.mate) { if (wall) { puff(b.x, b.y, '#f3d3a4', .2); b.life = 0; } continue; }
     const person = hit(people.filter(p => !p.down), 17), car = !person && hit([...traffic, ...RIVALS, ...cops], 24);
+    if (!person && !car && !wall && hunting?.struck(path, b)) { b.life = 0; continue; }
     if (person) { knock(person, b.a); crime(1); } else if (car) {
       puff(b.x, b.y, '#ffd23f', .15);
       if (!car.boss && !(car.wreck > clock)) { car.hits = (car.hits || 0) + (b.power || 1); crime(car.cop ? .15 : .1); if (car.hits >= (car.cop ? 6 : 4)) { car.hits = 0; car.wreck = clock + 12; crime(car.cop ? .8 : .4); } }
@@ -723,6 +724,7 @@ function action() {
   if (inside) return roomAction();
   if (boats?.handy()) return {label: 'Get in the ' + boats.KINDS[boats.handy().kind].name.replace('fishing ', ''), run: boats.board};
   if (me.fishing) return {wait: {label: 'Stop fishing', run: stopFishing}, bite: {label: 'Hook it!', run: hookFish}}[me.fishing.stage] || {label: '', run: () => {}};
+  const prize = hunting?.action(); if (prize) return prize;
   const who = me.foot && !(save.weed && !me.gun && people.some(p => !p.down && p.offer && dist(p, me) < 85)) && street?.greet(); if (who) return who;
   const pump = !me.foot && PUMPS.find(p => Math.hypot(p.x - me.x, p.y - me.y) < 95); if (pump) return clock < (me.premium || 0) ? {label: '', run: () => say('Tank is full', 'You still have premium in there.', 3)} : {label: 'Fill up $12', run: fillUp};
   const lap = towns?.action(); if (lap) return lap;
@@ -1017,7 +1019,7 @@ const fishPic = (a, b) => () => { g.fillStyle = a; g.beginPath(); g.ellipse(-2, 
 function openBait() {
   const worth = save.fish.reduce((s, f) => s + f.value, 0), cost = [150, 400, 900][save.rod], top = Object.entries(save.best).filter(([n]) => n !== 'Old boot').sort((a, b) => b[1] - a[1])[0];
   openMenu('Bait shop', `You have $${save.cash}.${top ? ` Your biggest catch is a ${top[1]} lb ${top[0].toLowerCase()}.` : ' Fish from the pier outside, or from any bank.'}`, [
-    {pic: fishPic('#b5603a', '#e8c8a4'), name: 'Sell your fish', info: save.fish.length ? save.fish.map(f => `${f.name} ${f.lb} lb`).join(', ') : 'Your cooler is empty', button: 'Sell $' + worth, off: !save.fish.length, run: () => { save.cash += worth; save.fish = []; }},
+    {pic: fishPic('#b5603a', '#e8c8a4'), name: 'Sell your fish', info: save.fish.length ? save.fish.map(f => `${f.name} ${f.lb} lb`).join(', ') : 'Your cooler is empty', button: 'Sell $' + worth, off: !save.fish.length, run: () => { save.cash += worth; save.fish = []; }}, ...(hunting ? [hunting.sellRow()] : []),
     {disc: '#e7906a', name: 'Live shrimp, 5 casts', info: `Faster bites and bigger fish. You have ${save.bait}.`, button: 'Buy $15', off: save.cash < 15, run: () => { save.cash -= 15; save.bait += 5; }},
     {disc: '#2fa39b', name: save.rod < 3 ? 'Stronger rod' : 'Best rod in the shop', info: `Level ${save.rod + 1} of 4. A strong line is harder to snap.`, button: save.rod < 3 ? 'Buy $' + cost : 'Yours', off: save.rod > 2 || save.cash < cost, run: () => { save.cash -= cost; save.rod++; }}], openBait);
 }
@@ -1274,7 +1276,7 @@ function render() {
   }
   for (const c of coins) if (seen(c)) { C('#ffffff50', c.x, c.y, 15); C('#c98f1c', c.x, c.y + 2, 9); C('#ffd23f', c.x, c.y, 9); C('#fff2b0', c.x - 2, c.y - 2, 3); }
   if (job?.items) for (const p of job.items) { C('#ffffff50', p.x, p.y, 16); round('#7f8a92', p.x - 8, p.y - 10, 16, 20, 4); R('#d42a2a', p.x - 8, p.y - 4, 16, 7); }
-  people.filter(p => p.down && seen(p)).forEach(drawPerson);
+  people.filter(p => p.down && seen(p)).forEach(drawPerson); hunting?.draw2d(seen);
   { const rope = phone?.cable(); if (rope) line(g, rope, '#2a2a30', 3); } [...traffic, ...RIVALS, ...cops, ...extras('cars'), parked || me].filter(seen).forEach(drawCar);
   for (const b of extras('boxes')) if (seen(b)) { C('#ffffff50', b.x, b.y, 17); R('#6b4a2f', b.x - 10, b.y - 7, 20, 14); R('#ffd23f', b.x - 2, b.y - 7, 4, 14); } extras('folks').filter(seen).forEach(p => p.beast ? drawBeast(p) : drawPerson(p));
   people.filter(p => !p.down && seen(p)).forEach(drawPerson); if (me.foot && !me.hidden && !(me.boat && !roadAt(me))) { g.globalAlpha = me.boat ? .5 : 1; drawPerson(me); g.globalAlpha = 1; } // under a bridge you show through it
@@ -1398,7 +1400,7 @@ const afoot = () => me.foot && (!me.boat || !!me.fishing); // in a boat you get 
 function hud() {
   const W = t => controls?.words(t) ?? t; $('shiftrow').hidden = !save.job && !job; $('shift').textContent = job ? 'Clock off' : 'Clock on';
   document.body.classList.toggle('indoors', !!inside); document.body.classList.toggle('onfoot', afoot()); $('boost').firstElementChild.style.width = me.boost * 100 + '%'; const h = Math.floor(save.time), m = Math.floor(save.time % 1 * 6) * 10; $('road').textContent = `${inside ? inside.name : me.boat ? boats.where() : (!me.under && roadAt(me)?.name) || (rivers?.onDock(me)?.name || (onPier(me) ? 'Calaveras Lake pier' : inLake(me) ? 'In Calaveras Lake!' : inRiver(me) ? 'In the river!' : campus?.zone(me) ? 'East Central High School' : dist(me, N.EM) < 1100 ? 'Elmendorf' : TOWNS.find(t => dist(me, t) < t.r)?.name || (dist(me, N.CB) < 800 ? 'Brooks City Base' : parks?.at(me)?.name || cityAt(me)?.name || (parks?.onPaving(me) ? 'San Antonio' : 'Off road'))))}, ${h % 12 || 12}:${m || '00'} ${h < 12 ? 'am' : 'pm'}`;
-  $('score').textContent = !settings?.full() && !race && !job && !story?.busy() ? settings?.off() ? '' : '$' + save.cash : race ? `${left(me, race.mine) <= left(race.foe, race.theirs) ? '1st' : '2nd'}, checkpoint ${race.mine + 1} of ${race.route.length}` : job ? `$${save.cash}, ${JOBS[job.kind].name}\n${job.kind === 'river' ? `${job.items.length} pieces left` : job.stage ? (job.time > 0 ? `Tip runs out in ${Math.ceil(job.time)}s` : 'Late, no tip') : 'Go to the pickup'}` : story?.busy() ? `$${save.cash}, ${story.title()}\n${story.task()}` : `$${save.cash}, ${save.weed} bags of weed${save.fish.length ? `, ${save.fish.length} fish` : ''}\n${save.found.length}/${LANDMARKS.length} sights, ${save.beaten.length}/${RIVALS.length} rivals`;
+  $('score').textContent = !settings?.full() && !race && !job && !story?.busy() ? settings?.off() ? '' : '$' + save.cash : race ? `${left(me, race.mine) <= left(race.foe, race.theirs) ? '1st' : '2nd'}, checkpoint ${race.mine + 1} of ${race.route.length}` : job ? `$${save.cash}, ${JOBS[job.kind].name}\n${job.kind === 'river' ? `${job.items.length} pieces left` : job.stage ? (job.time > 0 ? `Tip runs out in ${Math.ceil(job.time)}s` : 'Late, no tip') : 'Go to the pickup'}` : story?.busy() ? `$${save.cash}, ${story.title()}\n${story.task()}` : `$${save.cash}, ${save.weed} bags of weed${save.fish.length ? `, ${save.fish.length} fish` : ''}${save.game.length ? `, ${save.game.length} game` : ''}\n${save.found.length}/${LANDMARKS.length} sights, ${save.beaten.length}/${RIVALS.length} rivals`;
   $('snd').textContent = save.sound ? 'On' : 'Off'; $('mus').textContent = save.music ? STATIONS[save.radio].name : 'Off';
   $('view').disabled = !window.THREE; $('view').textContent = in3d() ? '3D' : '2D';
   $('tune').textContent = save.engine < 5 ? `Tune, $${tuneCost()}` : 'Maxed out'; $('tune').disabled = save.engine >= 5 || save.cash < tuneCost();
@@ -1416,7 +1418,7 @@ let last = performance.now(), then = performance.now(), frame = 0;
 function loop(now) {
   const dt = !title?.shown() && $('menu').hidden && !story?.talking() ? Math.min(.033, Math.max(0, now - then) / 1000) : 0; // menus pause the game
   then = now; controls?.tick(now); clock += dt; frame++; save.played = (save.played || 0) + dt; if (title?.shown()) for (const c of traffic) drive(c, .016); // the city stays busy behind the main menu
-  net?.tick(); updateMe(dt); for (const c of traffic) if (c !== race?.foe) drive(c, dt); if (race) updateRace(dt); updatePeople(dt); updateBullets(dt); updatePolice(dt); updateRob(dt); updateJob(dt); boss?.tick(dt); cities?.tick(dt); campus?.tick(dt); cozy?.tick(dt); phone?.tick(dt); story?.tick(dt); street?.tick(dt); boats?.tick(dt); gore?.tick(dt); air?.tick(dt); pack?.tick(); towns?.tick(dt); engineSound(); save.time = (save.time + dt / 25) % 24; // one game hour takes 25 seconds
+  net?.tick(); updateMe(dt); for (const c of traffic) if (c !== race?.foe) drive(c, dt); if (race) updateRace(dt); updatePeople(dt); hunting?.tick(dt); updateBullets(dt); updatePolice(dt); updateRob(dt); updateJob(dt); boss?.tick(dt); cities?.tick(dt); campus?.tick(dt); cozy?.tick(dt); phone?.tick(dt); story?.tick(dt); street?.tick(dt); boats?.tick(dt); gore?.tick(dt); air?.tick(dt); pack?.tick(); towns?.tick(dt); engineSound(); save.time = (save.time + dt / 25) % 24; // one game hour takes 25 seconds
   document.body.classList.toggle('three', in3d() && (!inside || !!view3d.room));
   if (inside && in3d() && view3d.room) view3d.room(dt); else if (inside) renderRoom(); else if (in3d()) view3d.render(dt); else render();
   phone?.frame(document.body.classList.contains('three') ? $('gl') : cv);
@@ -1437,6 +1439,7 @@ hud(); requestAnimationFrame(loop);
 <script src="cozy.js"></script>
 <script src="street.js"></script>
 <script src="gore.js"></script>
+<script src="hunting.js"></script>
 <script src="austin.js"></script>
 <script src="atlas.js"></script>
 <script src="items.js"></script>
@@ -1466,6 +1469,7 @@ hud(); requestAnimationFrame(loop);
 <script src="parks3d.js"></script>
 <script src="rivers3d.js"></script>
 <script src="boats3d.js"></script>
+<script src="hunting3d.js"></script>
 <script src="towns3d.js"></script>
 <script src="austin3d.js"></script>
 <script src="airport3d.js"></script>
