@@ -17,7 +17,7 @@ boats = (() => {
   }
   function room(p, b) {
     if (b.lake) return Math.min(-fromShore(p), ...PIER.map(s => segDist(p, s) - 24)); const {l, i} = middle(p, b), q = l[i], x = p.x - q.x, y = p.y - q.y, along = x * q.tx + y * q.ty; let w = q.half - Math.abs(x * q.nx + y * q.ny); if (!i) w = Math.min(w, along); if (i === l.length - 1) w = Math.min(w, -along);
-    for (const d of docks) if (!d.pier && Math.abs(d.x - p.x) < 200 && Math.abs(d.y - p.y) < 200) { const u = Math.abs((p.x - d.x) * d.tx + (p.y - d.y) * d.ty) - d.long, v = Math.abs((p.x - d.x) * d.nx + (p.y - d.y) * d.ny) - d.half; w = Math.min(w, u > 0 && v > 0 ? Math.hypot(u, v) : Math.max(u, v)); } return Math.min(w, p.y - 40, SIZE - 40 - p.y);
+    for (const d of docks) if (!d.pier && Math.abs(d.x - p.x) < 200 && Math.abs(d.y - p.y) < 200) { const u = Math.abs((p.x - d.x) * d.tx + (p.y - d.y) * d.ty) - d.long, v = Math.abs((p.x - d.x) * d.nx + (p.y - d.y) * d.ny) - d.half; w = Math.min(w, u > 0 && v > 0 ? Math.hypot(u, v) : Math.max(u, v)); } return Math.min(w, p.y - 40, ...(p.y > SIZE ? [DEEP - 40 - p.y, p.x - SOUTH.x0 - 40, SOUTH.x1 - 40 - p.x] : [SIZE - 40 - p.y]));
   }
   const ribs = (b, L) => { const c = Math.cos(b.a), s = Math.sin(b.a); return [.38, 0, -.38].map(k => ({x: b.x + c * L * k, y: b.y + s * L * k})); };
   function shove(b, at, nx, ny, d) { // push the boat out of something it touches: it slides along and its nose swings away
@@ -60,7 +60,7 @@ boats = (() => {
     me.under = !b.lake; me.lastX = me.x; me.lastY = me.y;
   }
   const action = () => me.fishing ? {wait: {label: 'Stop fishing', run: stopFishing}, bite: {label: 'Hook it!', run: hookFish}}[me.fishing.stage] || {label: '', run: () => {}} : Math.abs(me.boat.v) < 60 && castSpot() ? {label: 'Go fishing', run: () => { me.boat.v = me.boat.side = 0; startFishing(); }} : {label: '', run: () => {}};
-  const where = () => { const d = docks.find(d => dist(d, me) < 160); return d ? d.name : me.boat.lake ? 'Calaveras Lake' : me.x < SIZE ? 'San Antonio River' : me.x < 50500 && me.y < 5800 ? 'Lady Bird Lake' : 'Colorado River'; };
+  const where = () => { const d = docks.find(d => dist(d, me) < 160); return d ? d.name : me.boat.lake ? 'Calaveras Lake' : me.y > SIZE ? 'Arroyo Colorado' : me.x < SIZE ? 'San Antonio River' : me.x < 50500 && me.y < 5800 ? 'Lady Bird Lake' : 'Colorado River'; };
 
   // ---------- Barges on the River Walk and kayaks on Lady Bird Lake. They keep to the right, turn round at the ends and give docks a wide berth ----------
   function launch(kind, l, from, to, n, gap, v) { const first = l.findIndex(from), last = l.length - 1 - [...l].reverse().findIndex(to), a = l[first].l + 60, b = l[last].l - 60; for (let i = 0; i < n; i++) cruise.push({kind, i, l, a, long: b - a, at: gap ? i * gap : (i + .5) / n * 2 * (b - a), v: v + (gap ? 0 : i % 3 * 6), lane: kind === 'barge' ? 29 : 20, x: 0, y: 0}); }
