@@ -25,9 +25,9 @@ controls = (() => {
 
   // ---------- The list of controls ----------
   const LIST = {
-    pad: [['LS', 'Steer, walk'], ['RT', 'Gas. On foot, shoot'], ['LT', 'Brake and reverse. On foot, draw gun'], ['A', 'Race, talk, go in, select'], ['B', 'Drift. On foot, sit down. In menus, back'], ['X', 'Hold to boost or run'], ['Y', 'Get in or out'], ['LB', 'Switch 3D and 2D'], ['RB', 'Next radio station'], ['↑', 'Phone'], ['↓', 'This list'], ['←', 'Pick an item'], ['→', 'Use the item'], ['View', 'Map and travel'], ['Menu', 'Pause and settings'], ['LS press', 'Players online'], ['RS press', 'Clock on or off work']],
-    keyboard: [['W A S D', 'Drive or walk'], ['Shift', 'Boost or run'], ['Space', 'Drift. On foot, shoot'], ['E', 'Race, talk, go in'], ['F', 'Get in or out'], ['Q', 'Draw gun'], ['X', 'Sit down'], ['1 to 6', 'Pick an item'], ['U', 'Use the item'], ['M', 'Map and travel'], ['P', 'Phone'], ['G', 'Pause and settings'], ['C', 'Switch 3D and 2D'], ['R', 'Next radio station'], ['V', 'Sound on or off'], ['J', 'Clock on or off work'], ['O', 'Players online'], ['T', 'Chat online'], ['Esc', 'Main menu']],
-    touch: [['Thumbstick', 'Steer, walk'], ['Drag', 'Look around'], ['Gas', 'Drive'], ['Brake', 'Slow down, then reverse'], ['Boost', 'Go faster. On foot, run'], ['Drift', 'Slide. On foot, shoot'], ['Pink button', 'Race, talk, go in'], ['Purple button', 'Get in or out'], ['Teal button', 'Sit down'], ['Map', 'Tap to travel'], ['Phone', 'Calls, story, shops'], ['Gear', 'Pause and settings']]};
+    pad: [['LS', 'Steer, walk'], ['RT', 'Gas. On foot, punch or shoot'], ['LT', 'Brake and reverse. On foot, draw gun'], ['A', 'Race, talk, go in, select'], ['B', 'Drift. On foot, sit down. In menus, back'], ['X', 'Hold to boost or run'], ['Y', 'Get in or out'], ['LB', 'Switch 3D and 2D'], ['RB', 'Next radio station'], ['↑', 'Phone'], ['↓', 'This list'], ['←', 'Pick an item'], ['→', 'Use the item'], ['View', 'Map and travel'], ['Menu', 'Pause and settings'], ['LS press', 'Players online'], ['RS press', 'Clock on or off work']],
+    keyboard: [['W A S D', 'Drive or walk'], ['Shift', 'Boost or run'], ['Space', 'Drift. On foot, punch or shoot'], ['E', 'Race, talk, go in'], ['F', 'Get in or out'], ['Q', 'Draw gun'], ['X', 'Sit down'], ['1 to 6', 'Pick an item'], ['U', 'Use the item'], ['M', 'Map and travel'], ['P', 'Phone'], ['G', 'Pause and settings'], ['C', 'Switch 3D and 2D'], ['R', 'Next radio station'], ['V', 'Sound on or off'], ['J', 'Clock on or off work'], ['O', 'Players online'], ['T', 'Chat online'], ['Esc', 'Main menu']],
+    touch: [['Thumbstick', 'Steer, walk'], ['Drag', 'Look around'], ['Gas', 'Drive'], ['Brake', 'Slow down, then reverse'], ['Boost', 'Go faster. On foot, run'], ['Drift', 'Slide. On foot, punch or shoot'], ['Pink button', 'Race, talk, go in'], ['Purple button', 'Get in or out'], ['Teal button', 'Sit down'], ['Map', 'Tap to travel'], ['Phone', 'Calls, story, shops'], ['Gear', 'Pause and settings']]};
   const guiding = () => !$('menu').hidden && !$('guide').hidden;
   function guide(note = '') {
     if (phone?.shown()) phone.close(); openMenu(mode === 'pad' ? 'Xbox controls' : mode === 'touch' ? 'Mobile controls' : 'Keyboard controls', note || (mode === 'pad' ? 'The game is paused. Press D-pad down again to close this.' : 'The game is paused.'), []);
@@ -121,7 +121,7 @@ controls = (() => {
   for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) cv.addEventListener(type, lookAway);
   function swing(dt) { // every frame of the 3D camera: how far you turn toward where you look
     if (gaze.id === null) gaze.idle += dt; if (!gaze.yaw && !gaze.pitch) return 0;
-    if (afoot()) { if (!(Math.hypot(...tilt) > 0 || (keys.drift && me.gun)) || occupied()) return 0; const d = gaze.yaw * (1 - Math.exp(-10 * dt)); gaze.yaw -= d; me.a += d; return d; }
+    if (afoot()) { if (!(Math.hypot(...tilt) > 0 || keys.drift) || occupied()) return 0; const d = gaze.yaw * (1 - Math.exp(-10 * dt)); gaze.yaw -= d; me.a += d; return d; }
     if (gaze.idle > 1 && gaze.id === null && Math.hypot(me.vx, me.vy) > 40) { const k = Math.exp(-3 * dt); gaze.yaw *= k; gaze.pitch *= k; if (Math.abs(gaze.yaw) + Math.abs(gaze.pitch) < .002) center(); } return 0;
   }
   function orbit(back, up) { // [turn, distance behind, height, how much higher to look] for a camera that is normally this far back and up
@@ -143,7 +143,7 @@ controls = (() => {
   // The words inside the round buttons: short enough to fit, with the full name kept for screen readers
   const TURN = ['race', 'foot', 'gun', 'sit'].map($);
   function round() {
-    const on = mode === 'touch'; if (on) $('shoot').hidden = me.foot && !me.gun && !me.fishing && !campus?.busy() && !boss?.busy(); else $('shoot').hidden = false; // Shoot sits where Gas was, so it waits until your gun is out
+    const on = mode === 'touch'; if (on) $('shoot').hidden = me.foot && !me.gun && !me.fishing && !campus?.busy() && !boss?.busy() && !canPunch(); else $('shoot').hidden = false; // Punch and Shoot share the spot where Gas was. It goes away where you can do neither
     for (const b of TURN) { if (!on) { b.style.fontSize = ''; b.removeAttribute('aria-label'); continue; } const full = b.textContent.trim(), text = b.id === 'race' && /^Race /.test(full) ? 'Race' : full, long = Math.max(...text.split(' ').map(w => w.length)); b.setAttribute('aria-label', full); b.textContent = text; b.style.fontSize = (long < 6 && text.length < 11 ? 17 : long < 8 && text.length < 17 ? 14 : 11.5) + 'px'; }
   }
   document.addEventListener('contextmenu', e => { if (mode === 'touch' && e.target.tagName !== 'INPUT') e.preventDefault(); });

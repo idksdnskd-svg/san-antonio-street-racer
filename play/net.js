@@ -30,7 +30,7 @@ net = (() => {
     const here = new Set(); for (const p of peers) {
       if (p.sameTab) { mine = p.peer; continue; } if (p.kind !== 'viewer') continue; const q = obj(p.presence); if (!q.at) continue; here.add(p.peer);
       let m = mates.get(p.peer); const at = obj(q.at), first = !m, now = performance.now();
-      if (first) { m = {id: p.peer, x: num(at.x, 0, WIDE), y: num(at.y, 0, SIZE), a: num(at.a, -1e4, 1e4), step: 0, v: 0, shots: num(q.sh?.i, 0, 1e9), chat: num(q.m?.i, 0, 1e9), kos: num(q.ko?.i, 0, 1e9), waves: num(q.wv, 0, 1e9)}; mates.set(p.peer, m); }
+      if (first) { m = {id: p.peer, x: num(at.x, 0, WIDE), y: num(at.y, 0, SIZE), a: num(at.a, -1e4, 1e4), step: 0, v: 0, shots: num(q.sh?.i, 0, 1e9), chat: num(q.m?.i, 0, 1e9), kos: num(q.ko?.i, 0, 1e9), waves: num(q.wv, 0, 1e9), jabs: num(q.ph?.i, 0, 1e9)}; mates.set(p.peer, m); }
       if (m.raw !== q) { m.raw = q; read(m, q, at, now); } if (first) { note2(`${m.name} joined`); chime([523, 784]); }
     }
     for (const [id, m] of mates) if (!here.has(id)) { mates.delete(id); note2(`${m.name} left`); if (invite?.from === id) invite = null; if (asked?.to === id) asked = null; if (race?.foe === m) { endRace(); say(`${m.name} left`, 'The race is off.', 4); } }
@@ -42,6 +42,7 @@ net = (() => {
     { const k = obj(q.pk); m.park = q.pk ? Object.assign(m.park || {empty: true, v: 0}, {x: num(k.x, 0, WIDE), y: num(k.y, 0, SIZE), a: num(k.a, -1e4, 1e4), color: m.color, stripe: m.stripe, kind: m.kind}) : null; }
     const quiet = muted.has(m.id), s = obj(q.sh), i = num(s.i, 0, 1e9), new1 = Math.min(3, i - m.shots); m.shots = i;
     if (new1 > 0 && !m.gone) { const b = {x: num(s.x, 0, WIDE), y: num(s.y, 0, SIZE), a: num(s.a, -1e4, 1e4)}; if (dist(b, me) < 1600) { gunshot(.5); puff(b.x + Math.cos(b.a) * 14, b.y + Math.sin(b.a) * 14, '#ffd23f', .08); bullets.push({...b, life: .55, mate: m, harm: fights(m)}); } }
+    { const k = obj(q.ph), i = num(k.i, 0, 1e9), n = Math.floor(num(k.n, 0, 2)); if (i > m.jabs) { m.jabs = i; if (!m.gone && m.foot) { m.fight = {n, at: clock, until: clock + 1.8}; if (k.to === mine && mine && dist(m, me) < 90) m.aimed = {n, t: clock + BLOWS[n].hit}; } } }
     { const c = obj(q.m), i = num(c.i, 0, 1e9), text = line(c.t, 90); if (i > m.chat) { m.chat = i; if (text && !quiet) { m.words = text; m.wordsUntil = now + 7000; note2(text, m.name); } } }
     { const k = obj(q.ko), i = num(k.i, 0, 1e9); if (i > m.kos) { m.kos = i; if (k.by === mine) { score++; save.cash += 100; tell({sc: score}); say(`You took down ${m.name}`, '+$100', 4); chime([392, 523, 659]); } else note2(`${mates.get(k.by)?.name || 'Someone'} took down ${m.name}`); } }
     { const i = num(q.wv, 0, 1e9); if (i > m.waves) { m.waves = i; m.waving = now + 2200; if (dist(m, me) < 900) note2(`${m.name} waved`); } }
@@ -77,7 +78,8 @@ net = (() => {
   // ---------- Every frame ----------
   let before = performance.now(); function tick() {
     const now = performance.now(), dt = Math.min(.1, (now - before) / 1000); before = now; if (!room) return;
-    for (const m of mates.values()) { const age = Math.min(.35, (now - m.when) / 1000), x = m.tx + m.vx * age, y = m.ty + m.vy * age, far = Math.hypot(x - m.x, y - m.y), k = far > 500 ? 1 : 1 - Math.exp(-11 * dt), ox = m.x, oy = m.y; m.x += (x - m.x) * k; m.y += (y - m.y) * k; m.a += angle(m.ta - m.a) * (1 - Math.exp(-12 * dt)); m.v = Math.hypot(m.vx, m.vy); if (far < 500) m.step += Math.hypot(m.x - ox, m.y - oy) / 14; m.act = now < (m.waving || 0) ? 'wave' : undefined; }
+    for (const m of mates.values()) { const age = Math.min(.35, (now - m.when) / 1000), x = m.tx + m.vx * age, y = m.ty + m.vy * age, far = Math.hypot(x - m.x, y - m.y), k = far > 500 ? 1 : 1 - Math.exp(-11 * dt), ox = m.x, oy = m.y; m.x += (x - m.x) * k; m.y += (y - m.y) * k; m.a += angle(m.ta - m.a) * (1 - Math.exp(-12 * dt)); m.v = Math.hypot(m.vx, m.vy); if (far < 500) m.step += Math.hypot(m.x - ox, m.y - oy) / 14; if (m.swim) { m.back = m.vx * Math.cos(m.a) + m.vy * Math.sin(m.a) < -5; paddle(m, dt); } m.act = now < (m.waving || 0) ? 'wave' : undefined; }
+    for (const m of mates.values()) if (m.aimed && clock >= m.aimed.t) { const {n} = m.aimed; m.aimed = null; if (!me.foot || me.boat || clock < safe || inside || !fights(m) || dist(m, me) > 60) continue; const a = Math.atan2(me.y - m.y, me.x - m.x); health -= [.07, .09, .14][n]; hurtBy = m; me.hurt = {at: clock, n, a, back: Math.cos(angle(a - me.a)) > 0}; thud(n); if (n) gore?.spray(me.x, me.y, 27, a, n * 3, 80, .8); }
     if (invite && now > invite.until) invite = null; if (asked && now > asked.until) { say('No answer', 'They did not take the race this time.', 4); asked = null; tell({rq: null}); }
     if (held && !race) { if (!held.over) tell({rg: {id: held.id, n: -1, t: 0}}); held = null; }
     if (health <= 0 && hurtBy) { const by = hurtBy; hurtBy = null; count++; tell({ko: {i: count, by: by.id}}); note2(`${by.name} took you down`); safe = clock + 5; caught('You are down', `${by.name} got you.`, .05); }
@@ -90,6 +92,7 @@ net = (() => {
     if (all || sentAt - lastTime > 2000) { lastTime = sentAt; body.tm = +save.time.toFixed(2); } else if (text === was) return; was = text; tell(body);
   }
   let shots = 0; const fired = b => { if (room) tell({sh: {i: ++shots, x: Math.round(b.x), y: Math.round(b.y), a: +b.a.toFixed(3)}}); };
+  let jabs = 0; const swung = (n, foe) => { if (room) tell({ph: {i: ++jabs, n, to: mates.has(foe?.id) ? foe.id : ''}}); };
   const near = r => [...mates.values()].filter(m => !m.gone && dist(m, me) < r).sort((a, b) => dist(a, me) - dist(b, me)), live = () => near(2600).slice(0, 14);
   function wound(b) { if (!b.harm || clock < safe || inside || !fights(b.mate)) return; health -= me.foot ? .12 : .06; hurtBy = b.mate; puff(b.x, b.y, '#ff5a4d', .2); if (me.foot) gore?.spray(me.x, me.y, 22, b.a, 9, 130, .8); }
   function struck(path, b) { const m = live().find(m => segDist(m, path) < (m.foot ? 16 : 24)); if (!m) return false; puff(m.x, m.y, m.foot ? '#ff5a4d' : '#ffd23f', .18); if (m.foot && fights(m)) gore?.spray(m.x, m.y, 22, b.a, 6, 120, .7); return true; }
@@ -117,6 +120,6 @@ net = (() => {
   }
   let waves = 0; $('crowd').onclick = e => { e.currentTarget.blur(); panel(); }; $('talkto').onclick = openChat;
   function hud() { $('online').hidden = !room; if (room) $('crowd').textContent = `Players ${mates.size + 1}${controls?.mode() === 'keyboard' ? ' (O)' : ''}`; }
-  return {join, leave, rename, tick, tickRace, fired, wound, struck, action, panel, openChat, hud, challenge, accept, on: () => !!room, state: () => state, name: () => name, code: () => code, all: () => [...mates.values()], targets: () => near(520).filter(m => fights(m)),
+  return {join, leave, rename, tick, tickRace, fired, swung, wound, struck, action, panel, openChat, hud, challenge, accept, on: () => !!room, state: () => state, name: () => name, code: () => code, all: () => [...mates.values()], targets: () => near(520).filter(m => fights(m)),
     folks: () => live().filter(m => m.foot), cars: () => live().flatMap(m => m.foot ? m.park ? [m.park] : [] : [m]), places: () => [...mates.values()].map(spot), tags: () => { const now = performance.now(); return live().map(m => ({t: now < (m.wordsUntil || 0) ? `${m.name}: ${m.words.length > 34 ? m.words.slice(0, 33) + '…' : m.words}` : m.name, x: m.x, y: m.y, h: m.foot ? 54 : 48, c: GREEN, far: 1600})); }};
 })();
