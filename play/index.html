@@ -655,7 +655,7 @@ function action() {
   if (me.foot && shop?.type === 'store') return {label: 'Go inside', run: () => goIn(shop, shop.room || 'store', shop.name)};
   if (me.foot && shop?.type === 'barber') return {label: 'Go inside', run: () => goIn(shop, 'barber', shop.name)};
   if (me.foot && shop?.type === 'diner') return {label: 'Go inside', run: () => goIn(shop, 'taqueria', shop.name)};
-  if (shop?.type === 'garage') return {label: 'Talk to Beto', run: () => me.flooded ? phone?.open('mechanic') : say('Beto', 'If it floats, I tow it. Call me from your phone any time.')};
+  if (shop?.type === 'garage') return {label: 'Talk to Beto', run: () => phone?.open('mechanic')};
   if (me.foot && shop?.type === 'job') return {label: 'Go inside', run: () => goIn(shop, 'jobs', shop.name)};
   if (me.foot && shop?.type === 'weed') return {label: 'Buy weed', run: () => stars() ? say(shop.name + ' waves you off', 'Not while the police are after you.') : openWeed(shop)};
   if (me.foot) {

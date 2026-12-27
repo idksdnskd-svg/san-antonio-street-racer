@@ -26,6 +26,20 @@ phone = (() => {
   }
   const lerp2 = (a, b, t) => a + (b - a) * t;
 
+  // ---------- Delivery: Beto leaves any car you own at the side of the closest road ----------
+  const working = () => tow && tow.stage !== 'leave', cannot = () => race ? 'Finish your race first.' : stars() ? 'Lose the police first.' : air?.busy() ? 'Wait until you land.' : working() ? 'Beto is still working on your car.' : !street.own() ? 'Get out of your car first, then Beto can bring you one.' : street.busy() ? 'One moment.' : '';
+  function deliver(i) {
+    const c = street.own(); if (cannot() || !save.cars.includes(i) || deal?.item?.car === i || (c.flooded && i === save.car)) return;
+    const spot = atlas.kerb(me, [me, ...street.still().filter(o => o !== c), ...(parked && parked !== c ? [parked] : []), ...lotCars, ...cops]); if (!spot) return say('No room on the road', 'Move a little and call Beto again.', 4);
+    const {name, color, stripe, kind} = CARS[i], paid = c.flooded ? Math.min(save.cash, price()) : 0; save.cash -= paid; save.car = i; selling = selling.filter(s => s.item.car !== i); // a car you drive is not for sale
+    Object.assign(c, {x: spot.x, y: spot.y, a: spot.a, vx: 0, vy: 0, color, stripe, kind, flooded: false, towed: false, soak: 0, ajar: 0}); close(); chime([523, 659, 784]);
+    const road = roadAt(spot)?.name; say(`Your ${name} is here`, `Beto parked it on ${road || 'the closest road'}.${paid ? ` He towed the flooded one home for $${paid}.` : ''}`, 5);
+  }
+  function garage() { // only the cars you own are listed
+    const no = cannot(), wet = street.own()?.flooded; return `<div class="card"><b>Car delivery</b>${no || `Beto parks any car you own on the closest road${wet ? `, and tows the flooded one home for $${price()}` : ', for free'}.`}</div>` + save.cars.filter(i => CARS[i]).map(i => { const now = i === save.car, sold = deal?.item?.car === i, soaked = now && wet;
+      return `<div class="card item">${pic(art({car: i}))}<div><b>${CARS[i].name}</b>${sold ? 'You are meeting its buyer.' : soaked ? 'Flooded. It needs a tow first.' : now ? 'The car you are using now.' : 'Kept at the shop.'}<div class="acts">${btn('Bring it here', () => deliver(i), no || sold || soaked)}</div></div></div>`; }).join('');
+  }
+
   // ---------- Marketplace: buy cheap, meet the seller, then sell for more ----------
   const box4 = (c, x, y, w, h) => { g.fillStyle = c; g.beginPath(); g.roundRect(x, y, w, h, 3); g.fill(); };
   const GOODS = {
@@ -98,7 +112,7 @@ phone = (() => {
   const go = to => { screen = to; if (to === 'tiktok') { clip = clamp(clip, 0, feed.length - 1); started = clock; } draw(); const b = box.querySelector('.body'); if (b) b.scrollTop = 0; };
   const VIEWS = {
     home: () => `<div class="apps">${APPS.filter(a => a[0] !== 'story' || story?.on()).map(([id, name, color]) => { const n = id === 'messages' ? inbox.filter(m => m.fresh).length : id === 'story' && story?.waiting() ? 1 : id === 'mechanic' && stuck() && !tow ? 1 : 0; return `<button data-act="${does(() => id === 'map' ? (close(), bigMap()) : id === 'radio' ? (close(), openRadio()) : go(id))}"><span style="background:${color}">${svg(icon[id])}</span>${name}${n ? `<i class="dot">${n}</i>` : ''}</button>`; }).join('')}</div>`,
-    mechanic: () => `<h3>Beto's Towing</h3><div class="body"><div class="card"><b>${tow ? {drive: 'The tow truck is coming', pull: 'Pulling your car out', fix: 'Drying the engine', leave: 'All done'}[tow.stage] : stuck() ? 'Your engine is flooded' : 'Your car runs fine'}</b>${tow ? tow.stage === 'drive' ? `${Math.max(1, Math.round(dist(tow.truck, tow.spot) / 330))} seconds away.` : 'Stay close to your car.' : stuck() ? `Beto will tow it to the road and dry the engine for $${price()}.` : 'Call here if you drive into deep water and it will not start.'}<div class="acts">${btn('Call Beto', callMechanic, tow || !stuck())}</div></div>
+    mechanic: () => `<h3>Beto's Towing</h3><div class="body">${tow || stuck() ? `<div class="card"><b>${tow ? {drive: 'The tow truck is coming', pull: 'Pulling your car out', fix: 'Drying the engine', leave: 'All done'}[tow.stage] : 'Your engine is flooded'}</b>${tow ? tow.stage === 'drive' ? `${Math.max(1, Math.round(dist(tow.truck, tow.spot) / 330))} seconds away.` : 'Stay close to your car.' : `Beto will tow it to the road and dry the engine for $${price()}.`}<div class="acts">${btn('Call Beto', callMechanic, tow)}</div></div>` : ''}${garage()}
       <div class="card"><b>Engine tuning</b>Level ${save.engine} of 5. Beto can tune it over the phone.<div class="acts">${btn(save.engine < 5 ? 'Tune for $' + tuneCost() : 'Maxed out', () => { $('tune').click(); draw(); }, save.engine >= 5 || save.cash < tuneCost())}</div></div></div>`,
     market: () => '<h3>Marketplace</h3>' + market(), tiktok, post: review,
     jobs: () => `<h3>Jobs</h3><div class="body">${job ? `<div class="card"><b>On shift: ${JOBS[job.kind].name}</b>Follow the line on the road.<div class="acts">${btn('Clock off', () => { stopJob(); draw(); }, false, 'quiet')}</div></div>` : ''}${Object.entries(JOBS).map(([k, j]) => `<div class="card"><b>${j.name}</b>${j.info} Level ${rank(k)}, from $${Math.round(j.base * (1 + (rank(k) - 1) * .2))} a trip.<div class="acts">${btn(job?.kind === k ? 'Working' : 'Start shift', () => { close(); startJob(k); }, job?.kind === k || race || stars())}</div></div>`).join('')}</div>`,
