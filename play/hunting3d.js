@@ -1,0 +1,54 @@
+'use strict';
+// The animals of hunting.js in 3D. Each kind is three shapes (body, head, leg) drawn as instances, so a whole herd costs only a few draw calls.
+// An animal faces +x with its feet at 0. A person is about 34 tall
+(() => {
+  if (!view3d || !hunting) return;
+  const {T, scene} = view3d.kit, {bake} = GFX.people, q = GFX.pillow, B = new T.SphereGeometry(1, 14, 10), CONE = new T.ConeGeometry(1, 1, 7), ROD = new T.CylinderGeometry(.75, 1, 1, 6), MOST = 16, both = f => [-1, 1].flatMap(f), coat = new T.MeshPhongMaterial({vertexColors: true, roughness: .9});
+  const eyes = (x, y, z, r = .55) => both(s => [[B, '#120d0a', x, y, s * z, r]]);
+  function skin(path, around = 12) { // one smooth hide around a line of [x, y, half its height, half its width]
+    const pos = [], idx = [], C = i => path[clamp(i, 0, path.length - 1)], rings = []; for (let i = 0; i < path.length - 1; i++) for (let j = 0; j < 3; j++) { const t = j / 3, [a, b, c, d] = [C(i - 1), C(i), C(i + 1), C(i + 2)]; rings.push(b.map((_, k) => .5 * (2 * b[k] + (c[k] - a[k]) * t + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * t * t + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * t * t * t))); } rings.push(C(path.length - 1));
+    rings.forEach(([x, y, h, w], i) => { const a = rings[Math.max(0, i - 1)], b = rings[Math.min(rings.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / l, ny = (b[0] - a[0]) / l; for (let k = 0; k < around; k++) { const t = k / around * TAU; pos.push(x + nx * Math.cos(t) * h, y + ny * Math.cos(t) * h, Math.sin(t) * w); if (i) { const p = i * around + k, q = i * around + (k + 1) % around; idx.push(p, p - around, q, q, p - around, q - around); } } });
+    const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); geo.computeVertexNormals(); return geo;
+  }
+  const blend = (fur, pale, dark, low, high) => { const a = new T.Color(fur), b = new T.Color(pale), c = new T.Color(dark); return (o, x, y) => o.copy(a).lerp(b, GFX.step(low + 1.6, low, y)).lerp(c, .75 * GFX.step(high - 1.8, high, y)); }; // pale underneath, dark along the back
+  // neck: where the head turns. low: how far it bends to graze. legs: where each one hangs. thick: half the body's width, for lying on its side
+  const deer = (fur, pale, dark, antlers) => ({neck: [11, 21], low: -1.75, thick: 4.6, stride: .75, legs: [[9, 15.5, -2.7], [9, 15.5, 2.7], [-9.5, 15.5, -2.8], [-9.5, 15.5, 2.8]],
+    body: [[skin([[-14.8, 18.8, .3, .3], [-14, 18.6, 3.2, 2.5], [-10.5, 18.5, 5.2, 4.4], [-5, 18, 5.1, 4.5], [1, 17.7, 5.3, 4.6], [6.5, 17.9, 5.8, 4.5], [10.5, 19.6, 5, 3.4], [13, 21.6, 3.2, 2.3], [13.8, 22.6, .3, .3]]), blend(fur, pale, dark, 13.2, 23.6)], [B, '#f6efe2', -13.7, 17.8, 0, 1.7, 3.4, 2.5], [q, dark, -15.4, 20.2, 0, 2.2, 6, 2.4, -.35], [B, '#f6efe2', -14.9, 19.2, 0, 1, 2.8, 1.5, -.35]],
+    head: [[skin([[-3.4, -4.6, .4, .4], [-1.6, -2, 4, 3], [1.4, 2.4, 3.5, 2.6], [3.9, 7, 2.5, 2.1], [5.6, 10.4, 2.4, 2.1], [7.6, 11.9, 2.6, 2.3], [10.2, 11, 2, 1.75], [13.2, 9.9, 1.45, 1.3], [14.8, 9.4, 1.1, 1.05], [15.1, 9.3, .2, .2]]), fur], [B, pale, 4.6, 5.2, 0, 1.2, 3.4, 1.4, -.5], [B, pale, 12.4, 8.9, 0, 2.2, .8, 1, -.3], [B, '#1b1512', 14.7, 9.9, 0, .8, .8, .95], ...eyes(8.4, 12.2, 2, .62), ...both(s => [[B, fur, 4.8, 14.9, s * 3.6, 1, 3.3, 1.7, .25, s * .9], [B, '#e9cdb4', 5.3, 14.9, s * 3.7, .7, 2.5, 1.1, .25, s * .9]]),
+      ...(antlers ? both(s => { const bone = '#d8c7a2', H = (x, y, z, long, tz, tx, r = .5) => [ROD, bone, x, y, s * z, r, long, r, tz, s * tx]; return [H(5.7, 16.6, 2.5, 6, .35, .5, .62), H(5.3, 21, 5, 6.4, .05, .62, .56), H(7.4, 25, 6.6, 6.4, -.75, .2, .5), H(6.3, 19.6, 3.4, 4.6, -.45, .05, .4), H(6.7, 24.6, 5.2, 5, -.08, -.1, .4), H(9.2, 28, 6.4, 4.6, -.15, -.1, .36)]; }) : [])],
+    leg: [[q, fur, 0, -1.8, 0, 4.2, 8.2, 2.9], [ROD, fur, .1, -7.2, 0, 1, 6.4, .95], [B, fur, 0, -9.8, 0, 1.05, 1.15, 1], [ROD, dark, 0, -12.4, 0, .74, 5.6, .74], [q, '#1d1714', .5, -15, 0, 2.5, 1.7, 1.8]]});
+  const MODELS = {
+    doe: deer('#94704e', '#ddd0ba', '#6b4d34'), buck: deer('#836245', '#d8cab3', '#573d2a', true),
+    hog: {neck: [10, 13.5], low: -.55, thick: 6, stride: .6, legs: [[7.5, 9, -3.6], [7.5, 9, 3.6], [-8.5, 9, -3.4], [-8.5, 9, 3.4]],
+      body: [[skin([[-15, 12.8, .3, .3], [-14, 12.6, 3.4, 2.8], [-10, 12.4, 6, 5], [-3, 12.6, 6.8, 5.9], [4, 13.4, 7.7, 6.1], [9.5, 13.6, 6.6, 5], [13, 13.4, 4, 3.4], [14, 13.4, .3, .3]]), blend('#463c37', '#3a312d', '#2a2320', 6.5, 20.5)], [q, '#1f1a18', 1, 19.4, 0, 19, 3.4, 1.4, .07], [q, '#1f1a18', 7, 20, 0, 9, 3.6, 1.2, -.12], [ROD, '#2c2522', -15, 11.4, 0, .42, 6, .42, -.35], [B, '#1c1715', -16, 8.4, 0, .8, 1.5, .8]],
+      head: [[skin([[-3.4, .6, .4, .4], [-2, .6, 5.2, 4.2], [2.4, .8, 5.6, 4.6], [6, 0, 4.4, 3.7], [9.6, -1.4, 2.9, 2.5], [13, -2.5, 2, 1.9], [14.6, -2.9, 1.9, 1.85], [14.9, -3, .3, .3]]), '#463c37'], [B, '#6d5650', 14.7, -2.9, 0, .55, 1.75, 1.75], ...both(s => [[B, '#1a1412', 15, -2.9, s * .7, .35, .5, .4], [CONE, '#352d29', 2.6, 6, s * 3, 1.7, 5.4, .9, -.15, s * .35], [CONE, '#efe6d0', 10.8, -2.6, s * 2.5, .45, 3, .45, -.25, s * .35]]), ...eyes(6.4, 1.6, 3.3, .5)],
+      leg: [[q, '#3a322e', 0, -1.2, 0, 4.6, 6.4, 3.4], [ROD, '#2b2421', 0, -5.4, 0, 1.15, 5, 1.1], [q, '#16120f', .4, -8.2, 0, 2.7, 1.6, 2]]},
+    coyote: {neck: [9, 15.6], low: -.8, thick: 3.6, stride: .8, legs: [[7, 11.8, -2.2], [7, 11.8, 2.2], [-7.6, 11.8, -2.2], [-7.6, 11.8, 2.2]],
+      body: [[skin([[-12, 14.4, .3, .3], [-11.2, 14.3, 2.6, 2.2], [-7.6, 14.1, 4, 3.2], [-2, 14.4, 3.6, 3.2], [4, 14, 4.8, 3.7], [8.4, 14.8, 4.2, 3.1], [11, 16, 2.6, 2], [11.8, 16.4, .3, .3]]), blend('#a08a6c', '#dccfb6', '#5d5044', 10.2, 18.6)], [skin([[-10, 14.6, .5, .5], [-13, 12.4, 1.8, 1.7], [-16.4, 8.8, 2.1, 2], [-19.6, 5.4, .3, .3]], 8), blend('#8d7658', '#2b241f', '#8d7658', 6, 30)]],
+      head: [[skin([[-3, -2.4, .4, .4], [-1.4, -1, 3.7, 2.8], [2, 2, 3.5, 2.7], [5, 4.8, 2.9, 2.6], [7.4, 5.2, 2.4, 2.3], [9, 4.4, 1.4, 1.35], [12.6, 3.8, .95, .9], [13.2, 3.7, .2, .2]]), blend('#a08a6c', '#dccfb6', '#7d6850', -1.5, 8.4)], [B, '#14100e', 13, 4, 0, .75, .7, .8], ...eyes(7.8, 5.6, 1.6, .45), ...both(s => [[CONE, '#8a7052', 4.4, 9, s * 1.8, 1.4, 5, .8, .1, s * .16], [CONE, '#d9c4a8', 4.8, 8.7, s * 1.75, .85, 3.6, .6, .1, s * .16]])],
+      leg: [[q, '#a58d6c', 0, -1.6, 0, 3.4, 6.6, 2.3], [ROD, '#b39c7b', 0, -7.2, 0, .85, 7, .8], [q, '#8a7354', .6, -11, 0, 2.7, 1.4, 1.7]]},
+    rabbit: {neck: [4.2, 5.6], low: -.4, thick: 2.6, stride: 1, hop: true, legs: [[3.6, 3.4, -1.4], [3.6, 3.4, 1.4], [-2.8, 3.4, -2], [-2.8, 3.4, 2]],
+      body: [[B, '#a0835f', -2, 4.8, 0, 4.5, 3.7, 3], [B, '#a0835f', 2, 4.5, 0, 3.8, 3, 2.5], [B, '#d8c6a8', 1, 2.8, 0, 4, 1.2, 1.9], [B, '#fbf7ee', -6.4, 5.2, 0, 1.5, 1.6, 1.5]],
+      head: [[B, '#a68a66', 1.4, 1.4, 0, 2.5, 2.1, 1.9], [B, '#cbb490', 3.2, .8, 0, 1.2, 1.1, 1.2], [B, '#7a4b43', 4.3, 1.1, 0, .35, .35, .4], ...eyes(2.3, 2, 1.55, .5), ...both(s => [[B, '#957956', -.2, 5.8, s * 1.05, .75, 3.4, 1, .22, s * .14], [B, '#dcb5a0', .15, 5.8, s * 1.1, .55, 2.7, .7, .22, s * .14]])],
+      leg: [[B, '#957956', 0, -1.4, 0, 1.2, 2, .95], [q, '#c9b18d', .9, -3, 0, 3.2, 1, 1.4]]},
+    turkey: {neck: [6, 14.6], low: -1.5, thick: 5, stride: .7, legs: [[0, 8, -2], [0, 8, 2]],
+      body: [[B, '#3d2a20', 0, 13, 0, 8, 5.8, 5.2, .18], [B, '#5b3a26', 3.6, 13.8, 0, 5, 4.8, 4.4], [B, '#2c1f19', 5.6, 11.4, 0, 1, 2.2, .6], ...both(s => [[B, '#6b4a33', -1.6, 13.2, s * 4.4, 6.4, 3.6, 1.3, .16], [B, '#cbb79a', -5.6, 11.8, s * 4.6, 3.2, 1.5, .8, .16]]), ...[-3, -2, -1, 0, 1, 2, 3].flatMap(i => [[q, i % 2 ? '#5f4029' : '#4a3121', -10.6, 14.6 - Math.abs(i) * .5, i * 1.5, 11, 1, 2.6, -.36, i * .12], [q, '#c8a77a', -15.4, 16.4 - Math.abs(i) * .6, i * 1.85, 1.8, 1.1, 2.6, -.36, i * .12]])],
+      head: [[ROD, '#7d5a54', 1.6, 3.6, 0, 1.15, 8.6, 1.1, -.3], [B, '#4a3225', -.2, 0, 0, 2.6, 2.6, 2.3], [B, '#8fa3b8', 3.2, 8.3, 0, 1.7, 1.5, 1.35], [CONE, '#d8c08a', 5.4, 7.9, 0, .55, 2.4, .55, -1.7], [B, '#c4352c', 4, 5.6, 0, .7, 2.2, .6], ...eyes(3.9, 8.8, 1.1, .35)],
+      leg: [[B, '#3d2a20', 0, .4, 0, 2, 2.6, 1.6], [ROD, '#b98a78', 0, -4.2, 0, .5, 7, .5], ...[-.5, 0, .5].map(t => [q, '#b98a78', 1.1, -7.6, t * 2.2, 3, .6, .7])]}};
+
+  const sets = {}, white = new T.Color('#fff');
+  for (const id in MODELS) { const m = MODELS[id], part = (list, n) => { const {geometry} = bake(list), s = new T.InstancedMesh(geometry, coat, n); s.setColorAt(0, white); s.castShadow = s.receiveShadow = true; s.frustumCulled = false; s.count = 0; s.visible = false; scene.add(s); return s; }; sets[id] = {m, body: part(m.body, MOST), head: part(m.head, MOST), leg: part(m.leg, MOST * m.legs.length)}; }
+  const at = new T.Matrix4(), M = new T.Matrix4(), P = new T.Vector3(), Z = new T.Vector3(), ONE = new T.Vector3(1, 1, 1), Q = new T.Quaternion(), R = new T.Euler(), tone = new T.Color();
+  const put = (set, x, y, z, turn) => { M.compose(P.set(x, y, z), Q.setFromEuler(R.set(0, 0, turn)), ONE).premultiply(at); set.setMatrixAt(set.count, M); set.setColorAt(set.count++, tone); };
+  view3d.hook(dt => {
+    for (const id in sets) { const s = sets[id]; s.body.count = s.head.count = s.leg.count = 0; }
+    for (const p of hunting.all()) {
+      const far = dist(p, me); if (far > 1850) continue; const s = sets[p.id], {m} = s; if (s.body.count >= MOST) continue; const fall = p.down ? p.fall ? p.fall.k : 1 : 0, side = p.fall?.sign || 1, top = p.kind.run, fast = clamp((p.v - top * .3) / (top * .4), 0, 1), move = clamp(p.v / (top * .13), 0, 1) * (1 - fall), size = p.scale * 1.12;
+      const beat = p.step * (m.hop || fast > .5 ? .8 : 1), leap = (m.hop ? move : fast) * Math.abs(Math.sin(beat)), low = p.graze && !p.down ? 1 : 0; p.nod = GFX.lerp(p.nod ?? low, p.down ? 0 : low, 1 - Math.exp(-4 * dt));
+      R.set(side * fall * Math.PI / 2, -p.a, 0, 'YXZ'); at.compose(P.set(p.x, (p.air || 0) + leap * (m.hop ? 5 : 4.5) + fall * m.thick * size, p.y), Q.setFromEuler(R), Z.set(size, size, size)); R.order = 'XYZ'; tone.setScalar(p.shade);
+      put(s.body, 0, 0, 0, (m.hop ? move : fast) * Math.cos(beat) * .1); const chew = p.nod * Math.sin(clock * 5 + p.shade * 30) * .05; put(s.head, m.neck[0], m.neck[1], 0, m.low * p.nod + chew - fast * .3 - fall * .35 + (p.graze || p.down ? 0 : Math.sin(clock * .9 + p.shade * 50) * .04));
+      m.legs.forEach(([x, y, z], i) => { const front = x > 0, pair = m.legs.length < 3 ? i * Math.PI : fast > .5 || m.hop ? front ? 0 : 2.4 : (i === 0 || i === 3) ? 0 : Math.PI; put(s.leg, x, y, z, Math.sin(beat + pair) * m.stride * move * (.55 + fast * .5) + fall * (front ? .25 : -.2)); });
+    }
+    for (const id in sets) for (const k of ['body', 'head', 'leg']) { const s = sets[id][k]; s.visible = s.count > 0; if (s.visible) { s.instanceMatrix.needsUpdate = true; s.instanceColor.needsUpdate = true; } }
+  });
+})();
