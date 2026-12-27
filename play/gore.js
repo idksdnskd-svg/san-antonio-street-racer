@@ -29,9 +29,7 @@ gore = (() => {
   }
   const fade = s => clamp(((s.kind === 0 ? 70 : 50) - s.age) / 5, 0, 1) * clamp(s.age * 9 + .25, 0, 1), here = s => s.room === (inside || null);
   // ---------- Flat view ----------
-  function under(g) { for (const s of stains) if (here(s)) { g.globalAlpha = .85 * fade(s); g.fillStyle = s.kind === 0 ? '#6d0a0c' : '#85100f'; g.beginPath(); g.ellipse(s.x, s.y, s.w / 2, s.h / 2, s.a, 0, TAU); g.fill(); } g.globalAlpha = 1; }
-  function over(g) { g.fillStyle = '#8f1210'; for (const d of drops) if (here(d)) { g.beginPath(); g.arc(d.x, d.y, d.q * 1.6 + d.h * .02, 0, TAU); g.fill(); } }
-  // ---------- 3D view: one draw call for each kind of stain and one for the drops ----------
+  // ---------- One draw call for each kind of stain and one for the drops ----------
   function kit(scene, lift) {
     const {T} = GFX, M = new T.Matrix4(), Q = new T.Quaternion(), P = new T.Vector3(), Z = new T.Vector3(), UP = new T.Vector3(0, 1, 0), tint = new T.Color(), flat = new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
     const blob = (t, x, y, r) => { t.beginPath(); t.arc(x, y, r, 0, TAU); t.fill(); }, paint = [
@@ -45,5 +43,5 @@ gore = (() => {
       let k = 0; for (const d of drops) { if (!here(d)) continue; const v = Math.hypot(d.vx, d.vy); M.compose(P.set(d.x, d.h + lift, d.y), Q.setFromAxisAngle(UP, -Math.atan2(d.vy, d.vx)), Z.set(d.q * (1 + Math.min(1.4, v * .006)), d.q * (d.meat ? .7 : 1), d.q)); beads.setMatrixAt(k, M); beads.setColorAt(k++, tint.set(d.meat ? '#4a0c0e' : '#5e0507')); } beads.count = k; beads.visible = k > 0; if (k) beads.instanceMatrix.needsUpdate = beads.instanceColor.needsUpdate = true; };
   }
   const label = () => { $('blood').textContent = on ? 'On' : 'Off'; $('blood').className = on ? '' : 'no'; }; label(); $('blood').onclick = () => { on = !on; try { localStorage.setItem('sa-racer-blood', on ? 'on' : 'off'); } catch {} if (!on) { stains = []; drops = []; me.bloody = 0; for (const p of people) p.wound = null; } label(); };
-  return {shot, floor, struck, tick, under, over, kit, spray: (...a) => on && !school() && spray(...a), clear() { stains = []; drops = []; bodies = []; me.bloody = 0; }, count: () => ({stains: stains.length, drops: drops.length, bodies: bodies.length})};
+  return {shot, floor, struck, tick, kit, spray: (...a) => on && !school() && spray(...a), clear() { stains = []; drops = []; bodies = []; me.bloody = 0; }, count: () => ({stains: stains.length, drops: drops.length, bodies: bodies.length})};
 })();

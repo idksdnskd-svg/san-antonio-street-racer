@@ -1,5 +1,5 @@
 'use strict';
-// The gun store, Bass Pro Shops, Twin Peaks, Valero and H-E-B: their rooms, what they sell and the flat view of what stands in them.
+// The gun store, Bass Pro Shops, Twin Peaks, Valero and H-E-B: their rooms, and what they sell.
 // index.html places them in the city, stores3d.js draws them in 3D, and what you buy goes into the inventory in items.js
 stores = (() => {
   const {cup, can, plate, bun, bag, bottle} = pack.DRAW, shirt = (c, more = {}) => ({shirt: c, ...more});
@@ -32,7 +32,7 @@ stores = (() => {
   const money = (more = '') => `You have $${save.cash}.${more}`, food = list => Object.keys(list).map(id => pack.row(id)), basics = ['snack', 'aid', 'energy'];
   const ammo = guns => [...new Set(guns.filter(id => pack.owns(id)).map(id => pack.GUNS[id].ammo).filter(Boolean))].map(id => pack.row(id)); // only the kinds that fit a gun you own
   const paid = (price, f) => () => { save.cash -= price; f(); chime([660, 880]); }, wild = () => hunting ? [hunting.sellRow()] : [];
-  function guns() { const all = Object.keys(pack.GUNS).filter(id => pack.GUNS[id].price); openMenu('Lone Star Guns', money(' Change guns in your inventory.'), [...ammo(all), ...all.filter(id => !pack.owns(id)).map(pack.gunRow), ...wild()], guns); }
+  function guns() { const all = Object.keys(pack.GUNS).filter(id => pack.GUNS[id].price); openMenu('Lone Star Guns', money(' Hold C any time to change guns.'), [...ammo(all), ...all.filter(id => !pack.owns(id)).map(pack.gunRow), ...wild()], guns); }
   const WEAR = [['Camo jacket', '#5b6a3f'], ['Orange hunting vest', '#ff6a1f']];
   function bass() {
     const worth = save.fish.reduce((s, f) => s + f.value, 0), rod = [150, 400, 900][save.rod], long = ['rifle', 'shotgun'];
@@ -48,20 +48,5 @@ stores = (() => {
   const MENUS = {guns: ['Shop guns', guns], bass: ['Shop', bass], peaks: ['Order food', peaks], valero: ['Shop', valero], heb: ['Shop', heb]};
   const act = (id, place) => { const m = MENUS[id]; return m && (me.gun ? {label: 'Rob the register', run: () => startRob(place)} : {label: m[0], run: m[1]}); };
 
-  // ---------- The flat view ----------
-  const long = (x, y, c) => { R('#2b2d32', x, y, 34, 3); R(c, x, y, 13, 5); };
-  Object.assign(FURNITURE, {
-    gunwall(x, y, w, h) { R('#7d5235', x, y - 62, w, 62 + h); for (let i = 0; i * 44 < w - 40; i++) for (let v = 0; v < 3; v++) long(x + 8 + i * 44, y - 50 + v * 18, i + v & 1 ? '#8a5a34' : '#4a4f3a'); },
-    guncase(x, y, w, h) { block(x, y, w, h, 24, '#cfe6ec', '#6d4a30'); for (let i = 0; i * 32 < w - 28; i++) { R('#3a3d45', x + 10 + i * 32, y - 10, 15, 4); R('#23252b', x + 10 + i * 32, y - 8, 5, 9); } },
-    ammo(x, y, w, h) { block(x, y, w, h, 34, '#8a7a5c', '#5b4f3a'); for (let v = 0; v < 2; v++) for (let i = 0; i * 14 < w - 14; i++) R(['#1f6b3a', '#23405c', '#7a3b1e', '#c9a13a'][(i + v) % 4], x + 6 + i * 14, y + h - 30 + v * 15, 11, 10); },
-    trophy(x, y, w) { for (let i = 0, n = Math.max(1, Math.floor(w / 70)); i < n; i++) { const c = x + (i + .5) * w / n; C('#5b3f2e', c, y - 40, 15); C('#a9774a', c, y - 38, 9); for (const s of [-1, 1]) line(g, [{x: c + s * 4, y: y - 46}, {x: c + s * 14, y: y - 56}, {x: c + s * 11, y: y - 66}], '#d9c9a6', 2.4); } },
-    rods(x, y, w, h) { R('#7d5235', x, y - 14, w, 14 + h); for (let i = 0; i * 14 < w - 10; i++) R(['#2fa39b', '#d42a2a', '#23252b'][i % 3], x + 6 + i * 14, y - 62, 2, 66); },
-    fishtank(x, y, w, h) { block(x, y, w, h, 30, '#3f9fc0', '#6d5a44'); for (let i = 0; i < 6; i++) { const u = x + 20 + (i * 37 + clock * 14) % (w - 40), v = y - 14 + i * 11 % (h - 16); g.fillStyle = '#5f7a4a'; g.beginPath(); g.ellipse(u, v, 9, 3.6, 0, 0, TAU); g.fill(); P('#5f7a4a', u - 8, v, u - 14, v - 4, u - 14, v + 4); } },
-    bassboat(x, y, w, h) { P('#0003', x + 6, y + 8, x + w * .8, y + 8, x + w + 6, y + h / 2 + 8, x + w * .8, y + h + 8, x + 6, y + h + 8); P('#1f6b3a', x, y, x + w * .78, y, x + w, y + h / 2, x + w * .78, y + h, x, y + h); P('#d8d3c6', x + 8, y + 8, x + w * .75, y + 8, x + w - 16, y + h / 2, x + w * .75, y + h - 8, x + 8, y + h - 8); R('#23252b', x - 12, y + h / 2 - 9, 18, 18); C('#7a3b1e', x + w * .4, y + h / 2, 10); },
-    bear(x, y, w, h) { C('#0003', x + w / 2 + 4, y + h / 2 + 6, 20); C('#4a3324', x + w / 2, y + h / 2 - 8, 18); C('#5b4030', x + w / 2, y + h / 2 - 32, 11); for (const s of [-1, 1]) C('#4a3324', x + w / 2 + s * 8, y + h / 2 - 41, 4); },
-    pine(x, y, w, h) { const c = x + w / 2, b = y + h; R('#5b4030', c - 3, b - 12, 6, 12); for (let i = 0; i < 3; i++) P(['#234f33', '#2c6140', '#37744d'][i], c - 20 + i * 4, b - 10 - i * 18, c + 20 - i * 4, b - 10 - i * 18, c, b - 42 - i * 18); },
-    hearth(x, y, w, h) { block(x, y, w, h, 70, '#8d8579', '#6f675c'); R('#17130f', x + w / 2 - 24, y + h - 38, 48, 36); for (let i = 0; i < 4; i++) P(i % 2 ? '#ffb52e' : '#ff6a1f', x + w / 2 - 18 + i * 10, y + h - 4, x + w / 2 - 8 + i * 10, y + h - 4, x + w / 2 - 13 + i * 10, y + h - 20 - Math.sin(clock * 8 + i * 2) * 6); },
-    bakery(x, y, w, h) { block(x, y, w, h, 28, '#e6f2f4', '#b9814f'); for (let i = 0; i * 18 < w - 18; i++) C(['#d99a4e', '#ff8fb4', '#f3dcae', '#8a5a34'][i % 4], x + 14 + i * 18, y - 6, 6); }
-  });
   return {act, MENU, open: id => MENUS[id]?.[1](), acts: Object.keys(MENUS)};
 })();

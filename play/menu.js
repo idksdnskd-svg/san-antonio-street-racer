@@ -1,6 +1,6 @@
 // The main menu and the automatic saves. Every game you start keeps its own save, written every couple of seconds
 title = (() => {
-  const box = $('title'), ALL = 'sa-racer-saves', OLD = 'sa-racer', MOST = 8, PREFS = ['sound', 'music', 'radio', 'view3d'];
+  const box = $('title'), ALL = 'sa-racer-saves', OLD = 'sa-racer', MOST = 8, PREFS = ['sound', 'music', 'radio'];
   let view = 'start', playing = false, up = true, memory = [], works = true, sure = '', html = null;
   const read = () => { if (!works) return memory; try { const l = JSON.parse(localStorage.getItem(ALL) || '[]'); return (Array.isArray(l) ? l : []).filter(s => s?.id).sort((a, b) => b.at - a.at); } catch { return memory; } };
   const write = list => { memory = list; try { localStorage.setItem(ALL, JSON.stringify(list)); works = true; } catch { works = false; } };

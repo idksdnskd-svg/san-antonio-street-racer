@@ -1,11 +1,11 @@
 // The settings menu (G) and the small readout in the corner. What you pick here stays in this browser, for every saved game
 settings = (() => {
-  const KEY = 'sa-racer-hud', DIALS = ['small', 'full', 'off'], NAMES = {small: 'Small', full: 'Detailed', off: 'Hidden'}, pick = {dial: 'small', kmh: false, map: true};
-  try { const old = JSON.parse(localStorage.getItem(KEY)) || {}; if (DIALS.includes(old.dial)) pick.dial = old.dial; pick.kmh = old.kmh === true; pick.map = old.map !== false; } catch {}
+  const KEY = 'sa-racer-hud', ANGLES = ['Close', 'Middle', 'Far'], DIALS = ['small', 'full', 'off'], NAMES = {small: 'Small', full: 'Detailed', off: 'Hidden'}, pick = {dial: 'small', kmh: false, map: true, angle: 1};
+  try { const old = JSON.parse(localStorage.getItem(KEY)) || {}; if (DIALS.includes(old.dial)) pick.dial = old.dial; pick.kmh = old.kmh === true; pick.map = old.map !== false; if (ANGLES[old.angle]) pick.angle = old.angle; } catch {}
   let back = false; // the radio list goes back to the settings when it was opened from here
   function apply() {
     $('stats').dataset.dial = pick.dial; document.body.classList.toggle('nomap', !pick.map); $('unit').textContent = pick.kmh ? 'km/h' : 'mph';
-    $('dialpick').textContent = NAMES[pick.dial]; $('unitpick').textContent = pick.kmh ? 'km/h' : 'mph'; $('mappick').textContent = pick.map ? 'On' : 'Off';
+    $('dialpick').textContent = NAMES[pick.dial]; $('unitpick').textContent = pick.kmh ? 'km/h' : 'mph'; $('mappick').textContent = pick.map ? 'On' : 'Off'; $('lens').textContent = ANGLES[pick.angle];
   }
   function change(k, v) { pick[k] = v; try { localStorage.setItem(KEY, JSON.stringify(pick)); } catch {} apply(); hud(); }
   function show() { back = false; if (phone?.shown()) phone.close(); openMenu('Settings', 'The game is paused. Press G to open or close this.', []); $('prefs').hidden = false; hud(); $('blood').focus({preventScroll: true}); }
@@ -14,7 +14,8 @@ settings = (() => {
     const step = {ArrowDown: 1, KeyS: 1, ArrowUp: -1, KeyW: -1}[e.code]; if (!step) return false; e.preventDefault();
     const all = [...$('menu').querySelectorAll('button')].filter(b => !b.disabled && b.offsetParent), i = all.indexOf(document.activeElement); all[(i + step + all.length) % all.length].focus(); return true;
   }
-  $('gear').onclick = show; $('dialpick').onclick = () => change('dial', DIALS[(DIALS.indexOf(pick.dial) + 1) % 3]); $('unitpick').onclick = () => change('kmh', !pick.kmh); $('mappick').onclick = () => change('map', !pick.map);
+  const turn = () => change('angle', (pick.angle + 1) % 3), camera = () => { turn(); say('Camera', ANGLES[pick.angle], 1.5); };
+  $('gear').onclick = show; $('lens').onclick = turn; $('angle').onclick = camera; $('dialpick').onclick = () => change('dial', DIALS[(DIALS.indexOf(pick.dial) + 1) % 3]); $('unitpick').onclick = () => change('kmh', !pick.kmh); $('mappick').onclick = () => change('map', !pick.map);
   $('mus').onclick = () => { openRadio(); back = true; }; apply();
-  return {show, key, back: () => back && (show(), true), full: () => pick.dial === 'full', off: () => pick.dial === 'off', speed: v => Math.round(v / 5 * (pick.kmh ? 1.609 : 1))};
+  return {show, key, camera, angle: () => pick.angle, back: () => back && (show(), true), full: () => pick.dial === 'full', off: () => pick.dial === 'off', speed: v => Math.round(v / 5 * (pick.kmh ? 1.609 : 1))};
 })();

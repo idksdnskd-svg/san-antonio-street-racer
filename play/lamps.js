@@ -33,8 +33,5 @@ GLOWS = (() => {
     if (Math.abs(clock - when) > .25) { when = clock; const best = around(me.x, me.y, 460).map(l => ({l, d: Math.hypot(l.x - me.x, l.y - me.y) / Math.sqrt(l.r)})).sort((a, b) => a.d - b.d), want = []; for (const {l} of best) if (want.length < 3 && !want.some(o => Math.hypot(o.x - l.x, o.y - l.y) < 40)) want.push(l); for (const b of beams) b.on = want.includes(b.at); for (const l of want) if (!beams.some(b => b.at === l)) { const free = beams.find(b => !b.on && b.k < .02); if (free) { free.at = l; free.on = true; free.k = 0; } } }
     for (const b of beams) b.k = b.at ? clamp(b.k + (b.on ? dt : -dt) * 4, 0, 1) : 0; return beams;
   }
-  // Seen from above
-  const holes = (seen, hole) => { for (const l of list) if (seen(l)) hole(l.x, l.y, l.r * .62); for (const x of [-420, 0, 420]) for (const y of [-190, 190]) hole(campus.ST.x + x, campus.ST.y + y, 520); }, glow2d = seen => { for (const l of list) if (seen(l)) { const q = l.r * .36; g.drawImage(GLOW, l.x - q, l.y - q, q * 2, q * 2); } };
-  const tops2d = (seen, dark) => { for (const l of list) if (l.kind !== 'wall' && l.kind !== 'globe' && seen(l)) { C('#0003', l.px + 4, l.py + 5, 5); C('#23252b', l.px, l.py, l.kind === 'flood' ? 8 : 5); C(dark > .25 ? '#ffe2a0' : '#d9dde0', l.bare ? l.x : l.px, l.bare ? l.y : l.py, 3); } };
-  return {list, tick, holes, glow2d, tops2d, around};
+  return {list, tick, around};
 })();

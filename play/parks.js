@@ -96,18 +96,9 @@ parks = (() => {
   for (const b of buildings) if (b.tree && b.seed % 10 < 7 && cityAt(b)?.name === 'Harlingen') b.palm = true; // most trees down there are palms
   Math.random = chance;
 
-  // ---------- Seen from above, and on the map ----------
-  const TONES = ['#b5afa3', '#a8a298', '#bba78a', '#87827b'], LAWN = '#6d9450', PATH = '#cdbd9c', WATER = '#3f9aa3', poly = (c, q) => P(c, ...q);
-  function floor2d(seen) {
-    const hit = r => Math.abs(r.x - me.x) < r.w + seen.hw && Math.abs(r.y - me.y) < r.h + seen.hh; slabs.forEach((l, i) => { for (const r of l) if (hit(r)) R(TONES[i], r.x - r.w, r.y - r.h, r.w * 2 + 1, r.h * 2 + 1); });
-    for (const w of wells) if (hit({...w, w: 20, h: 20})) R('#5d4a36', w.x - w.q, w.y - w.q, w.q * 2, w.q * 2); const show = list.filter(hit); if (!show.length) return;
-    for (const p of show) { R('#d4cdbf', p.x - p.w - 6, p.y - p.h - 6, p.w * 2 + 12, p.h * 2 + 12); R(LAWN, p.x - p.w, p.y - p.h, p.w * 2, p.h * 2); } const mine = q => show.some(p => covers(p, {x: (q[0] + q[4]) / 2, y: (q[1] + q[5]) / 2}));
-    for (const q of paths) if (mine(q)) poly(PATH, q); for (const r of plazas) if (hit(r)) R('#d8cdb8', r.x - r.w, r.y - r.h, r.w * 2, r.h * 2); for (const r of courts) if (hit(r)) { R('#2f6b8f', r.x - r.w, r.y - r.h, r.w * 2, r.h * 2); g.strokeStyle = '#fff'; g.lineWidth = 2; g.strokeRect(r.x - r.w + 6, r.y - r.h + 6, r.w * 2 - 12, r.h * 2 - 12); }
-    for (const p of show) if (p.mid) { const {x, y, w, h} = p.mid; if (p.kind === 'pool') { R('#e6dfd0', x - w, y - h, w * 2, h * 2); R(WATER, x - w + 6, y - h + 6, w * 2 - 12, h * 2 - 12); } else if (p.kind === 'square') { C('#e6dfd0', x, y, 26); C(WATER, x, y, 20); } else if (p.kind === 'gazebo') { C('#8c3f2e', x, y, 36); C('#a9523c', x, y, 20); } else if (p.kind === 'springs') for (let i = 0; i < 5; i++) C(WATER, x + (i - 2) * w * .4, y, 13); else if (p.kind === 'stage') R('#e9e4d8', x - 46, y - 36, 92, 44); if (p.play) R('#e2574c', p.play.x - 26, p.play.y - 10, 52, 20); }
-    for (const b of benches) if (hit({...b, w: 20, h: 20})) R('#8a5c33', b.x - 17, b.y - 5, 34, 10);
-  }
+  // ---------- On the map ----------
   const town = new Path2D(), green = new Path2D(), black = new Path2D(); for (const l of slabs) for (const r of l) town.rect(r.x - r.w - 4, r.y - r.h - 4, r.w * 2 + 8, r.h * 2 + 8); for (const p of list) green.rect(p.x - p.w, p.y - p.h, p.w * 2, p.h * 2); for (const l of LOTS) black.rect(l.x - l.w, l.y - l.h, l.w * 2, l.h * 2);
   const map2d = c => { c.fillStyle = '#c9c0b0'; c.fill(town); c.fillStyle = '#a59d92'; c.fill(black); c.fillStyle = '#6f9a50'; c.fill(green); };
   const cover = t => { for (const l of slabs) for (const r of l) t.fillRect(r.x - r.w, r.y - r.h, r.w * 2, r.h * 2); for (const p of list) t.fillRect(p.x - p.w, p.y - p.h, p.w * 2, p.h * 2); }; // no wild grass here
-  return {list, slabs, wells, paths, plazas, courts, benches, solids, kerbs, quad, at, onPaving, floor2d, map2d, cover, DOWNTOWNS};
+  return {list, slabs, wells, paths, plazas, courts, benches, solids, kerbs, quad, at, onPaving, map2d, cover, DOWNTOWNS};
 })();
