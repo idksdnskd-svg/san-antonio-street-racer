@@ -3,10 +3,10 @@
 (() => {
   if (!window.THREE || typeof GFX === 'undefined' || !GFX) return;
   const {T, lerp} = GFX, gl = $('gl');
-  let renderer; try { renderer = new T.WebGLRenderer({canvas: gl, antialias: false, powerPreference: 'high-performance'}); } catch { return; }
+  if (frugal.now > 1) return; let renderer; try { renderer = new T.WebGLRenderer({canvas: gl, antialias: false, powerPreference: 'high-performance'}); } catch { return; }
   const scene = new T.Scene(), camera = new T.PerspectiveCamera(62, 1, 4, 14000), SHADE = {};
   const film = GFX.film(renderer), mirror = GFX.reflections(renderer);
-  renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap; renderer.sortObjects = true;
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = frugal.now ? T.PCFShadowMap : T.PCFSoftShadowMap; renderer.sortObjects = true;
   const mat = c => SHADE[c] ||= new T.MeshLambertMaterial({color: c}), glow = c => SHADE['g' + c] ||= new T.MeshBasicMaterial({color: c});
   const hemi = new T.HemisphereLight('#dfefff', '#a08a60', .62), sun = new T.DirectionalLight('#fff1d6', .75); scene.add(hemi, sun, sun.target);
   sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.normalBias = 1.1; Object.assign(sun.shadow.camera, {left: -620, right: 620, top: 620, bottom: -620, near: 100, far: 4200}); sun.shadow.bias = -.0008;
@@ -351,14 +351,27 @@
     beacon.visible = !!goal; arrow.visible = !!goal && !street?.cam() && !air?.busy(); if (goal) { const q = race ? 170 : goal.r || (job?.kind === 'river' ? 30 : 95); beacon.position.set(goal.x, 130, goal.y); beacon.scale.set(q, 260, q); beacon.material.color.set(race && race.mine === race.route.length - 1 ? '#ffffff' : '#ffd23f'); arrow.position.set(me.x, (me.foot ? 50 : 54) + Math.sin(clock * 5) * 2, me.y); arrow.rotation.y = -Math.atan2(goal.y - me.y, goal.x - me.x); }
     const path = goal ? guide() : [], key = path.map(p => `${Math.round(p.x)},${Math.round(p.y)}`).join(); if (key !== guideKey) { guideKey = key; if (guideMesh) { unseat(guideMesh); scene.remove(guideMesh); guideMesh.geometry.dispose(); guideMesh.material.dispose(); guideMesh = null; } if (path.length) guideMesh = layer(13, [me, ...path].slice(1).map((p, i) => strip(i ? path[i - 1] : {x: me.x, y: me.y}, p, -8, 8)), new T.MeshBasicMaterial({color: '#2fd0c5'})); }
     blood?.(); extra?.(dt, dark); marks.count = skids.length; skids.forEach(([a, b], i) => { M.compose(V.set((a.x + b.x) / 2, .6, (a.y + b.y) / 2), Q.setFromAxisAngle(UP, -Math.atan2(b.y - a.y, b.x - a.x)), Z.set(dist(a, b) + 2, 1, 5)); marks.setMatrixAt(i, M); }); marks.instanceMatrix.needsUpdate = true;
-    { const c = Math.cos(me.a), q = Math.sin(me.a), on = dark > .1 && !me.foot; beamLight.intensity = on ? dark * 3.2 : 0; beamLight.position.set(me.x + c * 24, 15, me.y + q * 24); beamLight.target.position.set(me.x + c * 300, 6, me.y + q * 300); }
+    { const c = Math.cos(me.a), q = Math.sin(me.a), on = dark > .1 && !me.foot; beamLight.intensity = on ? dark * (film.plain ? 1.3 : 3.2) : 0; beamLight.position.set(me.x + c * 24, 15, me.y + q * 24); beamLight.target.position.set(me.x + c * 300, 6, me.y + q * 300); }
     film.draw(scene, camera, {exposure: .62 + dark * .75, radius: 17, dark}); overlay(W, H); $('speed').textContent = settings?.speed(Math.hypot(me.vx, me.vy)) ?? 0;
   }
   function aim(m) { // direction from the player to whatever the pointer is over
     ray.setFromCamera({x: m.x / cv.clientWidth * 2 - 1, y: 1 - m.y / cv.clientHeight * 2}, camera); const {origin: o, direction: d} = ray.ray; if (d.y > -.02) return Math.atan2(d.z, d.x); const t = (o.y - 20) / -d.y; return Math.atan2(o.z + d.z * t - me.y, o.x + d.x * t - me.x);
   }
   function quality(q) { // 0 best, 4 fastest. index.html picks the sharpness that goes with it
-    film.rich = q < 2 && renderer.capabilities.isWebGL2; reachBy = [1, .85, .7, .55, .45][q]; seenFrom.x = -1e9; tidy.x = -1e9; const size = [2048, 1536, 1024, 1024, 512][q]; if (sun.shadow.mapSize.x !== size) { sun.shadow.mapSize.set(size, size); sun.shadow.map?.dispose(); sun.shadow.map = null; } renderer.shadowMap.enabled = true; grass.visible = q < 4;
+    film.rich = !film.plain && q < 2 && renderer.capabilities.isWebGL2; reachBy = [1, .85, .7, .55, .45][q]; seenFrom.x = -1e9; tidy.x = -1e9; const size = [2048, 1536, 1024, 1024, 512][q]; if (sun.shadow.mapSize.x !== size) { sun.shadow.mapSize.set(size, size); sun.shadow.map?.dispose(); sun.shadow.map = null; } renderer.shadowMap.enabled = true; grass.visible = q < 4;
   }
-  view3d = {render, aim, quality, info: renderer.info, film, hook: f => { const was = extra; extra = was ? (dt, dark) => { was(dt, dark); f(dt, dark); } : f; }, front: i => { const k = spots[i], base = k.group.position; k.group.updateMatrixWorld(true); for (const x of i === 13 ? [-24] : [0, -24, 24]) { ray.set(new T.Vector3(base.x + x, 16, base.z + 125), new T.Vector3(0, 0, -1)); const hit = ray.intersectObject(k.group, true).filter(h => h.face && h.point.z > base.z - 60)[0]; if (hit) return {x, y: hit.point.z + .6}; } return {x: 0, y: base.z + 40}; }, kit: {layer, seat, many, warm, tar, slab, strip, nearList: () => { seenFrom.x = -1e9; }, scene, camera, film, mirror, T, renderer, mat, glow, kit, canvasTex, makeCar, makePerson, pose, lookKey, discard, sizeUp, unit, day, dusk, dim}};
+  // ---------- When 3D fails: first drop the film effects, then fall back to the 2D view, so nobody is left with a black screen ----------
+  let black = 0, checks = 0, losses = 0; const dot = new Uint8Array(4);
+  function lighter(why) {
+    frugal.now = 1; frugal.write(1); film.simple(); quality(3); checks = black = 0; if (!title?.shown()) say('Lighter graphics', `Your browser had trouble with the 3D effects, so they are off now. (${why})`, 7);
+  }
+  function giveUp(why) { view3d.dead = true; frugal.write(2); if (!title?.shown()) say('Switched to 2D', `This browser could not draw the 3D view. You can try again with View in the settings. (${why})`, 10); }
+  gl.addEventListener('webglcontextlost', e => { e.preventDefault(); losses++; view3d.dead = true; if (frugal.now) giveUp('lost'); else { frugal.now = 1; frugal.write(1); if (!title?.shown()) say('Restarting the 3D view', 'You can keep playing from above while it comes back.', 5); } });
+  gl.addEventListener('webglcontextrestored', () => { if (losses > 1 || frugal.read() > 1) return; view3d.dead = false; mirror.again(); lighter('restarted'); });
+  function watch() { // look at nine dots of the finished picture now and then. All black several times in a row means nothing is being drawn
+    if (++checks % (checks < 300 ? 25 : 400)) return; const c = renderer.getContext(), w = c.drawingBufferWidth, h = c.drawingBufferHeight; let lit = false;
+    for (let i = 0; i < 9 && !lit; i++) { c.readPixels(w * (.2 + .3 * (i % 3)) | 0, h * (.2 + .3 * (i / 3 | 0)) | 0, 1, 1, c.RGBA, c.UNSIGNED_BYTE, dot); lit = dot[0] + dot[1] + dot[2] > 3; } if (lit) { black = 0; return; } if (++black < 3) { checks = Math.min(checks, 275); return; } film.plain ? giveUp('black') : lighter('black');
+  }
+  if (frugal.now) film.simple();
+  view3d = {watch, render, aim, quality, info: renderer.info, film, hook: f => { const was = extra; extra = was ? (dt, dark) => { was(dt, dark); f(dt, dark); } : f; }, front: i => { const k = spots[i], base = k.group.position; k.group.updateMatrixWorld(true); for (const x of i === 13 ? [-24] : [0, -24, 24]) { ray.set(new T.Vector3(base.x + x, 16, base.z + 125), new T.Vector3(0, 0, -1)); const hit = ray.intersectObject(k.group, true).filter(h => h.face && h.point.z > base.z - 60)[0]; if (hit) return {x, y: hit.point.z + .6}; } return {x: 0, y: base.z + 40}; }, kit: {layer, seat, many, warm, tar, slab, strip, nearList: () => { seenFrom.x = -1e9; }, scene, camera, film, mirror, T, renderer, mat, glow, kit, canvasTex, makeCar, makePerson, pose, lookKey, discard, sizeUp, unit, day, dusk, dim}};
 })();

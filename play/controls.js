@@ -64,26 +64,27 @@ controls = (() => {
     for (const b of all) { if (b === at) continue; const r = b.getBoundingClientRect(), ahead = sign * (flat ? r.x + r.width / 2 - a.x - a.width / 2 : r.y + r.height / 2 - a.y - a.height / 2); if (ahead < 4) continue; const apart = flat ? Math.max(0, r.top - a.bottom, a.top - r.bottom) : Math.max(0, r.left - a.right, a.left - r.right); if (flat && apart > 0) continue; if (ahead + apart * 3 < far) { far = ahead + apart * 3; best = b; } }
     (best || (flat ? null : all[(all.indexOf(at) + sign + all.length) % all.length]))?.focus();
   }
-  function pick(box) { const all = [...box.querySelectorAll('button,input')].filter(b => !b.disabled && b.offsetParent), at = document.activeElement; if (!all.includes(at)) return all.length === 1 ? all[0].click() : all[0]?.focus(); if (at.tagName === 'INPUT') return walk(box, 'down'); at.click(); }
+  let clicked = -9e3, picked = -9e3; addEventListener('click', e => { if (!e.isTrusted) return; if (performance.now() - picked < 500) { e.preventDefault(); e.stopImmediatePropagation(); } else { clicked = performance.now(); clearTimeout(waiting); } }, true); let waiting = 0; // the Xbox browser turns A into a click of its own cursor as well
+  function pick(box) { if (performance.now() - clicked < 500) return; picked = performance.now(); const all = [...box.querySelectorAll('button,input')].filter(b => !b.disabled && b.offsetParent), at = document.activeElement; if (!all.includes(at)) return all.length === 1 ? all[0].click() : all[0]?.focus(); if (at.tagName === 'INPUT') return walk(box, 'down'); at.click(); }
   function items() { const n = (save.bag || []).length, on = [...$('hotbar').querySelectorAll('.slot')].findIndex(s => s.classList.contains('on')); if (n) press('Digit' + (on + 1 < n ? on + 2 : on + 1)); }
   function aim(x, y, dt, tap) { // on the big map the left stick moves a pointer
     const r = $('map').getBoundingClientRect(), dot = $('cross'); pointer ||= {x: r.x + r.width / 2, y: r.y + r.height / 2}; pointer.x = clamp(pointer.x + x * dt * r.width * .7, r.x + 8, r.right - 8); pointer.y = clamp(pointer.y + y * dt * r.width * .7, r.y + 8, r.bottom - 8);
     dot.hidden = false; dot.style.transform = `translate(${pointer.x}px,${pointer.y}px)`; const at = {clientX: pointer.x, clientY: pointer.y, detail: 1, pointerType: 'mouse'}; if (tap) atlas.click(at); else if (x || y) $('map').dispatchEvent(new PointerEvent('pointermove', at));
   }
   function readPad(p, now, dt) {
-    const v = i => p.buttons[i]?.value || (p.buttons[i]?.pressed ? 1 : 0), down = i => v(i) > .35, hit = i => down(i) && !was[i], [x, y] = dead(p.axes[0] || 0, p.axes[1] || 0, .18), fresh = p.buttons.some((b, i) => hit(i)); if (fresh || x || y) { seen = true; body.classList.add('padnav'); } if (fresh) startAudio();
+    const v = i => p.buttons[i]?.value || (p.buttons[i]?.pressed ? 1 : 0), down = i => v(i) > .35, hit = i => down(i) && was[i] === false, [x, y] = dead(p.axes[0] || 0, p.axes[1] || 0, .18), fresh = p.buttons.some((b, i) => hit(i)); if (fresh || x || y) { seen = true; body.classList.add('padnav'); } if (fresh) startAudio();
     const box = layer(), big = atlas?.isBig(), menuing = box || phone?.shown(), playing = mode === 'pad' && !box && !chatting(); let way = down(B.UP) ? 'up' : down(B.DOWN) ? 'down' : down(B.LEFT) ? 'left' : down(B.RIGHT) ? 'right' : '';
     if (!way && box && Math.hypot(x, y) > .5) way = Math.abs(x) > Math.abs(y) ? x < 0 ? 'left' : 'right' : y < 0 ? 'up' : 'down'; let step = ''; if (way !== going) { going = way; step = way; turbo = now + 380; } else if (way && now > turbo) { step = way; turbo = now + 130; }
     if (!big || box) { pointer = null; $('cross').hidden = true; }
     if (menuing) {
       const at = box || $('phone'); if (step) { if (guiding() && going === 'down') { if (hit(B.DOWN)) closeMenu(); } else walk(at, step); }
-      if (hit(B.A)) pick(at); if (hit(B.B)) { if (document.activeElement?.tagName === 'INPUT') document.activeElement.blur(); press('Escape'); } if (box === $('menu') && hit(B.MENU)) { closeMenu(); if (!$('menu').hidden) closeMenu(); }
+      if (!XBOX && hit(B.A)) pick(at); if (XBOX && was[B.A] && !down(B.A)) { clearTimeout(waiting); waiting = setTimeout(() => { if (at === (layer() || $('phone'))) pick(at); }, 140); } if (hit(B.B)) { if (document.activeElement?.tagName === 'INPUT') document.activeElement.blur(); press('Escape'); } if (box === $('menu') && hit(B.MENU)) { closeMenu(); if (!$('menu').hidden) closeMenu(); }
       if (box) return release();
     } else if (chatting()) { if (hit(B.B)) $('chatbox').blur(); return release(); }
     if (!playing) return release();
     if (big && !menuing) { aim(x, y, dt, hit(B.A)); if (hit(B.B) || hit(B.VIEW)) bigMap(); return release(); }
     if (!menuing) {
-      if (hit(B.A)) { press('KeyE'); reeling = true; } if (hit(B.B) && me.foot) press('KeyX'); if (hit(B.UP)) press('KeyP'); if (hit(B.DOWN)) return guide(); if (hit(B.LEFT)) items(); if (hit(B.RIGHT)) press('KeyU');
+      if (hit(B.A) && now - clicked > 500) { press('KeyE'); reeling = true; } if (hit(B.B) && me.foot) press('KeyX'); if (hit(B.UP)) press('KeyP'); if (hit(B.DOWN)) return guide(); if (hit(B.LEFT)) items(); if (hit(B.RIGHT)) press('KeyU');
     }
     if (reeling && !down(B.A)) { reeling = false; lift('KeyE'); }
     if (hit(B.Y)) press('KeyF'); if (hit(B.LT) && me.foot) press('KeyQ'); if (hit(B.LB)) press('KeyC'); if (hit(B.RB)) press('KeyR'); if (hit(B.VIEW)) press('KeyM'); if (hit(B.L3)) press('KeyO'); if (hit(B.R3)) press('KeyJ'); if (hit(B.MENU)) return settings.show(); if (layer()) return release();
@@ -115,11 +116,12 @@ controls = (() => {
   $('full').onclick = $('fillpick').onclick = fill; $('listpick').onclick = () => guide(); $('device').onclick = () => { const all = Object.keys(NAMES); set(all[(all.indexOf(mode) + 1) % 3]); };
   $('shift').onclick = () => { closeMenu(); jobKey(); };
 
+  if (XBOX) { const stay = () => history.pushState({play: 1}, ''); addEventListener('click', () => { if (mode === 'pad' && !history.state?.play) stay(); }); addEventListener('popstate', () => { if (mode === 'pad') stay(); }); } // B is also the browser's back button there, and must not leave the game
   let then = 0;
   function tick(now) { // every frame, before anything moves
-    const dt = Math.min(.05, (now - then) / 1000); then = now; const p = find(); if (p) { readPad(p, now, dt); was = p.buttons.map(b => b.pressed || b.value > .35); }
+    const dt = Math.min(.05, (now - then) / 1000); then = now; const p = find(); if (p) { readPad(p, now, dt); was = p.buttons.map(b => b.pressed || b.value > .35); } else was = [];
     if (mode === 'touch') { if (layer() || chatting()) release(); else if (thumb || Object.keys(held).length) hold(lean(...tilt)); }
   }
-  return {tick, set, words, guide, fill, filled, mode: () => mode, last: () => last || (find() ? 'pad' : matchMedia('(pointer:coarse)').matches ? 'touch' : 'keyboard'), name: () => NAMES[mode], touch: () => mode === 'touch', pad: () => mode === 'pad', ready: () => !!find(), seen: () => seen, canFill: () => !installed,
-    aims: () => mode !== 'touch' || !me.foot || me.gun || me.fishing || campus?.busy() || boss?.busy()}; // on a phone, a stray tap on the street does not draw your gun
+  return {tick, set, words, guide, fill, filled, mode: () => mode, last: () => XBOX ? 'pad' : last || (find() ? 'pad' : matchMedia('(pointer:coarse)').matches ? 'touch' : 'keyboard'), name: () => NAMES[mode], touch: () => mode === 'touch', pad: () => mode === 'pad', ready: () => !!find(), seen: () => seen, canFill: () => !installed,
+    aims: () => !(XBOX && mode === 'pad') && (mode !== 'touch' || !me.foot || me.gun || me.fishing || campus?.busy() || boss?.busy())}; // on a phone, a stray tap on the street does not draw your gun, and on an Xbox neither does the browser's cursor
 })();
