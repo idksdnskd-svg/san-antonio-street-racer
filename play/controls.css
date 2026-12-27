@@ -41,24 +41,33 @@
 .touchmode #bar #up{right:var(--r);bottom:calc(var(--b) + 4px);width:92px;height:92px;font-size:21px;background:#1f9d55cc} .touchmode #bar #down{right:calc(var(--r) + 104px);bottom:var(--b);width:74px;height:74px;font-size:17px;background:#b3202acc}
 .touchmode #bar #run{right:calc(var(--r) + 6px);bottom:calc(var(--b) + 108px);width:70px;height:70px} .touchmode #bar #shoot{right:calc(var(--r) + 88px);bottom:calc(var(--b) + 86px);width:70px;height:70px}
 .touchmode.onfoot #bar :is(#up,#down){display:none} .touchmode.onfoot #bar #shoot{right:var(--r);bottom:calc(var(--b) + 4px);width:92px;height:92px;font-size:18px} .touchmode.onfoot #bar #run{right:calc(var(--r) + 104px);bottom:var(--b);width:74px;height:74px;font-size:17px}
-.touchmode #bar{left:calc(var(--l) + 150px);right:calc(var(--r) + 190px);bottom:var(--b);gap:6px} .touchmode #bar>div{flex-wrap:wrap;gap:6px} .touchmode #bar button:not([data-k],.slot){min-height:48px;padding:6px 14px;font-size:16px}
+.touchmode #bar{left:calc(var(--l) + 150px);right:calc(var(--r) + 190px);bottom:var(--b);gap:6px} .touchmode #bar>div{flex-wrap:wrap;gap:6px} .touchmode #bar button:not([data-k],.slot){min-height:44px;padding:4px 13px;font-size:15px}
 .touchmode #foot{background:#6b3fa0} .touchmode #gun{background:#54405c} .touchmode #sit{background:#167a78}
-.touchmode #msg{bottom:calc(var(--b) + var(--bar,54px) + 10px)!important;width:min(400px,calc(100vw - 32px));padding:7px 12px;font-size:15px;line-height:1.25;pointer-events:none} .touchmode #msg b{font-size:18px}
 .touchmode #stats{left:var(--l);top:var(--t)} .touchmode #gear{width:44px;height:40px;padding:0} .touchmode #gear svg{width:24px;height:24px}
 .touchmode #map:not(.big){right:var(--r);top:var(--t);width:104px;height:104px} .touchmode #map.big{width:min(94vw,94vh);height:min(94vw,94vh)}
-.touchmode #ring{right:calc(var(--r) + 114px);top:var(--t);width:auto;min-width:92px;min-height:44px;padding:4px 14px;font-size:16px}
+.touchmode #ring{right:calc(var(--r) + 114px);top:var(--t);width:auto;min-width:92px;min-height:44px;padding:4px 14px;font-size:16px;box-shadow:none}
 #full{position:fixed;right:calc(var(--r) + 114px);top:calc(var(--t) + 54px);width:52px;height:44px;padding:0;background:#3a1d4a} #full svg{width:24px;height:24px;margin:auto;display:block;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
-.touchmode #online{left:auto;right:calc(var(--r) + 174px);top:calc(var(--t) + 54px);width:190px;grid-template-columns:1fr 1fr;gap:6px} .touchmode #online button{min-height:44px;font-size:14px;padding:4px} .touchmode #chatlog{left:var(--l);right:auto;top:calc(var(--t) + 110px)} .touchmode #chatlog p{justify-self:start}
+.touchmode #online{left:auto;right:calc(var(--r) + 174px);top:calc(var(--t) + 54px);width:190px;grid-template-columns:1fr 1fr;gap:6px}
+@media(orientation:landscape) and (min-height:360px){.touchmode #online{right:var(--r);top:calc(var(--t) + 112px)}}
+ .touchmode #online button{min-height:44px;font-size:14px;padding:4px} .touchmode #chatlog{left:var(--l);right:auto;top:calc(var(--t) + 110px)} .touchmode #chatlog p{justify-self:start}
 #menu #close{position:sticky;bottom:0;box-shadow:0 0 0 6px #3a1d4a}
-.touchmode #chat{bottom:auto;top:12px} .touchmode :is(#sport,#reel){top:var(--t)} .touchmode #sport{width:min(300px,calc(100vw - 32px))}
+.touchmode #chat{bottom:auto;top:12px}
+.touchmode #notes{top:var(--t);width:min(420px,calc(100vw - var(--l) - var(--r) - 390px));font-size:14px} .touchmode #notes b{font-size:16px} .touchmode #big{font-size:34px}
 .titled :is(#stick,#full),body:has(#talk:not([hidden])) :is(#stick,#full){display:none!important}
 @media(orientation:portrait){
-  .touchmode #bar{left:14px;right:14px;bottom:calc(var(--b) + 200px)} .touchmode #msg{bottom:calc(var(--b) + var(--bar,54px) + 210px)!important}
-  .touchmode #ring{right:var(--r);top:calc(var(--t) + 116px);width:104px} .touchmode #full{right:var(--r);top:calc(var(--t) + 168px)} .touchmode #online{right:var(--r);top:calc(var(--t) + 220px);width:104px;grid-template-columns:1fr} .touchmode :is(#sport,#reel){top:calc(var(--t) + 116px);left:14px;transform:none;width:calc(100vw - 150px)}
+  .touchmode #bar{left:14px;right:calc(var(--r) + 168px);bottom:calc(var(--b) + 152px)} .touchmode #bar>div{justify-content:flex-start}
+  .touchmode #ring{right:var(--r);top:calc(var(--t) + 116px);width:104px} .touchmode #full{right:var(--r);top:calc(var(--t) + 168px)} .touchmode #online{right:var(--r);top:calc(var(--t) + 220px);width:104px;grid-template-columns:1fr} .touchmode #notes{left:14px;transform:none;top:calc(var(--t) + var(--stats,96px) + 10px);width:calc(100vw - 146px)}
   #devices{grid-template-columns:1fr} #devices button{grid-template-columns:72px auto;justify-content:center;align-items:center;gap:18px;padding:16px} #devices svg{width:72px}
 }
 @media(orientation:landscape) and (max-height:520px){
-  .touchmode #msg{width:min(400px,calc(100vw - 400px))}
   #title:not([data-view=start],[data-view=device])>div{width:min(760px,100%);padding:16px max(20px,env(safe-area-inset-left));gap:12px} #title:not([data-view=start],[data-view=device]) h1 span{display:inline-block} #title:not([data-view=start],[data-view=device]) h1{font-size:34px}
   #title[data-view=main] #choices{grid-template-columns:1fr 1fr} #choices>button{font-size:20px;padding:8px 14px;min-height:52px} #title[data-view=device] h1 span{display:inline-block}
+}
+
+/* ---------- Opened from the Home Screen ---------- */
+/* iPhones can lay the page out one status bar too short and leave a pale strip under the game. A taller page and picture fill it,
+   and where the phone keeps the strip for itself, it takes the page's dark color. The buttons stay on the part that is always visible */
+@media (display-mode:standalone),(display-mode:fullscreen){
+  :root{--tall:max(100%,min(100lvh,calc(100% + env(safe-area-inset-top))))}
+  html{height:var(--tall)} :is(#gl,#game,#shade,#title,#finale){height:var(--tall);bottom:auto}
 }
