@@ -1,11 +1,11 @@
 'use strict';
-// The two airports: a terminal with three gates, a hangar, a control tower, a drop-off road and two parking lots each. airport3d.js draws them.
+// The four airports: a terminal with three gates, a hangar, a control tower, a drop-off road and two parking lots each. airport3d.js draws them.
 // Runs before parks.js, once the buildings are in place, so nothing else is built here. Everything is measured from the middle of the terminal.
 airport = (() => {
   const box = (x, y, w, h) => ({x, y, w, h}), quad = r => [r.x - r.w, r.y - r.h, r.x + r.w, r.y - r.h, r.x + r.w, r.y + r.h, r.x - r.w, r.y + r.h];
   const GATES = [-300, 0, 300], NOSE = -92, HALL = {x0: -112, x1: 112, z0: -62, z1: 34}, PIER = 302, CURB = 138; // where the planes stand, how far the building reaches, and the middle of the drop-off road
   // Bergstrom's road is closer to its terminal, so its parking has one row in place of two
-  const fields = [['San Antonio Airport', 'SAN ANTONIO INTERNATIONAL', '#1f8f8c', ['#2458c9', '#d81e6a', '#2b9c9a'], 100, 2], ['Austin Airport', 'AUSTIN-BERGSTROM', '#bf5700', ['#2458c9', '#bf5700', '#3b4a5a'], 66, 1]].map(([name, title, accent, liveries, deep, rows], i) => {
+  const fields = [['San Antonio Airport', 'SAN ANTONIO INTERNATIONAL', '#1f8f8c', ['#2458c9', '#d81e6a', '#2b9c9a'], 100, 2], ['Austin Airport', 'AUSTIN-BERGSTROM', '#bf5700', ['#2458c9', '#bf5700', '#3b4a5a'], 66, 1], ['Dallas Airport', 'DALLAS FORT WORTH', '#1f3a68', ['#2458c9', '#c22a3c', '#5b6b7a'], 100, 2], ['Houston Airport', 'HOUSTON INTERCONTINENTAL', '#b3262e', ['#1f3f8f', '#e0862a', '#b3262e'], 100, 2]].map(([name, title, accent, liveries, deep, rows], i) => {
     const at = LANDMARKS.find(l => l.name === name), x = at.x, y = at.y - 30, strip = RUNWAYS[i], rect = (cx, cz, w, h) => box(x + cx, y + cz, w, h), top = strip.y + 70 - y;
     const f = {at, x, y, strip, title, accent, liveries, rect, yard: rect(-20, -90, 560, 350), apron: rect(-30, -243, 560, 183), hall: rect(0, -14, 112, 48), piers: [-1, 1].map(s => rect(s * 207, -27, 95, 31)), hangar: rect(-438, -22, 78, 62), tower: rect(388, -14, 30, 30), lawns: [-1, 1].flatMap(s => [rect(s * 212, 46, 82, 24), rect(s * 462, 118, 92, 50)])};
     f.taxiways = [-480, 420].map(u => rect(u, (top - 426) / 2 - 4, 36, (-426 - top) / 2 + 10)); f.lots = [-148, 148].map(u => ({...rect(u, CURB + 40 + deep, 140, deep), rows, keep: true, place: at}));
