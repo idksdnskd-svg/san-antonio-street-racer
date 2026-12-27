@@ -81,7 +81,7 @@
 <div id="online" hidden><button id="crowd">Players</button><button id="talkto">Chat (T)</button></div><div id="chatlog" aria-live="polite"></div><form class="panel" id="chat" hidden><input id="chatbox" maxlength="90" autocomplete="off" placeholder="Say something" aria-label="Chat message"><button>Send</button></form>
 <div id="cross" hidden></div><button id="full" class="touch" aria-label="Full screen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button><div id="stick" class="touch" aria-hidden="true"><div><i></i></div></div>
 <input type="file" id="songs" accept="audio/*" multiple hidden>
-<div id="bar"><div id="hotbar" role="toolbar" aria-label="Your items" hidden></div><div><button id="race">Race (E)</button><button id="foot">Get out (F)</button><button id="gun" hidden>Draw gun (Q)</button><button id="sit" hidden>Sit down (X)</button><button class="touch" data-k="drift" id="shoot">Drift</button></div>
+<div id="bar"><div id="hotbar" role="toolbar" aria-label="Your items" hidden></div><div><button id="race">Race (E)</button><button id="foot">Get out (F)</button><button id="gun" hidden>Draw gun (Q)</button><button id="sit" hidden>Sit down (X)</button><button class="touch" data-k="drift" id="shoot">Drift</button><button class="touch" data-k="jump" id="jump" hidden>Jump</button></div>
   <div><button class="touch" data-k="left">Left</button><button class="touch" data-k="right">Right</button><button class="touch" data-k="boost" id="run">Boost</button>
   <button class="touch" data-k="down" id="down">Brake</button><button class="touch" data-k="up" id="up">Gas</button></div></div>
 <script src="vehicles.js"></script>
@@ -418,7 +418,7 @@ function updateRace(dt) {
 }
 
 // ---------- Input ----------
-const keys = {}, KEYMAP = {ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', Space: 'drift', ShiftLeft: 'boost', ShiftRight: 'boost'};
+const keys = {}, KEYMAP = {ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', Space: 'drift', ShiftLeft: 'boost', ShiftRight: 'boost', KeyB: 'jump'};
 const tuneCost = () => 300 * (save.engine + 1), bigMap = () => atlas.toggle();
 addEventListener('keydown', e => { if (e.target.matches?.('input:not([type=file])')) return; if (title?.shown()) return title.key(e); if (street?.talking()) return street.key(e); if (story?.talking()) return story.key(e); if (e.code === 'Escape' && phone?.shown()) return phone.close(); if (!$('menu').hidden) { if (settings?.key(e)) return; if (e.code === 'Escape' || (e.code === 'KeyE' && !e.repeat)) closeMenu(); return; } if (e.code === 'Escape' && !e.repeat) return atlas.isBig() ? bigMap() : title?.show(); if (e.target === $('map') && (e.code === 'Enter' || e.code === 'Space') && !e.repeat) { e.preventDefault(); return bigMap(); } if (!e.repeat && candelas?.key(e)) return; if (KEYMAP[e.code]) { keys[KEYMAP[e.code]] = true; e.preventDefault(); } else if (!e.repeat && e.code === 'KeyE') { keys.reel = true; action().run(); } else if (!e.repeat && e.code === 'KeyM') bigMap(); else if (!e.repeat && e.code === 'KeyF') footKey(); else if (!e.repeat && e.code === 'KeyQ') gunKey(); else if (!e.repeat && e.code === 'KeyX') cozy?.key(); else if (!e.repeat && e.code === 'KeyN') toggleAudio('music'); else if (!e.repeat && e.code === 'KeyV') toggleAudio('sound'); else if (!e.repeat && e.code === 'KeyR') nextStation(); else if (!e.repeat && e.code === 'KeyJ') jobKey(); else if (!e.repeat && e.code === 'KeyC') toggleView(); else if (!e.repeat && e.code === 'KeyG') settings?.show(); else if (!e.repeat && e.code === 'KeyP') phone?.toggle(); else if (!e.repeat && e.code === 'KeyO') net?.panel(); else if (!e.repeat && e.code === 'KeyT') { e.preventDefault(); net?.openChat(); } });
 addEventListener('keyup', e => { if (e.code === 'KeyE') keys.reel = false; if (KEYMAP[e.code]) keys[KEYMAP[e.code]] = false; });
@@ -434,6 +434,7 @@ $('tune').onclick = e => { if (save.cash >= tuneCost() && save.engine < 5) { sav
 
 // ---------- Player physics ----------
 function updateMe(dt) {
+  if (!me.foot || me.boat) { me.hop = 0; me.leap = null; }
   if (race && clock < race.start) return; if (me.foot) return walkMe(dt);
   const cos = Math.cos(me.a), sin = Math.sin(me.a), road = roadAt(me), wet = !road && inRiver(me);
   if (me.flooded) {
@@ -509,7 +510,7 @@ function footKey() {
     if (Math.hypot(me.vx, me.vy) > 150) return say('Too fast', 'Slow down before you get out.');
     parked = {x: me.x, y: me.y, a: me.a, color: me.color, stripe: me.stripe, kind: me.kind, flooded: me.flooded, towed: me.towed, hot: me.hot, cop: me.cop};
     Object.assign(me, {foot: true, flooded: false, towed: false, gun: false, vx: 0, vy: 0, x: me.x + Math.sin(me.a) * 36, y: me.y - Math.cos(me.a) * 36, shirt: save.look.shirt || '#d81e6a', skin: SKIN[1], hair: save.look.color, cut: save.look.cut, pants: save.look.pants, shoes: save.look.shoes, step: 0});
-    say('On foot', controls?.touch() ? '\u200bThe thumbstick walks and Punch throws a punch. Draw your gun to shoot.' : controls?.pad() ? '\u200bLeft stick walks, X runs, RT punches, LT draws your gun.' : 'WASD walks, Shift runs, Space punches, Q draws your gun.', 4); street?.getOut();
+    say('On foot', controls?.touch() ? '\u200bThe thumbstick walks. Jump and Punch are on the right. Draw your gun to shoot.' : controls?.pad() ? '\u200bLeft stick walks, X runs, B jumps, RT punches, LT draws your gun.' : 'WASD walks, Shift runs, B jumps, Space punches, Q draws your gun.', 4); street?.getOut();
   } else if (street) { if (!street.board()) say('No car close enough', 'Walk up to any car and press F to get in. Yours is marked on the map.'); }
   else if (dist(me, parked) < 95) { Object.assign(me, {foot: false, gun: false, swim: false, vx: 0, vy: 0, x: parked.x, y: parked.y, a: parked.a, flooded: parked.flooded, towed: parked.towed}); parked = null; }
   else say('Too far from your car', 'It is marked on the map.');
@@ -518,7 +519,7 @@ function gunKey() { if (me.boat || street?.busy() || boss?.busy() || me.fishing 
 // Fists: with your gun put away, shooting becomes punching. A jab, a cross and a hook follow each other while you keep at it
 const BLOWS = [{t: .34, hit: .12, crime: .1}, {t: .4, hit: .15, crime: .1}, {t: .52, hit: .21, crime: .15}]; // t: how long it takes, hit: when it lands
 let swung = false;
-const canPunch = () => me.foot && !me.gun && !me.boat && !me.swim && !me.fishing && !me.hidden && !race && !street?.busy() && !campus?.busy() && !boss?.busy() && !cozy?.busy() && !air?.busy() && !(inside ? inside.room.calm || inside.place.type === 'home' : campus?.zone(me));
+const canPunch = () => me.foot && !me.gun && !me.boat && !me.swim && !me.fishing && !me.hidden && !me.hop && !race && !street?.busy() && !campus?.busy() && !boss?.busy() && !cozy?.busy() && !air?.busy() && !(inside ? inside.room.calm || inside.place.type === 'home' : campus?.zone(me));
 function rivalsNear() { return inside ? inside.people.filter(p => !p.down) : [...people.filter(p => !p.down && Math.abs(p.x - me.x) < 90), ...(net?.targets() || []).filter(m => m.foot && !m.swim && !m.boat)]; }
 function boxing(dt) { // true while a punch is in the air. Called every frame on foot
   const want = !!(keys.drift || mouse.down), fresh = want && !swung, big = inside ? 1.45 : 1, m = inside || me; swung = want; let f = me.fight; if (f && (clock > f.until || me.gun || me.swim)) f = me.fight = null; if (!canPunch()) { me.fight = null; return false; }
@@ -539,11 +540,26 @@ function land(p, n, big) { // a punch connects
   const front = Math.cos(angle(a - p.a)) < 0; p.hurt = {at: clock, n, back: !front, a}; p.blows = (p.blowsAt > clock - 12 ? p.blows || 0 : 0) + 1; p.blowsAt = clock; crime(BLOWS[n].crime); if (n) gore?.spray(p.x, p.y, 27, a, n * 3, 80, .8);
   if (p.blows > 2) { p.blows = 0; if (inside) p.down = 1; else p.down = clock + 20; crime(.3); if (gore) gore.floor(p, a); } else if (!inside) scare(p, 6); if (!inside) for (const q of people) if (q !== p && dist(q, me) < 260) scare(q, 4);
 }
+// Jumping: a quick crouch, up, down, and a bend of the knees as you land. people.js draws it from hop, how high off the ground you are, and leap
+const LEAP = {crouch: .07, up: 142, pull: 480, land: .24}; let sprung = false, wantJump = -9;
+const canJump = () => me.foot && !me.boat && !me.swim && !me.fishing && !me.hidden && !me.act && !race && !street?.busy() && !campus?.busy() && !boss?.busy() && !cozy?.busy() && !air?.busy();
+const spring = (p, speed) => { p.leap = {at: clock, vh: 0, off: false, land: 0, pace: clamp(speed / 270, 0, 1), side: Math.sin(p.step || 0) > 0 ? 1 : -1}; };
+function hopping(p, dt) { // moves anyone who is in the middle of a jump: you, and other players online
+  const l = p.leap; if (!l) return; if (l.land) { if (clock - l.land > LEAP.land) p.leap = null; return; }
+  if (!l.off) { if (clock - l.at < LEAP.crouch) return; l.off = true; l.vh = LEAP.up; } p.hop = (p.hop || 0) + l.vh * dt - LEAP.pull * dt * dt / 2; l.vh -= LEAP.pull * dt; if (p.hop > 0) return; p.hop = 0; l.land = clock;
+  if (p === me) { const water = !inside && (me.under || !roadAt(me)) && inRiver(me); if (water) { p.leap = null; spurt(me.x, me.y, 26, 26, 46); view3d?.ring?.(me.x, me.y, .9); } if (au) water ? hiss(au.fx, au.ctx.currentTime, .3, .4, 'bandpass', 800) : note(au.fx, au.ctx.currentTime, 95, .22, .09, 'triangle', .002, 50); }
+}
+function jumping(dt) {
+  const want = !!keys.jump; if (want && !sprung) wantJump = clock; sprung = want; if (me.leap && !me.leap.land && me.swim) { me.leap = null; me.hop = 0; }
+  if (clock - wantJump < .15 && (!me.leap || (me.leap.land && clock - me.leap.land > .08)) && !(me.fight && clock - me.fight.at < BLOWS[me.fight.n].t) && canJump()) { wantJump = -9; const moving = keys.up || keys.down || keys.left || keys.right; spring(me, moving ? keys.boost ? 270 : 150 : 0); if (au) hiss(au.fx, au.ctx.currentTime + LEAP.crouch, .07, .12, 'bandpass', 520); }
+  hopping(me, dt);
+}
 function walkMe(dt) {
+  jumping(dt);
   if (street?.hold()) return; if (cozy?.hold(dt)) return; if (inside) return walkRoom(dt);
   if (me.fishing) { me.vx = me.vy = 0; return updateFishing(dt); } if (campus?.locks() || boss?.busy()) return; if (me.boat) return boats.drive(dt); // campus.js moves you while you play a sport
   const x = (+keys.right || 0) - (+keys.left || 0), y = (+keys.down || 0) - (+keys.up || 0), len = Math.hypot(x, y) || 1;
-  const wet = (me.under || !roadAt(me)) && inRiver(me), v = (keys.boost ? 270 : 150) * (wet ? .62 : 1); if (wet && !me.swim && !save.swam) { save.swam = true; say('You are swimming', 'Hold run to swim fast. Down is backstroke. Grab any gold coins you see.', 4); } me.swim = wet;
+  const wet = !me.hop && (me.under || !roadAt(me)) && inRiver(me), v = (keys.boost ? 270 : 150) * (wet ? .62 : 1); if (wet && !me.swim && !save.swam) { save.swam = true; say('You are swimming', 'Hold run to swim fast. Down is backstroke. Grab any gold coins you see.', 4); } me.swim = wet;
   if (in3d()) { // behind-the-back view: left and right turn you, up and down walk
     me.a += x * 2.9 * dt; const go = -y * (y > 0 ? .6 : 1); me.vx = Math.cos(me.a) * v * go; me.vy = Math.sin(me.a) * v * go; me.step += v * go * dt / 14; me.back = go < 0;
   } else { me.vx = x / len * v; me.vy = y / len * v; if (x || y) { me.a = Math.atan2(y, x); me.step += v * dt / 14; } me.back = false; }
@@ -1117,7 +1133,7 @@ function hairTop(p) { // hair seen from above
   if (p.cut === 'curly' || p.cut === 'curls') { for (let i = 0; i < 7; i++) C(c, -1 + Math.cos(i * .9) * 4, Math.sin(i * .9) * 4, 3); return; } if (p.cut === 'long') { g.fillStyle = c; g.beginPath(); g.ellipse(-5, 0, 7, 6.5, 0, 0, TAU); g.fill(); } C(c, 0, 0, 5.5);
 }
 function drawPerson(p) {
-  g.save(); g.translate(p.x, p.y); g.rotate(p.a); g.scale(1.25, 1.25); const swing = Math.sin(p.step) * 6;
+  g.save(); g.translate(p.x, p.y); if (p.hop) { C('#0004', p.hop * .3, p.hop * .4, 12); g.translate(0, -p.hop * .5); g.scale(1 + p.hop * .012, 1 + p.hop * .012); } g.rotate(p.a); g.scale(1.25, 1.25); const swing = p.hop ? 8 : Math.sin(p.step) * 6;
   if (p.down) { R('#2a2a30', -26, -6, 16, 5); R('#2a2a30', -26, 2, 16, 5); g.fillStyle = p.shirt; g.beginPath(); g.roundRect(-13, -8, 20, 16, 5); g.fill(); C(p.skin, 12, 0, 6); C(p.hair, 14, 0, 5); if (p.cash) { R('#3f8f52', -4, 12, 16, 9); C('#d9f2c9', 4, 16.5, 3); } return g.restore(); }
   if (p.swim) { const t = p.stroke ?? p.step * .58, kick = Math.sin(t * 3) * 3, way = p.back ? -1 : 1; if (p.back) g.scale(-1, 1); g.strokeStyle = '#ffffff90'; g.lineWidth = 2; for (const q of [16, 24]) { g.beginPath(); g.ellipse(-4, 0, q + Math.sin(clock * 4) * 2, q * .7, 0, 0, TAU); g.stroke(); } g.globalAlpha = .75; g.lineCap = 'round'; for (const s of [-1, 1]) { line(g, [{x: -6, y: s * 3}, {x: -21 + s * kick, y: s * 4}], '#34496e', 4); const h = t + (s * way > 0 ? Math.PI : 0), c = Math.cos(h), over = Math.sin(h) < 0; g.globalAlpha = over ? 1 : .55; const hand = {x: 2 + c * 15, y: s * (over ? 13 - Math.abs(c) * 7 : 5)}; line(g, [{x: 2, y: s * 7}, {x: 2 + c * 6, y: s * (over ? 13 : 9)}, hand], p.shirt, 3.6); C(p.skin, hand.x, hand.y, 2.4); g.globalAlpha = .75; } g.globalAlpha = 1; g.fillStyle = p.shirt; g.beginPath(); g.ellipse(-2, 0, 10, 7, 0, 0, TAU); g.fill(); g.translate(8, 0); C(p.skin, 2, 0, 6); hairTop(p); return g.restore(); }
   C('#0003', 3, 4, 11); C('#2a2a30', swing, -4, 4); C('#2a2a30', -swing, 4, 4);
