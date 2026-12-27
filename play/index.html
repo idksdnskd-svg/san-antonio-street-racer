@@ -87,9 +87,9 @@
 <button id="ring" aria-label="Phone">Phone (P)<i id="unread" hidden></i></button><button id="sack" aria-label="Inventory (I)" title="Inventory (I)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7V5a4 4 0 0 1 8 0v2M5 11a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1zM8 21v-6h8v6M10 11h4"/></svg></button><div id="phone" role="dialog" aria-label="Phone" hidden></div><div class="panel" id="talk" role="dialog" aria-modal="true" hidden><b id="who"></b><canvas id="face" width="168" height="168"></canvas><p id="words"></p><div id="picks"></div></div></div><div id="finale" role="dialog" aria-modal="true" aria-labelledby="endname" hidden><div><canvas id="scene" width="960" height="420"></canvas><small id="endcount"></small><h2 id="endname"></h2><p id="endtext"></p><div><button id="stay">Free roam</button><button id="again">Go back to the last choice</button></div></div></div><div id="notes"><div id="big"></div><div id="reel" hidden>Line<div><i id="load"></i></div>Fish<div><i id="won"></i></div></div><div id="sport" aria-live="polite" hidden><b id="sportname"></b><p id="sporttext"></p><div id="gauge"><i id="sweet"></i><u id="needle"></u></div></div><div id="msg" aria-live="polite"></div></div>
 <div class="panel" id="menu" role="dialog" aria-modal="true" aria-labelledby="mt" hidden><h2 id="mt"></h2><p id="mp"></p><div id="rows"></div><dl id="guide" hidden></dl><div id="prefs" hidden><div class="opt" id="devicerow"><div><b id="devicename">Playing on</b><span>Changes the buttons</span></div><button id="device" aria-labelledby="devicename device">Keyboard</button></div><div class="opt" id="listpickrow"><div><b id="listpickname">Controls list</b><span>What every button does</span></div><button id="listpick" aria-labelledby="listpickname listpick">Show</button></div><div class="opt" id="fillpickrow"><div><b id="fillpickname">Full screen</b><span>Fills the whole screen</span></div><button id="fillpick" aria-labelledby="fillpickname fillpick">Off</button></div><div class="opt" id="shiftrow"><div><b id="shiftname">Work</b><span>Your job from the Job Center</span></div><button id="shift" aria-labelledby="shiftname shift">Clock on</button></div><div class="opt"><div><b id="bloodname">Gore</b><span>Blood, stains and wounds</span></div><button id="blood" aria-labelledby="bloodname blood"></button></div><div class="opt"><div><b id="dialpickname">Speedometer</b><span>Detailed adds place, time and progress</span></div><button id="dialpick" aria-labelledby="dialpickname dialpick"></button></div><div class="opt"><div><b id="unitpickname">Speed units</b></div><button id="unitpick" aria-labelledby="unitpickname unitpick"></button></div><div class="opt"><div><b id="mappickname">Mini map</b><span>M still opens the big map</span></div><button id="mappick" aria-labelledby="mappickname mappick"></button></div><div class="opt"><div><b id="lensname">Camera</b><span>Z switches while you play</span></div><button id="lens" aria-labelledby="lensname lens"></button></div><div class="opt"><div><b id="gfxname">Graphics</b><span>Lower is smoother</span></div><button id="gfx" aria-labelledby="gfxname gfx"></button></div><div class="opt"><div><b id="sndname">Sound</b><span>V switches while you play</span></div><button id="snd" aria-labelledby="sndname snd"></button></div><div class="opt"><div><b id="musname">Radio</b><span>R skips to the next station</span></div><button id="mus" aria-labelledby="musname mus"></button></div><div class="opt"><div><b id="tunename">Engine</b><span>Higher top speed, quicker pickup</span></div><button id="tune" aria-labelledby="tunename tune"></button></div><button id="tomenu">Main menu</button></div><button id="close">Close (Esc)</button></div>
 <div id="online" hidden><button id="crowd">Players</button><button id="talkto">Chat (T)</button></div><div id="chatlog" aria-live="polite"></div><form class="panel" id="chat" hidden><input id="chatbox" maxlength="90" autocomplete="off" placeholder="Say something" aria-label="Chat message"><button>Send</button></form>
-<div id="cross" hidden></div><div id="wheel" hidden><canvas aria-hidden="true"></canvas><div aria-live="polite"><b id="wheelname"></b><span id="wheelinfo"></span></div></div><div id="no3d" role="alert" hidden><b id="no3dname"></b><p id="no3dtext"></p><button id="again3d">Try again</button></div><button id="angle" class="touch" aria-label="Camera angle"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.500"/></svg></button><button id="full" class="touch" aria-label="Full screen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button><div id="stick" class="touch" aria-hidden="true"><div><i></i></div></div>
+<div id="cross" hidden></div><div id="reticle" hidden></div><div id="wheel" hidden><canvas aria-hidden="true"></canvas><div aria-live="polite"><b id="wheelname"></b><span id="wheelinfo"></span></div></div><div id="no3d" role="alert" hidden><b id="no3dname"></b><p id="no3dtext"></p><button id="again3d">Try again</button></div><button id="angle" class="touch" aria-label="Camera angle"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.500"/></svg></button><button id="full" class="touch" aria-label="Full screen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button><div id="stick" class="touch" aria-hidden="true"><div><i></i></div></div>
 <input type="file" id="songs" accept="audio/*" multiple hidden>
-<div id="bar"><div id="hotbar" role="toolbar" aria-label="Your items" hidden></div><div><button id="race">Race (E)</button><button id="foot">Get out (F)</button><button id="gun" hidden>Draw gun (C)</button><button id="sit" hidden>Sit down (X)</button><button class="touch" data-k="drift" id="shoot">Drift</button><button class="touch" data-k="jump" id="jump" hidden>Jump</button></div>
+<div id="bar"><div id="hotbar" role="toolbar" aria-label="Your items" hidden></div><div><button id="race">Race (E)</button><button id="foot">Get out (F)</button><button id="gun" hidden>Draw gun (C)</button><button id="sit" hidden>Sit down (X)</button><button class="touch" data-k="drift" id="shoot">Drift</button><button class="touch" data-k="jump" id="jump" hidden>Jump</button><button class="touch" id="aim" hidden>Aim</button></div>
   <div><button class="touch" data-k="left">Left</button><button class="touch" data-k="right">Right</button><button class="touch" data-k="boost" id="run">Boost</button>
   <button class="touch" data-k="down" id="down">Brake</button><button class="touch" data-k="up" id="up">Gas</button></div></div>
 <script src="vehicles.js"></script>
@@ -420,7 +420,7 @@ addEventListener('keyup', e => { if (e.code === 'KeyE') keys.reel = false; if (e
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; mouse.down = false; });
 document.querySelectorAll('[data-k]').forEach(b => { const set = on => e => { if (e.pointerType !== 'touch' || !controls?.touch()) keys[b.dataset.k] = on; }; b.onpointerdown = set(true); b.onpointerup = b.onpointerleave = b.onpointercancel = set(false); /* on a phone, controls.js follows each finger */ });
 const mouse = {x: 0, y: 0, down: false}, track = e => { mouse.x = e.clientX; mouse.y = e.clientY; };
-cv.onpointermove = track; cv.onpointerdown = e => { track(e); if (controls?.look(e)) return; mouse.down = controls?.aims() ?? true; }; addEventListener('pointerup', () => mouse.down = false); addEventListener('pointercancel', () => mouse.down = false);
+cv.onpointermove = track; cv.onpointerdown = e => { track(e); if ((e.pointerType === 'mouse' && e.button) || controls?.look(e)) return; mouse.down = controls?.aims() ?? true; }; addEventListener('pointerup', () => mouse.down = false); addEventListener('pointercancel', () => mouse.down = false);
 $('foot').onclick = e => { footKey(); e.currentTarget.blur(); }; $('sit').onclick = e => { cozy?.key(); e.currentTarget.blur(); };
 $('snd').onclick = () => { toggleAudio('sound'); hud(); }; $('gfx').onclick = () => setGrade((grade + 1) % 5);
 $('close').onclick = () => closeMenu(); $('race').onclick = e => { action().run(); e.currentTarget.blur(); }; $('map').onclick = e => atlas.click(e);
@@ -484,7 +484,7 @@ function bump(me, r, gap) { // keep a car or a person out of buildings, cars and
 
 const CUTS = {short: ['Short and neat', 15], fade: ['Skin fade', 20], curly: ['Curls', 25], curls: ['Loose curls', 28], long: ['Long hair', 30], afro: ['Afro', 30], mohawk: ['Mohawk', 35], bald: ['Shaved bald', 10]};
 let hunting = null; /* hunting.js fills this in: the wild animals */ let net = null, cities = null, boss = null, towns = null, candelas = null, atlas = null, air = null, gore = null, settings = null, controls = null; // settings.js fills in the last one. gore.js fills this in: blood, and how bodies fall
-let wheel = null; // wheel.js fills this in: the weapon wheel
+let wheel = null, sights = null; // wheel.js and sights.js fill these in: the weapon wheel, and aiming your gun
 let pack = null, stores = null; // items.js: what you carry and your guns. stores.js: the gun store, Bass Pro Shops, Twin Peaks, Valero and H-E-B
 let street = null; // street.js fills this in: doors, taking cars and talking to strangers
 let cozy = null; // cozy.js fills this in: sitting, lying down and using things
@@ -555,16 +555,16 @@ function walkMe(dt) {
   if (street?.hold()) return; if (cozy?.hold(dt)) return; if (inside) return walkRoom(dt);
   if (me.fishing) { me.vx = me.vy = 0; return updateFishing(dt); } if (campus?.locks() || boss?.busy()) return; if (me.boat) return boats.drive(dt); // campus.js moves you while you play a sport
   const x = (+keys.right || 0) - (+keys.left || 0), y = (+keys.down || 0) - (+keys.up || 0);
-  const wet = !me.hop && (me.under || !roadAt(me)) && inRiver(me), v = (keys.boost ? 270 : 150) * (wet ? .62 : 1); if (wet && !me.swim && !save.swam) { save.swam = true; say('You are swimming', 'Hold run to swim fast. Down is backstroke. Grab any gold coins you see.', 4); } me.swim = wet;
-  me.a += x * 2.9 * dt; const go = -y * (y > 0 ? .6 : 1); me.vx = Math.cos(me.a) * v * go; me.vy = Math.sin(me.a) * v * go; me.step += v * go * dt / 14; me.back = go < 0; // left and right turn you, up and down walk
+  const wet = !me.hop && (me.under || !roadAt(me)) && inRiver(me), aimed = sights?.on(), v = (aimed ? 95 : keys.boost ? 270 : 150) * (wet ? .62 : 1); if (wet && !me.swim && !save.swam) { save.swam = true; say('You are swimming', 'Hold run to swim fast. Down is backstroke. Grab any gold coins you see.', 4); } me.swim = wet;
+  if (!aimed) me.a += x * 2.9 * dt; const go = -y * (y > 0 ? .6 : 1), over = aimed ? x * .8 : 0; me.vx = (Math.cos(me.a) * go - Math.sin(me.a) * over) * v; me.vy = (Math.sin(me.a) * go + Math.cos(me.a) * over) * v; me.step += v * (go || Math.abs(over)) * dt / 14; me.back = go < 0; // left and right turn you, up and down walk. While you aim, left and right step sideways
   if (boxing(dt)) { me.vx *= .3; me.vy *= .3; const s = me.fight.step; if (s && dt) { me.vx += s[0] / dt; me.vy += s[1] / dt; } }
   moveMe(dt); reload -= dt;
   if (me.swim) { me.gun = false; paddle(me, dt); return; }
   if (!me.gun || !(mouse.down || keys.drift) || campus?.zone(me)) return;
-  const reach = pack.gun().range, prey = !mouse.down && hunting?.aim(reach), near = [...people, ...(net?.targets() || [])].filter(p => !p.down && dist(p, me) < Math.min(520, reach)).sort((a, b) => dist(a, me) - dist(b, me))[0];
-  if (typeof prey === 'number') me.a = prey; else if (mouse.down) me.a = view3d.aim(mouse); else if (near) me.a = Math.atan2(near.y - me.y, near.x - me.x);
+  const reach = pack.gun().range, prey = !aimed && !mouse.down && hunting?.aim(reach), near = [...people, ...(net?.targets() || [])].filter(p => !p.down && dist(p, me) < Math.min(520, reach)).sort((a, b) => dist(a, me) - dist(b, me))[0];
+  if (aimed); else if (typeof prey === 'number') me.a = prey; else if (mouse.down) me.a = view3d.aim(mouse); else if (near) me.a = Math.atan2(near.y - me.y, near.x - me.x);
   if (reload > 0) return; const shot = pack.fire(); reload = shot ? shot.rate : .4; if (!shot) return;
-  const flying = pack.bullets(shot, me.x, me.y, me.a); gunshot(1); bullets.push(...flying); net?.fired(flying[Math.floor(flying.length / 2)]); hunting?.heard(me); puff(me.x + Math.cos(me.a) * 34, me.y + Math.sin(me.a) * 34, '#ffd23f', .08);
+  const way = aimed ? sights.shot(me, [...people.filter(p => !p.down), ...(net?.targets() || []), ...(hunting?.all().filter(q => !q.down) || []), ...traffic, ...RIVALS, ...cops], reach) : me.a, flying = pack.bullets(shot, me.x, me.y, way); gunshot(1); bullets.push(...flying); net?.fired(flying[Math.floor(flying.length / 2)]); hunting?.heard(me); puff(me.x + Math.cos(way) * 34, me.y + Math.sin(way) * 34, '#ffd23f', .08);
   if (!hunting?.legal() && people.some(p => !p.down && dist(p, me) < 700)) crime(.08);
   for (const p of people) if (dist(p, me) < 700) scare(p, 5);
 }
@@ -851,18 +851,18 @@ function leaveRoom() { campus?.reset(); cozy?.clear(); inside = null; mouse.down
 const roomThing = () => inside.room.items.map(([kind, x, y, w, h, act], item) => ({kind, item, act: act || cozy?.minor(kind), d: Math.hypot(inside.x - clamp(inside.x, x, x + w), inside.y - clamp(inside.y, y, y + h))})).filter(t => t.act && t.d < 44).sort((a, b) => a.d - b.d)[0];
 function walkRoom(dt) {
   if (campus?.stuck() || (inside.ride && clock - inside.ride < 9)) return;
-  const x = (+keys.right || 0) - (+keys.left || 0), y = (+keys.down || 0) - (+keys.up || 0), q = inside; let v = (keys.boost ? 260 : 170) * dt;
+  const x = (+keys.right || 0) - (+keys.left || 0), y = (+keys.down || 0) - (+keys.up || 0), q = inside, aimed = sights?.on(); let v = (aimed ? 110 : keys.boost ? 260 : 170) * dt;
   const hitting = boxing(dt); if (hitting) { const s = me.fight.step; v *= .3; if (s) { q.x += s[0]; q.y += s[1]; } }
-  me.a += x * 3.1 * dt; q.x -= Math.cos(me.a) * y * v; q.y -= Math.sin(me.a) * y * v; const out = -Math.sin(me.a) * y > 0; if (y) me.step -= y * v / 14;
+  if (!aimed) me.a += x * 3.1 * dt; const over = aimed ? x * .8 : 0, dy = Math.cos(me.a) * over - Math.sin(me.a) * y; q.x -= (Math.cos(me.a) * y + Math.sin(me.a) * over) * v; q.y += dy * v; const out = dy > 0; if (y || over) me.step += (-y || Math.abs(over)) * v / 14;
   if (out && q.y > ROOM_H - 8 && Math.abs(q.x - 320) < 42) return street ? street.leave() : leaveRoom();
   for (const [kind, bx, by, w, h] of q.room.items) { if (FLAT.has(kind)) continue;
     const cx = clamp(q.x, bx, bx + w), cy = clamp(q.y, by, by + h), dx = q.x - cx, dy = q.y - cy, d = Math.hypot(dx, dy); if (d > 0 && d < 15) { q.x = cx + dx / d * 15; q.y = cy + dy / d * 15; } else if (!d) q.y = by + h + 15; }
   q.x = clamp(q.x, 16, ROOM_W - 16); q.y = clamp(q.y, 18, ROOM_H - 6);
   reload -= dt; if (!me.gun || !(mouse.down || keys.drift) || q.place.type === 'home' || q.room.calm) return;
   const near = q.people.filter(p => !p.down).sort((a, b) => dist(a, q) - dist(b, q))[0];
-  if (mouse.down) me.a = view3d.aimRoom(mouse); else if (near) me.a = Math.atan2(near.y - q.y, near.x - q.x);
-  if (reload > 0) return; const shot = pack.fire(); reload = shot ? Math.max(.25, shot.rate) : .4; if (!shot) return; gunshot(1); crime(.2); q.shot = {t: clock, x: q.x, y: q.y, a: me.a};
-  const ray = {a: q, b: {x: q.x + Math.cos(me.a) * 700, y: q.y + Math.sin(me.a) * 700}}, hit = q.people.filter(p => !p.down && segDist(p, ray) < 18).sort((a, b) => dist(a, q) - dist(b, q))[0]; if (hit) { hit.down = 1; gore?.shot(hit, me.a); crime(1); }
+  if (aimed); else if (mouse.down) me.a = view3d.aimRoom(mouse); else if (near) me.a = Math.atan2(near.y - q.y, near.x - q.x);
+  if (reload > 0) return; const shot = pack.fire(); reload = shot ? Math.max(.25, shot.rate) : .4; if (!shot) return; gunshot(1); crime(.2); const way = aimed ? sights.shot(q, q.people.filter(p => !p.down), 640) : me.a; q.shot = {t: clock, x: q.x, y: q.y, a: way};
+  const ray = {a: q, b: {x: q.x + Math.cos(way) * 700, y: q.y + Math.sin(way) * 700}}, hit = q.people.filter(p => !p.down && segDist(p, ray) < 18).sort((a, b) => dist(a, q) - dist(b, q))[0]; if (hit) { hit.down = 1; gore?.shot(hit, way); crime(1); }
 }
 function roomAction() {
   const act = roomThing()?.act, place = inside.place, idle = {label: '', run: () => say(inside.name, 'Walk up to a counter, drawer or anything else that looks useful.', 3)};
@@ -1203,7 +1203,7 @@ let last = performance.now(), then = performance.now(), frame = 0;
 function loop(now) {
   let dt = in3d() && !title?.shown() && $('menu').hidden && !story?.talking() ? Math.min(.033, Math.max(0, now - then) / 1000) : 0; // menus pause the game
   if (wheel?.open() && !net?.on()) dt *= .25; // time slows down while you pick a gun
-  then = now; controls?.tick(now); wheel?.tick(now); clock += dt; frame++; save.played = (save.played || 0) + dt; if (title?.shown()) for (const c of traffic) drive(c, .016); // the city stays busy behind the main menu
+  then = now; controls?.tick(now); wheel?.tick(now); sights?.tick(now); clock += dt; frame++; save.played = (save.played || 0) + dt; if (title?.shown()) for (const c of traffic) drive(c, .016); // the city stays busy behind the main menu
   no3d(); if (!in3d()) { net?.tick(); last = now; if (frame % 6 === 0) hud(); return requestAnimationFrame(loop); } // still loading, or nothing to draw with
   net?.tick(); updateMe(dt); for (const c of traffic) if (c !== race?.foe) drive(c, dt); if (race) updateRace(dt); updatePeople(dt); hunting?.tick(dt); updateBullets(dt); updatePolice(dt); updateRob(dt); updateJob(dt); boss?.tick(dt); cities?.tick(dt); campus?.tick(dt); cozy?.tick(dt); phone?.tick(dt); story?.tick(dt); street?.tick(dt); boats?.tick(dt); gore?.tick(dt); air?.tick(dt); pack?.tick(); towns?.tick(dt); engineSound(); save.time = (save.time + dt / 25) % 24; // one game hour takes 25 seconds
   if (inside) view3d.room(dt); else view3d.render(dt); phone?.frame($('gl')); view3d.watch(); steady(now - last); last = now;
@@ -1247,6 +1247,7 @@ hud(); requestAnimationFrame(loop);
 <script src="phone.js"></script>
 <script src="settings.js"></script>
 <script src="controls.js"></script>
+<script src="sights.js"></script>
 <script src="lamps.js"></script>
 <script src="decor.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
