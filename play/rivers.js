@@ -43,6 +43,5 @@ rivers = (() => {
 
   // Cypress trees along the top of the banks
   seedCity(1536); for (const line of lines) line.forEach((p, i) => { if (i % 5) return; const side = i % 10 ? 1 : -1, q = at(p, side, BANK + 16 + rand(14)); if (offMap(q, 60) || Math.random() < .25 || segs.some(s => within(q, s, s.w / 2 + 45)) || edge(q) < BANK + 10 || docks.some(d => dist(d, q) < 125) || LOTS.some(l => Math.abs(q.x - l.x) < l.w + 24 && Math.abs(q.y - l.y) < l.h + 24 || (l.way && within(q, l.way, 50))) || near9(q).some(b => Math.abs(q.x - b.x) < b.w + 34 && Math.abs(q.y - b.y) < b.d + 34) || SHOPS.some(s => dist(s, q) < 150) || LANDMARKS.some(l => dist(l, q) < 170)) return; buildings.push({x: q.x, y: q.y, tree: true, bank: true, r: 24 + rand(9), h: .13, seed: Math.floor(rand(997)), leaf: ['#3f6b38', '#5d9148', '#86b45f']}); }); Math.random = chance;
-  function draw2d(line2) { for (const [c, w] of [['#7f8a55', 170], ['#6d6a45', 152], ['#4e4a34', 124], ['#33402f', 100], ['#17707c', 90], ['#1f8b93', 62], ['#2f9da0', 26]]) for (const q of WATERS) line2(g, q, c, w); }
-  return {WATER, WALK, BANK, HALF, lines, stone, bridge, edge, floor, sink, level, docks, onDock, at, draw2d};
+  return {WATER, WALK, BANK, HALF, lines, stone, bridge, edge, floor, sink, level, docks, onDock, at};
 })();

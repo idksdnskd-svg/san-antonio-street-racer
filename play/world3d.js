@@ -1,9 +1,9 @@
 // 3D view of the same game. index.html owns all the rules; this file only draws the current state with three.js.
-// Map x stays x, map y becomes z, and height is y. If three.js cannot load or WebGL is missing, the 2D view keeps working.
+// Map x stays x, map y becomes z, and height is y. If three.js cannot load or WebGL is missing, index.html says so.
 (() => {
   if (!window.THREE || typeof GFX === 'undefined' || !GFX) return;
   const {T, lerp} = GFX, gl = $('gl');
-  if (frugal.now > 1) return; let renderer; try { renderer = new T.WebGLRenderer({canvas: gl, antialias: false, powerPreference: 'high-performance'}); } catch { return; }
+  let renderer; try { renderer = new T.WebGLRenderer({canvas: gl, antialias: false, powerPreference: 'high-performance'}); } catch { return; }
   const scene = new T.Scene(), camera = new T.PerspectiveCamera(62, 1, 4, 14000), SHADE = {};
   const film = GFX.film(renderer), mirror = GFX.reflections(renderer);
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = frugal.now ? T.PCFShadowMap : T.PCFSoftShadowMap; renderer.sortObjects = true;
@@ -374,8 +374,10 @@
   const leafy = (x, y) => [-60, 60].some(dx => [-60, 60].some(dy => (woods.get(cellKey(x + dx, y + dy)) || []).some(b => Math.hypot(b.x - x, b.y - y) < b.r + 10)));
   const blocked = (x, y, h) => campus?.blocks(x, y, h) || (h > 26 && h < 100 && leafy(x, y)) || near9({x, y}).some(b => h < b.tall + 12 && Math.abs(b.x - x) < b.w + 14 && Math.abs(b.y - y) < b.d + 14) || SHOPS.some(p => p.type !== 'weed' && h < 130 && Math.abs(p.x - x) < SHOP_HALF(p) + 14 && Math.abs(p.y - 39 - y) < 52);
   const shot = {on: false, eye: new T.Vector3(), at: new T.Vector3()};
+  let zoomed = 1;
   function moveCamera(dt) {
-    const speed = Math.hypot(me.vx, me.vy), want = me.fishing ? 92 : me.boat ? 128 + speed * .06 : me.swim ? 88 : me.foot ? 104 - 32 * square : 200 + speed * .07, lift = me.under ? me.boat ? 39 : me.swim ? 31 : 36 : me.swim ? 40 : me.foot ? 52 : 84; if (wasFoot !== !!me.foot || dist({x: eye.x, y: eye.z}, me) > 1200) { look = me.a; controls?.center(); wasFoot = !!me.foot; reach = want; } look += angle(me.a - look) * (1 - Math.exp(-(me.foot ? 7 : 4.5) * dt)); look += controls?.swing(dt) || 0;
+    const lens = controls?.zoom(dt) ?? 1; reach *= lens / zoomed; zoomed = lens; // close, middle or far
+    const speed = Math.hypot(me.vx, me.vy), want = (me.fishing ? 92 : me.boat ? 128 + speed * .06 : me.swim ? 88 : me.foot ? 104 - 32 * square : 200 + speed * .07) * lens, high = me.under ? me.boat ? 39 : me.swim ? 31 : 36 : me.swim ? 40 : me.foot ? 52 : 84, lift = me.under ? high : 26 + (high - 26) * lens; if (wasFoot !== !!me.foot || dist({x: eye.x, y: eye.z}, me) > 1200) { look = me.a; controls?.center(); wasFoot = !!me.foot; reach = want; } look += angle(me.a - look) * (1 - Math.exp(-(me.foot ? 7 : 4.5) * dt)); look += controls?.swing(dt) || 0;
     const [yaw, far, up, tip] = controls?.orbit(want, lift - 26) || [0, want, lift - 26, 0]; square = lerp(square, me.fight?.foe ? 1 : 0, 1 - Math.exp(-(me.fight?.foe ? 5 : 2.5) * dt)); const way = look + yaw + .95 * square; // where your finger has turned the camera
     let free = far; for (let i = 1; i <= 10; i++) { const d = far * i / 10, h = 26 + up * i / 10; if (me.under ? rivers.floor({x: me.x - Math.cos(way) * d, y: me.y - Math.sin(way) * d}) > -34 : blocked(me.x - Math.cos(way) * d, me.y - Math.sin(way) * d, h)) { free = Math.max(Math.min(34, far), far * (i - 1) / 10); break; } }
     reach += (free - reach) * (free < reach ? 1 - Math.exp(-18 * dt) : 1 - Math.exp(-3 * dt)); const near = clamp(1 - reach / far, 0, 1); { const to = rivers?.level(me) || 0; low = Math.abs(low - to) > 200 ? to : lerp(low, to, .08); } eye.set(me.x - Math.cos(way) * reach, Math.max(16, 26 + up + near * 46 + low * .8), me.y - Math.sin(way) * reach); aimAt.set(me.x + Math.cos(way) * (me.foot ? 60 : 110) * (1 - near * .7), low + tip + (me.swim ? 6 : me.foot ? 34 : 26), me.y + Math.sin(way) * (me.foot ? 60 : 110) * (1 - near * .7));
@@ -399,7 +401,7 @@
     leaves.forEach((q, i) => { q.visible = !!d.pair || !i; const f = i ? -1 : 1; q.position.set(-f * w / 2, 0, 1.6); q.rotation.y = -f * 1.75 * d.ajar; q.leaf.material.color.set(d.color); q.leaf.position.set(f * wide / 2, h / 2, 0); q.leaf.scale.set(wide - .4, h - .6, 1.4); q.pane.visible = !d.solid; q.pane.position.set(f * wide / 2, h * (d.glass ? .5 : .66), 0); q.pane.scale.set(wide * (d.glass ? .84 : .6), h * (d.glass ? .86 : .42), 1.8); q.knob.position.set(f * wide * .86, h * .44, 0); q.knob.scale.set(1.2, 4, 3.6); });
   }
 
-  function overlay(W, H) { // names and rings are drawn on the 2D canvas that sits on top
+  function overlay(W, H) { // names and rings are drawn on the flat canvas that sits on top
     const tag = (t, x, y, h, c, far) => { const d = Math.hypot(x - me.x, y - me.y); if (d > far) return; const p = spotOn(x, y, h, W, H); if (!p) return; const q = clamp(320 / (d + 120), .45, .8); g.save(); g.globalAlpha = clamp((far - d) / 250, 0, 1); g.translate(p[0], p[1]); g.scale(q, q); label(t, 0, 0, c); g.restore(); }, ring = (c, v) => { const p = spotOn(me.x, me.y, 20, W, H); if (!p) return; g.strokeStyle = c; g.lineWidth = 7; g.beginPath(); g.arc(p[0], p[1], 58, -Math.PI / 2, -Math.PI / 2 + TAU * v); g.stroke(); };
     LANDMARKS.forEach((l, i) => tag(l.name, l.x, l.y - 30, i === 1 ? 240 : 215, '#fff', 1500)); for (const p of SHOPS) { const mine = p.type === 'home' && save.houses.includes(p.tier); tag(p.type === 'home' && !mine ? `${p.name}, $${p.price}` : p.name, p.x, p.y - 39, p.type === 'weed' ? 62 : p.half > 120 ? 150 : p.tier === 2 ? 165 : 122, p.type === 'weed' ? '#b9f29a' : mine ? '#8ff0e6' : '#fff', 900); }
     for (const r of RIVALS) tag(r.name, r.x, r.y, 52, '#ffd23f', 900); for (const [c, t, far] of [[street?.own(), 'Your car', 3000], [parked?.hot && parked, 'Stolen car', 900]]) if (c && dist(c, me) > 60) tag(t, c.x, c.y, 50, '#fff', far);
@@ -426,14 +428,14 @@
   function quality(q) { // 0 best, 4 fastest. index.html picks the sharpness that goes with it
     film.rich = !film.plain && q < 2 && renderer.capabilities.isWebGL2; reachBy = [1, .85, .7, .55, .45][q]; seenFrom.x = -1e9; tidy.x = -1e9; const size = [2048, 1536, 1024, 1024, 512][q]; if (sun.shadow.mapSize.x !== size) { sun.shadow.mapSize.set(size, size); sun.shadow.map?.dispose(); sun.shadow.map = null; } renderer.shadowMap.enabled = true; grass.visible = q < 4;
   }
-  // ---------- When 3D fails: first drop the film effects, then fall back to the 2D view, so nobody is left with a black screen ----------
+  // ---------- When the graphics fail: first drop the film effects, then stop and say so, so nobody is left with a black screen ----------
   let black = 0, checks = 0, losses = 0; const dot = new Uint8Array(4);
   function lighter(why) {
     frugal.now = 1; frugal.write(1); film.simple(); quality(3); checks = black = 0; if (!title?.shown()) say('Lighter graphics', `Your browser had trouble with the 3D effects, so they are off now. (${why})`, 7);
   }
-  function giveUp(why) { view3d.dead = true; frugal.write(2); if (!title?.shown()) say('Switched to 2D', `This browser could not draw the 3D view. You can try again with View in the settings. (${why})`, 10); }
-  gl.addEventListener('webglcontextlost', e => { e.preventDefault(); losses++; view3d.dead = true; if (frugal.now) giveUp('lost'); else { frugal.now = 1; frugal.write(1); if (!title?.shown()) say('Restarting the 3D view', 'You can keep playing from above while it comes back.', 5); } });
-  gl.addEventListener('webglcontextrestored', () => { if (losses > 1 || frugal.read() > 1) return; view3d.dead = false; mirror.again(); lighter('restarted'); });
+  function giveUp(why) { view3d.dead = why; frugal.write(1); }
+  gl.addEventListener('webglcontextlost', e => { e.preventDefault(); losses++; if (losses > 1) return giveUp('gone'); view3d.dead = 'lost'; setTimeout(() => { if (view3d.dead === 'lost') giveUp('gone'); }, 8000); });
+  gl.addEventListener('webglcontextrestored', () => { if (losses > 1) return; view3d.dead = false; mirror.again(); lighter('restarted'); });
   function watch() { // look at nine dots of the finished picture now and then. All black several times in a row means nothing is being drawn
     if (++checks % (checks < 300 ? 25 : 400)) return; const c = renderer.getContext(), w = c.drawingBufferWidth, h = c.drawingBufferHeight; let lit = false;
     for (let i = 0; i < 9 && !lit; i++) { c.readPixels(w * (.2 + .3 * (i % 3)) | 0, h * (.2 + .3 * (i / 3 | 0)) | 0, 1, 1, c.RGBA, c.UNSIGNED_BYTE, dot); lit = dot[0] + dot[1] + dot[2] > 3; } if (lit) { black = 0; return; } if (++black < 3) { checks = Math.min(checks, 275); return; } film.plain ? giveUp('black') : lighter('black');

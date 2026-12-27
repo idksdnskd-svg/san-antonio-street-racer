@@ -75,13 +75,9 @@ hunting = (() => {
     return {pic, name: 'Sell your animals', info: list.length ? list.map(q => `${q.name} ${q.lb} lb`).join(', ') : top ? `None right now. Your biggest is a ${top[1]} lb ${top[0].toLowerCase()}.` : 'Hunt them in the country between the towns', button: 'Sell $' + worth, off: !list.length, run: () => { save.cash += worth; save.game = []; chime([523, 659, 784]); }};
   }
 
-  // ---------- The flat view, and the dots in the 3D view ----------
-  function draw2d(seen) {
-    for (const p of herd) if (seen(p)) { const k = p.kind, q = p.scale * (k.wide / 19), bird = p.id === 'turkey', out = p.down ? 1.4 : 1; g.save(); g.translate(p.x, p.y); g.rotate(p.a); g.scale(q, q); C('#0003', 0, 3, 12); const dark = '#2b211a';
-      if (!bird) for (const [x, y] of [[-9, -5], [-9, 5], [9, -5], [9, 5]]) C(dark, x + (p.down ? 0 : Math.sin(p.step + x + y) * Math.min(4, p.v * .05)), y * out, 2.2); g.fillStyle = k.fur; g.beginPath(); g.ellipse(0, 0, bird ? 11 : 15, bird ? 9 : p.id === 'hog' ? 8.5 : 6.5, 0, 0, TAU); g.fill(); C(k.fur, 17, 0, bird ? 2.6 : 4.6); if (bird) { P('#6d4a30', -8, -9, -18, -7, -18, 7, -8, 9); C('#c0392b', 18, 0, 2); } else P(k.fur, 19, -2.5, 26, 0, 19, 2.5); if (['doe', 'buck'].includes(p.id)) C('#fff', -15, 0, 2.6); if (p.id === 'buck') for (const s of [-1, 1]) line(g, [{x: 17, y: s * 2}, {x: 13, y: s * 9}, {x: 20, y: s * 13}], '#d9c9a6', 1.6); g.restore(); }
-  }
+  // ---------- The dots over the animals ----------
   function marks(spot) { // a small dot over each animal, so you can find them from far away on a phone
     if (me.foot && !inside) for (const p of herd) { const d = dist(p, me); if (d > 1600 || (d < 160 && !p.down)) continue; const at = spot(p.x, p.y, p.down ? 22 : 16 + p.kind.wide * 1.6 * p.scale); if (at) { C('#2a1a10b0', at[0], at[1], 4.6); C(p.down ? '#fff' : '#ffa53d', at[0], at[1], 3); } }
   }
-  return {KINDS, LIMIT, tick, struck, aim, heard, legal, action, sellRow, pic, draw2d, marks, wild, all: () => herd, fresh: () => { herd = []; next = 0; }, place: (id, p, giant = false) => { const q = born(id, p, rand(TAU), giant); herd.push(q); return q; }};
+  return {KINDS, LIMIT, tick, struck, aim, heard, legal, action, sellRow, pic, marks, wild, all: () => herd, fresh: () => { herd = []; next = 0; }, place: (id, p, giant = false) => { const q = born(id, p, rand(TAU), giant); herd.push(q); return q; }};
 })();

@@ -51,7 +51,7 @@ air = (() => {
     if (leg === 0) { const k = t, run = 62 * k * k, up = Math.max(0, k - 4); q.x = mid - d * 1500 + d * run; q.y = s.y; q.h = 34 * up * up; q.pitch = .24 * E(clamp((k - 3.6) / 1.1, 0, 1)); q.gear = k < 5.6; }
     else if (leg === 1) { const k = t - T0; q.x = q.mid.x + d * (k - 3) * 230; q.y = q.mid.y; q.h = 1000 + Math.sin(k * .8) * 8; q.pitch = .03; q.gear = false; q.bank = Math.sin(k * .7) * .07; }
     else { const k = t - T1, fall = clamp(1 - k / 3.1, 0, 1), roll = Math.max(0, k - 3.1), brake = Math.min(roll, 4.1); q.x = mid - d * 1650 + d * (Math.min(k, 3.1) * 430 + brake * 430 - brake * brake * 50); q.y = s.y; q.h = 300 * Math.pow(fall, 1.35); q.pitch = fall > 0 ? .07 : .07 * clamp(1 - roll * 2, 0, 1); q.gear = true; q.bank = 0; }
-    q.a0 = d > 0 ? 0 : Math.PI; if (in3d()) { me.x = leg === 1 ? q.mid.x : mid + d * (leg ? 0 : 200); me.y = leg === 1 ? q.mid.y - 100 : s.y + 160; } else { me.x = q.x; me.y = q.y; }
+    q.a0 = d > 0 ? 0 : Math.PI; me.x = leg === 1 ? q.mid.x : mid + d * (leg ? 0 : 200); me.y = leg === 1 ? q.mid.y - 100 : s.y + 160;
   }
   function land() {
     const {a, b, kind} = trip, l = lot(b); trip = null; fade = 1; me.hidden = false; street?.claim(); const own = parked; // your own car came along. Anything you borrowed stays behind
@@ -96,11 +96,9 @@ air = (() => {
     const m = MENUS[inside?.place?.room] || MENUS.panera, [name, text, list] = m; openMenu(name, `You have $${save.cash}. ${text}`, list.map(([name, info, cost, heal, zip, pic]) => ({pic, name, info, button: 'Order $' + cost, off: save.cash < cost, run: () => { save.cash -= cost; health = Math.min(1, health + heal); me.boost = Math.min(1, me.boost + zip); chime([660, 880]); say(name, heal ? health < 1 ? 'That helped. You feel better.' : 'Delicious. You are at full health.' : 'You are wide awake now.', 3); }})), order);
   }
 
-  // ---------- Seen from above ----------
+  // ---------- The plane from above, for the Flights app ----------
   function plane2d(g, c = '#d81e6a') { const p = (c, ...q) => { g.fillStyle = c; g.beginPath(); for (let i = 0; i < q.length; i += 2) g.lineTo(q[i], q[i + 1]); g.fill(); }; for (const s of [-1, 1]) { p('#d5dbdf', 16, 0, -26, s * 92, -42, s * 92, -20, 0); p(c, -66, 0, -86, s * 34, -96, s * 34, -84, 0); g.fillStyle = '#8f9aa2'; g.fillRect(0, s * 34 - 6, 26, 12); } g.fillStyle = '#fbfcfd'; g.beginPath(); g.ellipse(0, 0, 94, 11, 0, 0, TAU); g.fill(); g.fillStyle = '#24456b'; g.fillRect(74, -6, 7, 12); g.fillStyle = c; g.fillRect(-90, -2.5, 34, 5); }
-  function under(g) { airport?.ground2d(g); for (const k of RUNWAYS) if (me.x > k.x0 - 1600 && me.x < k.x1 + 1600 && Math.abs(me.y - k.y) < 1500) { R('#8a857c', k.x0 - 8, k.y - 78, k.x1 - k.x0 + 16, 156); R('#4d4c52', k.x0, k.y - 70, k.x1 - k.x0, 140); for (let x = k.x0 + 260; x < k.x1 - 260; x += 150) R('#f4f4f0', x, k.y - 3, 80, 6); for (const s of [k.x0 + 40, k.x1 - 130]) for (let i = 0; i < 8; i++) R('#f4f4f0', s, k.y - 58 + i * 15.5, 90, 7); } }
-  function over(g) { if (!trip || in3d()) return; const q = trip, up = Math.min(q.h, 700); g.save(); g.translate(q.x + up * .3, q.y + up * .3); g.rotate(q.a0); g.scale(1, 1); g.globalAlpha = .25; g.fillStyle = '#000'; g.beginPath(); g.ellipse(0, 0, 90, 12, 0, 0, TAU); g.ellipse(-20, 0, 14, 88, 0, 0, TAU); g.fill(); g.restore(); g.save(); g.translate(q.x, q.y); g.rotate(q.a0); g.scale(1 + up / 900, 1 + up / 900); plane2d(g); g.restore(); }
   const draw = () => { if (fade > .01) { g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = `rgba(6,4,8,${fade})`; g.fillRect(0, 0, g.canvas.width, g.canvas.height); g.restore(); } };
   const reset = () => { if (trip) me.hidden = false; trip = null; route = null; fade = 0; when = 0; };
-  return {plane2d, busy: () => !!trip, trip: () => trip, skip, cam, tick, under, over, draw, desk, board, order, page, goal, frame, reset, buy, fly, rehome, arrive};
+  return {plane2d, busy: () => !!trip, trip: () => trip, skip, cam, tick, draw, desk, board, order, page, goal, frame, reset, buy, fly, rehome, arrive};
 })();

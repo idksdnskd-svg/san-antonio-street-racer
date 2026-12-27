@@ -35,9 +35,5 @@ airport = (() => {
   const crowd = fields.map(f => [[-78, 100, 1.2, '#3f62d8'], [-52, 103, 3.6, '#d8517f'], [92, 99, 2.2, '#2b7a5b'], [170, 104, .4, '#e08a1e'], [196, 100, 2.8, '#6b3fa0'], [-190, 98, 1.6, '#c2272d']].map(([u, v, a, shirt], i) => ({x: f.x + u, y: f.y + v, a, step: 0, shirt, skin: SKIN[i % 4], hair: HAIR[i % 3], cut: ['short', 'long', 'curly'][i % 3], bag: ['#2458c9', '#23252b', '#d42a2a'][i % 3]})));
   const near = () => fields.findIndex(f => Math.abs(me.x - f.x) < 2000 && Math.abs(me.y - f.y) < 1700), folks = () => { const i = inside ? -1 : near(); return i < 0 ? [] : crowd[i]; };
   const cover = t => { for (const f of fields) { for (const r of [f.yard, box(f.x, f.y + 200, 360, 200)]) t.fillRect(r.x - r.w, r.y - r.h, r.w * 2, r.h * 2); } }; // no wild grass here
-  function ground2d(g) { // seen from above
-    const f = fields[near()]; if (!f) return; const put = (c, r) => R(c, r.x - r.w, r.y - r.h, r.w * 2, r.h * 2); put('#a9a49a', f.apron); for (const r of f.taxiways) put('#4d4c52', r); put('#cdc6b8', plaza(f)); for (const r of f.lawns) put('#6d9450', r); put('#4d4c52', lane(f)); for (const [a, b] of f.arms) R('#4d4c52', a.x - 20, a.y - 25, 40, b.y - a.y + 25);
-    for (const u of GATES) { R('#d9a936', f.x + u - 1.5, f.y - 420, 3, 330); g.save(); g.translate(f.x + u, f.y + NOSE - 140); g.rotate(Math.PI / 2); air?.plane2d(g, f.liveries[GATES.indexOf(u)]); g.restore(); } C('#e9e4d8', f.tower.x, f.tower.y, 24); C('#6d8794', f.tower.x, f.tower.y, 15); put('#dcd8cf', f.hall); R(f.accent, f.hall.x - f.hall.w, f.y + 26, f.hall.w * 2, 8); for (const u of [-66, 0, 66]) R('#2f363c', f.x + u - 18, f.y + 31, 36, 5);
-  }
-  return {fields, GATES, NOSE, PIER, CURB, box, quad, plaza, lane, lamps, crowd, near, folks, cover, ground2d};
+  return {fields, GATES, NOSE, PIER, CURB, box, quad, plaza, lane, lamps, crowd, near, folks, cover};
 })();

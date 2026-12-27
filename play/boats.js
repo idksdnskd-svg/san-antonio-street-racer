@@ -77,12 +77,6 @@ boats = (() => {
     if (!dt) return; for (const o of cruise) float(o, dt); for (const o of all) { if (o === me.boat) { if (me.fishing) o.go = 0; continue; } if (Math.abs(o.v) > 1) sail(o, dt, false); else o.v = o.go = 0; if (near(o) > 2600 && dist(o.home, me) > 2600) Object.assign(o, o.home, {on: null}); }
   }
 
-  // ---------- Seen from above ----------
-  function top(b, L, W, color) { g.save(); g.translate(b.x, b.y); g.rotate(b.a); g.fillStyle = '#0003'; g.beginPath(); g.ellipse(2, 5, L / 2, W / 2 + 2, 0, 0, TAU); g.fill(); g.fillStyle = color; g.beginPath(); if (b.kind === 'pontoon' || b.kind === 'barge') g.roundRect(-L / 2, -W / 2, L, W, 5); else { g.moveTo(-L / 2, -W / 2); g.lineTo(L * .12, -W / 2); g.quadraticCurveTo(L * .4, -W * .4, L / 2, 0); g.quadraticCurveTo(L * .4, W * .4, L * .12, W / 2); g.lineTo(-L / 2, W / 2); } g.fill(); R('#efe6d2', -L / 2 + 4, -W / 2 + 3, L * .62, W - 6); if (b.kind === 'barge') for (let i = 0; i < 6; i++) for (const s of [-1, 1]) C(COLORS[(i + b.i + (s > 0 ? 3 : 0)) % 6], -26 + i * 10, s * 8, 4); else { R('#6b4a32', -L * .12, -W / 2 + 3, 6, W - 6); R('#24262b', -L / 2 - 4, -4, 7, 8); } g.restore(); }
-  function draw2d(seen) {
-    for (const d of docks) if (!d.pier && seen(d)) { g.save(); g.translate(d.x, d.y); g.rotate(Math.atan2(d.ty, d.tx)); const s = d.nx * -d.ty + d.ny * d.tx > 0 ? 1 : -1; R('#0003', -d.long + 3, -d.half + 4, d.long * 2, d.half * 2); R('#a37d58', -d.long, -d.half, d.long * 2, d.half * 2); for (let u = -d.long; u < d.long; u += 11) R('#7a5a3e', u, -d.half, 1.5, d.half * 2); for (let i = 0; i < 12; i++) R(i % 2 ? '#c9b48f' : '#b59c74', -48 + i * 7, s * (36 - i * 2) - 7, 7, 14); g.restore(); }
-    for (const o of cruise) if (seen(o)) top(o, o.kind === 'barge' ? 78 : 44, o.kind === 'barge' ? 26 : 9, COLORS[o.i % 6]); for (const b of all) if (seen(b)) top(b, KINDS[b.kind].L, KINDS[b.kind].W, b.color); if (me.boat) drawPerson(me);
-  }
   const tags = () => me.boat || inside ? [] : docks.map(d => ({t: d.name, x: d.foot.x, y: d.foot.y, h: 66, c: '#bff0ea', far: 800}));
-  return {KINDS, COLORS, all, cruise, docks, drive, board, leave, handy, action, where, tick, draw2d, tags, room, mate: kind => KINDS[kind] ? {kind, mate: true} : null};
+  return {KINDS, COLORS, all, cruise, docks, drive, board, leave, handy, action, where, tick, tags, room, mate: kind => KINDS[kind] ? {kind, mate: true} : null};
 })();
