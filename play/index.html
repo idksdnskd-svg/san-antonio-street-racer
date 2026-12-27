@@ -507,12 +507,36 @@ function footKey() {
     if (Math.hypot(me.vx, me.vy) > 150) return say('Too fast', 'Slow down before you get out.');
     parked = {x: me.x, y: me.y, a: me.a, color: me.color, stripe: me.stripe, kind: me.kind, flooded: me.flooded, towed: me.towed, hot: me.hot, cop: me.cop};
     Object.assign(me, {foot: true, flooded: false, towed: false, gun: false, vx: 0, vy: 0, x: me.x + Math.sin(me.a) * 36, y: me.y - Math.cos(me.a) * 36, shirt: save.look.shirt || '#d81e6a', skin: SKIN[1], hair: save.look.color, cut: save.look.cut, pants: save.look.pants, shoes: save.look.shoes, step: 0});
-    say('On foot', controls?.touch() ? '\u200bThe thumbstick walks. Draw your gun, then hold Shoot.' : controls?.pad() ? '\u200bLeft stick walks, X runs, LT draws your gun.' : 'WASD walks, Shift runs, Q draws your gun.', 4); street?.getOut();
+    say('On foot', controls?.touch() ? '\u200bThe thumbstick walks and Punch throws a punch. Draw your gun to shoot.' : controls?.pad() ? '\u200bLeft stick walks, X runs, RT punches, LT draws your gun.' : 'WASD walks, Shift runs, Space punches, Q draws your gun.', 4); street?.getOut();
   } else if (street) { if (!street.board()) say('No car close enough', 'Walk up to any car and press F to get in. Yours is marked on the map.'); }
   else if (dist(me, parked) < 95) { Object.assign(me, {foot: false, gun: false, swim: false, vx: 0, vy: 0, x: parked.x, y: parked.y, a: parked.a, flooded: parked.flooded, towed: parked.towed}); parked = null; }
   else say('Too far from your car', 'It is marked on the map.');
 }
-function gunKey() { if (me.boat || street?.busy() || boss?.busy() || me.fishing || cozy?.busy()) return; if (!inside && campus?.zone(me)) return say('Not at school', 'This is a gun-free campus.', 3); if (inside?.room.calm) return say('Not in here', 'Keep it holstered in this place.', 3); if (me.foot) me.gun = !me.gun; }
+function gunKey() { if (me.boat || street?.busy() || boss?.busy() || me.fishing || cozy?.busy()) return; if (!inside && campus?.zone(me)) return say('Not at school', 'This is a gun-free campus.', 3); if (inside?.room.calm) return say('Not in here', 'Keep it holstered in this place.', 3); if (me.foot) { me.gun = !me.gun; me.fight = null; reload = Math.max(reload, .2); } }
+// Fists: with your gun put away, shooting becomes punching. A jab, a cross and a hook follow each other while you keep at it
+const BLOWS = [{t: .34, hit: .12, crime: .1}, {t: .4, hit: .15, crime: .1}, {t: .52, hit: .21, crime: .15}]; // t: how long it takes, hit: when it lands
+let swung = false;
+const canPunch = () => me.foot && !me.gun && !me.boat && !me.swim && !me.fishing && !me.hidden && !race && !street?.busy() && !campus?.busy() && !boss?.busy() && !cozy?.busy() && !air?.busy() && !(inside ? inside.room.calm || inside.place.type === 'home' : campus?.zone(me));
+function rivalsNear() { return inside ? inside.people.filter(p => !p.down) : [...people.filter(p => !p.down && Math.abs(p.x - me.x) < 90), ...(net?.targets() || []).filter(m => m.foot && !m.swim && !m.boat)]; }
+function boxing(dt) { // true while a punch is in the air. Called every frame on foot
+  const want = !!(keys.drift || mouse.down), fresh = want && !swung, big = inside ? 1.45 : 1, m = inside || me; swung = want; let f = me.fight; if (f && (clock > f.until || me.gun || me.swim)) f = me.fight = null; if (!canPunch()) { me.fight = null; return false; }
+  const busy = f && clock - f.at < BLOWS[f.n].t; if (fresh && busy) f.more = true;
+  if (!busy && (want || f?.more)) {
+    if (mouse.down && !keys.drift) me.a = in3d() ? inside ? view3d.room ? view3d.aimRoom(mouse) : me.a : view3d.aim(mouse) : inside ? Math.atan2(mouse.y - m.sy, mouse.x - m.sx) : Math.atan2(mouse.y - cv.clientHeight / 2, mouse.x - cv.clientWidth / 2);
+    const way = p => Math.abs(angle(Math.atan2(p.y - m.y, p.x - m.x) - me.a)), foe = rivalsNear().filter(p => dist(p, m) < 66 * big && (way(p) < 1.5 || dist(p, m) < 24 * big)).sort((a, b) => dist(a, m) + way(a) * 14 - dist(b, m) - way(b) * 14)[0] || null; // whoever is in front of you
+    f = me.fight = {n: f && clock - f.at < 1.1 ? (f.n + 1) % 3 : 0, at: clock, until: clock + 1.8, foe, hit: false}; net?.swung(f.n, foe); if (au) hiss(au.fx, au.ctx.currentTime + .04, .13, .12, 'bandpass', 700 + rand(300));
+  }
+  f = me.fight; if (!f || clock - f.at >= BLOWS[f.n].t) return false;
+  if (f.foe && !f.foe.down) { const d = dist(f.foe, m); if (d > 2) me.a += angle(Math.atan2(f.foe.y - m.y, f.foe.x - m.x) - me.a) * (1 - Math.exp(-16 * dt)); if (!f.hit && d > 19 * big) { const go = Math.min(d - 18 * big, 210 * dt); f.step = [Math.cos(me.a) * go, Math.sin(me.a) * go]; } else f.step = null; } else f.step = null;
+  if (!f.hit && clock - f.at >= BLOWS[f.n].hit) { f.hit = true; f.step = null; const p = f.foe; if (p && !p.down && dist(p, m) < 34 * big) land(p, f.n, big); }
+  return true;
+}
+function thud(n) { if (!au) return; const t = au.ctx.currentTime; note(au.fx, t, 150 - n * 18, .5 + n * .1, .13, 'triangle', .002, 48); hiss(au.fx, t, .3 + n * .08, .07, 'lowpass', 1100); }
+function land(p, n, big) { // a punch connects
+  thud(n); const a = me.a, h = 27 * big; puffs.push({x: p.x - Math.cos(a) * 5, y: p.y - Math.sin(a) * 5, color: '#fff3d0', life: .12, full: .12, h, q: 2.2 * big}); if (net?.all().includes(p)) { p.hurt = {at: clock, n}; return; }
+  const front = Math.cos(angle(a - p.a)) < 0; p.hurt = {at: clock, n, back: !front, a}; p.blows = (p.blowsAt > clock - 12 ? p.blows || 0 : 0) + 1; p.blowsAt = clock; crime(BLOWS[n].crime); if (n) gore?.spray(p.x, p.y, 27, a, n * 3, 80, .8);
+  if (p.blows > 2) { p.blows = 0; if (inside) p.down = 1; else p.down = clock + 20; crime(.3); if (gore) gore.floor(p, a); } else if (!inside) scare(p, 6); if (!inside) for (const q of people) if (q !== p && dist(q, me) < 260) scare(q, 4);
+}
 function walkMe(dt) {
   if (street?.hold()) return; if (cozy?.hold(dt)) return; if (inside) return walkRoom(dt);
   if (me.fishing) { me.vx = me.vy = 0; return updateFishing(dt); } if (campus?.locks() || boss?.busy()) return; if (me.boat) return boats.drive(dt); // campus.js moves you while you play a sport
@@ -521,10 +545,10 @@ function walkMe(dt) {
   if (in3d()) { // behind-the-back view: left and right turn you, up and down walk
     me.a += x * 2.9 * dt; const go = -y * (y > 0 ? .6 : 1); me.vx = Math.cos(me.a) * v * go; me.vy = Math.sin(me.a) * v * go; me.step += v * go * dt / 14; me.back = go < 0;
   } else { me.vx = x / len * v; me.vy = y / len * v; if (x || y) { me.a = Math.atan2(y, x); me.step += v * dt / 14; } me.back = false; }
+  if (boxing(dt)) { me.vx *= .3; me.vy *= .3; const s = me.fight.step; if (s && dt) { me.vx += s[0] / dt; me.vy += s[1] / dt; } }
   moveMe(dt); reload -= dt;
-  if (me.swim) { me.gun = false; if ((x || y) && Math.random() < dt * (keys.boost ? 26 : 13)) splash(me.x + Math.cos(me.a) * (rand(44) - 20), me.y + Math.sin(me.a) * (rand(44) - 20)); return; }
-  if (!(mouse.down || keys.drift) || campus?.zone(me)) return;
-  if (!me.gun) { me.gun = true; reload = .25; }
+  if (me.swim) { me.gun = false; paddle(me, dt); return; }
+  if (!me.gun || !(mouse.down || keys.drift) || campus?.zone(me)) return;
   const near = [...people, ...(net?.targets() || [])].filter(p => !p.down && dist(p, me) < 520).sort((a, b) => dist(a, me) - dist(b, me))[0];
   if (mouse.down) me.a = in3d() ? view3d.aim(mouse) : Math.atan2(mouse.y - cv.clientHeight / 2, mouse.x - cv.clientWidth / 2); else if (near) me.a = Math.atan2(near.y - me.y, near.x - me.x);
   if (reload > 0) return; reload = .2;
@@ -533,6 +557,12 @@ function walkMe(dt) {
   for (const p of people) if (dist(p, me) < 700) scare(p, 5);
 }
 const splash = (x, y, life = .4) => puffs.push({x: x + rand(16) - 8, y: y + rand(16) - 8, color: '#e9f7f8', life, full: life, wet: true});
+const spurt = (x, y, n, up, wide, a = rand(TAU), v = 0) => { for (let i = 0; i < n; i++) { const b = rand(TAU), w = rand(wide), life = .3 + rand(.28); puffs.push({x: x + Math.cos(b) * 2, y: y + Math.sin(b) * 2, vx: Math.cos(b) * w + Math.cos(a) * v, vy: Math.sin(b) * w + Math.sin(a) * v, color: '#f1fbfb', life, full: life, wet: true, up: up * (.4 + rand(.8)), q: .28 + rand(.5)}); } }; // drops thrown up from one place
+function paddle(p, dt) { // moves a swimmer's arms along and splashes where each hand goes in and where the feet kick. people.js draws the arms from the same count
+  const step = p.step || 0, d = Math.abs(step - (p.paddled ?? step)), v = dt ? d * 14 / dt : 0; p.paddled = step; const was = (p.stroke || 0) / TAU; p.stroke = (p.stroke || 0) + d * .58; if (v < 25) return; const now = p.stroke / TAU, quick = v > 130, c = Math.cos(p.a), s = Math.sin(p.a), way = p.back ? -1 : 1;
+  for (const i of [0, 1]) if (Math.floor(now + i / 2) !== Math.floor(was + i / 2)) { const side = (i ? 5 : -5) * way, x = p.x + c * 20 * way - s * side, y = p.y + s * 20 * way + c * side; spurt(x, y, quick ? 9 : 5, quick ? 9 : 5, quick ? 26 : 16, p.a, 14 * way); view3d?.ring?.(x, y, quick ? .34 : .26, .8); if (p === me && au) hiss(au.fx, au.ctx.currentTime, quick ? .07 : .04, .16, 'bandpass', 900 + rand(500)); }
+  if (Math.random() < dt * (quick ? 34 : 12)) { const side = rand(8) - 4; spurt(p.x - c * 19 * way - s * side, p.y - s * 19 * way + c * side, quick ? 2 : 1, quick ? 9 : 4, 16, p.a + (p.back ? 0 : Math.PI), 10); }
+}
 const puff = (x, y, color, life) => puffs.push({x, y, color, life, full: life}), scare = (p, secs) => { p.panic = Math.max(p.panic, clock + secs); };
 let blocksNear = [], blocksAt = {x: -1e9, y: 0};
 function newPerson(near) { // people appear on a street just out of view, or null if this try missed
@@ -549,6 +579,7 @@ function updatePeople(dt) {
   people.forEach((p, i) => {
     const d = dist(p, me);
     if (d > 1800 || (p.down && clock > p.down)) { for (let n = 0; n < 12; n++) { const q = newPerson(1000); if (q) { people[i] = q; break; } } return; }
+    if (!p.down && p.hurt && clock - p.hurt.at < .5) { const k = 1 - (clock - p.hurt.at) / .5; p.x += Math.cos(p.hurt.a) * 60 * k * k * dt; p.y += Math.sin(p.hurt.a) * 60 * k * k * dt; bump(p, 12, 26); p.loose = true; return; }
     if (!p.down && street?.with(p)) return; if (p.was !== undefined) { p.act = p.was; delete p.was; }
     if (p.down) { if (me.foot && d < 34 && p.cash) { save.cash += p.cash; say('Picked up $' + p.cash, '', 2); p.cash = 0; } return; }
     if (!me.foot && d < 30 && speed > 110) { crime(.3); knock(p, Math.atan2(me.vy, me.vx), speed); me.vx *= .9; me.vy *= .9; return; }
@@ -576,7 +607,7 @@ function updateBullets(dt) {
   }
   bullets = bullets.filter(b => b.life > 0);
   for (const c of [...traffic, ...cops]) if (c.wreck > clock && Math.random() < dt * 14) puff(c.x + Math.cos(c.a) * 20, c.y + Math.sin(c.a) * 20, '#5b5560', .7);
-  for (const p of puffs) p.life -= dt; puffs = puffs.filter(p => p.life > 0);
+  for (const p of puffs) { p.life -= dt; if (p.vx || p.vy) { p.x += p.vx * dt; p.y += p.vy * dt; } } puffs = puffs.filter(p => p.life > 0);
 }
 
 // ---------- Wanted level: crimes add heat, heat becomes stars, staying out of sight cools it down ----------
@@ -806,15 +837,15 @@ const roomThing = () => inside.room.items.map(([kind, x, y, w, h, act], item) =>
 function walkRoom(dt) {
   if (campus?.stuck() || (inside.ride && clock - inside.ride < 9 && in3d())) return;
   const tank = in3d() && !!view3d.room;
-  const x = (+keys.right || 0) - (+keys.left || 0), y = (+keys.down || 0) - (+keys.up || 0), len = Math.hypot(x, y) || 1, v = (keys.boost ? 260 : 170) * dt, q = inside;
-  let out = y > 0;
+  const x = (+keys.right || 0) - (+keys.left || 0), y = (+keys.down || 0) - (+keys.up || 0), len = Math.hypot(x, y) || 1, q = inside; let v = (keys.boost ? 260 : 170) * dt;
+  let out = y > 0; const hitting = boxing(dt); if (hitting) { const s = me.fight.step; v *= .3; if (s) { q.x += s[0]; q.y += s[1]; } }
   if (tank) { me.a += x * 3.1 * dt; q.x -= Math.cos(me.a) * y * v; q.y -= Math.sin(me.a) * y * v; out = -Math.sin(me.a) * y > 0; if (y) me.step -= y * v / 14; }
   else { if (x || y) { me.a = Math.atan2(y, x); me.step += v / 14; } q.x += x / len * v; q.y += y / len * v; }
   if (out && q.y > ROOM_H - 8 && Math.abs(q.x - 320) < 42) return street ? street.leave() : leaveRoom();
   for (const [kind, bx, by, w, h] of q.room.items) { if (FLAT.has(kind)) continue;
     const cx = clamp(q.x, bx, bx + w), cy = clamp(q.y, by, by + h), dx = q.x - cx, dy = q.y - cy, d = Math.hypot(dx, dy); if (d > 0 && d < 15) { q.x = cx + dx / d * 15; q.y = cy + dy / d * 15; } else if (!d) q.y = by + h + 15; }
   q.x = clamp(q.x, 16, ROOM_W - 16); q.y = clamp(q.y, 18, ROOM_H - 6);
-  reload -= dt; if (!(mouse.down || keys.drift) || q.place.type === 'home' || q.room.calm) return; if (!me.gun) { me.gun = true; reload = .25; }
+  reload -= dt; if (!me.gun || !(mouse.down || keys.drift) || q.place.type === 'home' || q.room.calm) return;
   const near = q.people.filter(p => !p.down).sort((a, b) => dist(a, q) - dist(b, q))[0];
   if (mouse.down) me.a = in3d() && view3d.room ? view3d.aimRoom(mouse) : Math.atan2(mouse.y - q.sy, mouse.x - q.sx); else if (near) me.a = Math.atan2(near.y - q.y, near.x - q.x);
   if (reload > 0) return; reload = .25; gunshot(1); crime(.2); q.shot = {t: clock, x: q.x, y: q.y, a: me.a};
@@ -1084,9 +1115,9 @@ function hairTop(p) { // hair seen from above
 function drawPerson(p) {
   g.save(); g.translate(p.x, p.y); g.rotate(p.a); g.scale(1.25, 1.25); const swing = Math.sin(p.step) * 6;
   if (p.down) { R('#2a2a30', -26, -6, 16, 5); R('#2a2a30', -26, 2, 16, 5); g.fillStyle = p.shirt; g.beginPath(); g.roundRect(-13, -8, 20, 16, 5); g.fill(); C(p.skin, 12, 0, 6); C(p.hair, 14, 0, 5); if (p.cash) { R('#3f8f52', -4, 12, 16, 9); C('#d9f2c9', 4, 16.5, 3); } return g.restore(); }
-  if (p.swim) { const t = p.step * .75, kick = Math.sin(t * 3) * 3; g.strokeStyle = '#ffffff90'; g.lineWidth = 2; for (const q of [16, 24]) { g.beginPath(); g.ellipse(-4, 0, q + Math.sin(clock * 4) * 2, q * .7, 0, 0, TAU); g.stroke(); } g.globalAlpha = .75; g.lineCap = 'round'; for (const s of [-1, 1]) { line(g, [{x: -6, y: s * 3}, {x: -21 + s * kick, y: s * 4}], '#34496e', 4); const c = Math.cos(t + (s > 0 ? Math.PI : 0)); line(g, [{x: 2, y: s * 8}, {x: 2 + c * 15, y: s * (10 - Math.abs(c) * 4)}], p.skin, 3.4); } g.globalAlpha = 1; g.fillStyle = p.shirt; g.beginPath(); g.ellipse(-2, 0, 10, 7, 0, 0, TAU); g.fill(); g.translate(8, 0); C(p.skin, 2, 0, 6); hairTop(p); return g.restore(); }
+  if (p.swim) { const t = p.stroke ?? p.step * .58, kick = Math.sin(t * 3) * 3, way = p.back ? -1 : 1; if (p.back) g.scale(-1, 1); g.strokeStyle = '#ffffff90'; g.lineWidth = 2; for (const q of [16, 24]) { g.beginPath(); g.ellipse(-4, 0, q + Math.sin(clock * 4) * 2, q * .7, 0, 0, TAU); g.stroke(); } g.globalAlpha = .75; g.lineCap = 'round'; for (const s of [-1, 1]) { line(g, [{x: -6, y: s * 3}, {x: -21 + s * kick, y: s * 4}], '#34496e', 4); const h = t + (s * way > 0 ? Math.PI : 0), c = Math.cos(h), over = Math.sin(h) < 0; g.globalAlpha = over ? 1 : .55; const hand = {x: 2 + c * 15, y: s * (over ? 13 - Math.abs(c) * 7 : 5)}; line(g, [{x: 2, y: s * 7}, {x: 2 + c * 6, y: s * (over ? 13 : 9)}, hand], p.shirt, 3.6); C(p.skin, hand.x, hand.y, 2.4); g.globalAlpha = .75; } g.globalAlpha = 1; g.fillStyle = p.shirt; g.beginPath(); g.ellipse(-2, 0, 10, 7, 0, 0, TAU); g.fill(); g.translate(8, 0); C(p.skin, 2, 0, 6); hairTop(p); return g.restore(); }
   C('#0003', 3, 4, 11); C('#2a2a30', swing, -4, 4); C('#2a2a30', -swing, 4, 4);
-  if (p.gun) { R(p.skin, 4, 2, 13, 4); R(p.skin, 4, -6, 13, 4); R('#16141a', 14, -2, 14, 4); } else { C(p.skin, -swing * .8, -9, 3); C(p.skin, swing * .8, 9, 3); }
+  const f = p.fight && clock < p.fight.until && !p.gun && !p.act ? p.fight : null, B = f && BLOWS[f.n], u = f ? clock - f.at : 9, k = B && u < B.t ? u < B.hit ? u / B.hit : 1 - (u - B.hit) / (B.t - B.hit) : 0; if (f) { const L = f.n !== 1; for (const s of [-1, 1]) { const far = (s < 0) === L ? 9 + 12 * k : 9 - 3 * k, y = s * (4.5 - ((s < 0) === L ? 4 * k : 0)); line(g, [{x: 1, y: s * 7}, {x: far, y}], p.shirt, 4); C(p.skin, far + 1.5, y, 3.2); } } else if (p.gun) { R(p.skin, 4, 2, 13, 4); R(p.skin, 4, -6, 13, 4); R('#16141a', 14, -2, 14, 4); } else { C(p.skin, -swing * .8, -9, 3); C(p.skin, swing * .8, 9, 3); }
   g.fillStyle = p.shirt; g.beginPath(); g.ellipse(0, 0, 6, 10, 0, 0, TAU); g.fill(); C(p.skin, 2, 0, 6); hairTop(p); if (p.medal) C(['', '#f0bb2e', '#ccd3d8', '#bd7a42'][p.medal], 8, 0, 3); g.restore();
 }
 // Textures are painted once into small tiles, then repeated across the ground and roads
@@ -1198,7 +1229,7 @@ function render() {
   people.filter(p => !p.down && seen(p)).forEach(drawPerson); if (me.foot && !me.hidden && !(me.boat && !roadAt(me))) { g.globalAlpha = me.boat ? .5 : 1; drawPerson(me); g.globalAlpha = 1; } // under a bridge you show through it
   if (me.fishing) { const p = floatAt(me.fishing), q = {x: me.x + Math.cos(me.a) * 44, y: me.y + Math.sin(me.a) * 44}, dip = me.fishing.stage === 'bite'; line(g, [me, q], '#3b2a1e', 3); line(g, [q, p], '#ffffffb0', 1.2); C('#ffffff50', p.x, p.y, dip ? 14 + Math.sin(clock * 20) * 4 : 8); if (!dip) { C('#fff', p.x, p.y, 5); C('#d42a2a', p.x, p.y, 3); } }
   for (const b of bullets) line(g, [{x: b.x - Math.cos(b.a) * 26, y: b.y - Math.sin(b.a) * 26}, b], b.cop ? '#ff8a7a' : '#fff6c8', 4);
-  gore?.over(g); for (const p of puffs) { g.globalAlpha = p.life / p.full * .8; C(p.color, p.x, p.y, 8 + 14 * (1 - p.life / p.full)); } g.globalAlpha = 1;
+  gore?.over(g); for (const p of puffs) { g.globalAlpha = p.life / p.full * .8; C(p.color, p.x, p.y, p.q ? p.q * 3.4 : 8 + 14 * (1 - p.life / p.full)); } g.globalAlpha = 1;
   litWindows = new Path2D(); near.sort((a, b) => dist(b, me) - dist(a, me)).forEach(drawBuilding);
   for (const l of LAMPS) if (seen(l)) { C('#0003', l.x + 5, l.y + 6, 5); line(g, [l, {x: l.x + l.dx, y: l.y + l.dy}], '#4a4f55', 4); C('#33373c', l.x, l.y, 5); C(dark > .25 ? '#fff3c4' : '#d9dde0', l.x + l.dx, l.y + l.dy, 5); }
   GLOWS?.tops2d(seen, dark); campus?.tops2d(); towns?.tops2d(); boss?.tops2d(); street?.door2d(); const shops = SHOPS.filter(p => Math.abs(p.x - me.x) < hw + 200 && Math.abs(p.y - me.y) < hh + 200), sights = LANDMARKS.filter(l => Math.abs(l.x - me.x) < hw + 200 && Math.abs(l.y - me.y) < hh + 400);
@@ -1324,7 +1355,7 @@ function hud() {
   $('stars').innerHTML = '★'.repeat(level) + '<i>' + '★'.repeat(5 - level) + '</i>'; $('stars').setAttribute('aria-label', `Wanted level ${level} of 5`); $('stars').className = level && hidden > .1 ? 'lost' : '';
   $('health').firstElementChild.style.width = health * 100 + '%'; $('cops').textContent = !level ? 'Recovering' : raid > .02 ? 'Police at the door!' : bust > .05 ? 'Being arrested, move!' : hidden < .1 ? 'Police see you' : hidden > COOL_AFTER ? 'Stars fading' : 'Police searching';
   const act = action(); $('race').hidden = !act.label; $('foot').hidden = !!race || !!air?.busy(); $('gun').hidden = !me.foot || !!me.boat || !!air?.busy(); $('foot').textContent = W(inside ? 'Go outside (F)' : me.foot && !me.boat ? (street?.label() || 'Get in') + ' (F)' : 'Get out (F)'); $('gun').textContent = W(me.gun ? 'Put gun away (Q)' : 'Draw gun (Q)');
-  $('shoot').textContent = me.fishing ? 'Reel' : afoot() ? 'Shoot' : 'Drift'; if (me.fishing) { $('gun').hidden = true; $('foot').textContent = W('Stop fishing (F)'); } if (campus?.busy() || boss?.busy()) { $('gun').hidden = true; $('foot').textContent = W('Leave (F)'); $('shoot').textContent = act.label || 'Wait'; } else if (inside?.room.calm || campus?.zone(me)) $('gun').hidden = true; $('run').textContent = afoot() ? 'Run' : 'Boost'; $('up').textContent = afoot() ? 'Up' : 'Gas'; $('down').textContent = afoot() ? 'Down' : 'Brake';
+  $('shoot').textContent = me.fishing ? 'Reel' : afoot() ? me.gun ? 'Shoot' : 'Punch' : 'Drift'; if (me.fishing) { $('gun').hidden = true; $('foot').textContent = W('Stop fishing (F)'); } if (campus?.busy() || boss?.busy()) { $('gun').hidden = true; $('foot').textContent = W('Leave (F)'); $('shoot').textContent = act.label || 'Wait'; } else if (inside?.room.calm || campus?.zone(me)) $('gun').hidden = true; $('run').textContent = afoot() ? 'Run' : 'Boost'; $('up').textContent = afoot() ? 'Up' : 'Gas'; $('down').textContent = afoot() ? 'Down' : 'Brake';
   { const alt = me.foot && !race ? cozy?.alt() : null; $('sit').hidden = !alt || !!alt.plain; if (alt) $('sit').textContent = W(alt.label + ' (X)'); if (cozy?.busy()) { $('foot').textContent = W('Get up (F)'); $('gun').hidden = true; } }
   $('race').textContent = W(act.label + ' (E)'); controls?.round(); if (clock > msgUntil) $('msg').replaceChildren(); net?.hud();
 }

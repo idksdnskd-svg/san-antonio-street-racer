@@ -12,7 +12,7 @@ candelas = (() => {
     fresca: ['Watermelon agua fresca', 4, .1, .8, 'Ice cold. Most of your boost back', cup('#ff5f6e', '#ffd0d4', '#3f9a4a'), 'cup', '#ff5f6e', '#d9f2ff'], fruit: ['Fruit cup', 6, .6, .2, 'Mango, pineapple and cucumber with lime', cup('#ffd23f', '#8fd14f', '#ff7a2f'), 'cup', '#ffd23f', '#8fd14f']};
   const slab = (c, x, y, w, h, q) => { g.fillStyle = c; g.beginPath(); g.roundRect(x, y, w, h, q); g.fill(); };
   let sel = -1, eating = 0, shownAs = '';
-  const bag = () => save.bag ||= [], room = id => { const s = bag().find(q => q.id === id); return s ? s.n < STACK : bag().length < SLOTS; }, held = () => !me.gun && !me.swim && bag()[sel] ? {food: FOOD[bag()[sel].id], id: bag()[sel].id, bite: eating ? clamp((clock - eating) / .9, 0, 1) : 0} : null;
+  const bag = () => save.bag ||= [], room = id => { const s = bag().find(q => q.id === id); return s ? s.n < STACK : bag().length < SLOTS; }, held = () => !me.gun && !me.swim && !me.fight && bag()[sel] ? {food: FOOD[bag()[sel].id], id: bag()[sel].id, bite: eating ? clamp((clock - eating) / .9, 0, 1) : 0} : null;
   const flat = (id, size) => { const c = document.createElement('canvas'), old = g; c.width = c.height = size; g = c.getContext('2d'); g.translate(size / 2, size / 2 + size * .05); g.scale(size / 58, size / 58); FOOD[id][5](); g = old; return c; };
 
   // ---------- The bar ----------
