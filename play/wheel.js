@@ -47,5 +47,5 @@ wheel = (() => {
   addEventListener('pointerup', e => { if (how === 'button' && since && !(e.pointerType === 'touch' && controls?.touch())) { up(); $('gun').blur(); } });
   $('gun').onclick = e => { if (!e.detail) gunKey(); }; // Enter, Space and screen readers
   addEventListener('blur', close); addEventListener('resize', close);
-  return {down, up, point, key, tick, close, step: n => { moved = true; light((hot + n + all.length) % all.length); }, open: () => open};
+  return {down, up, point, key, tick, close, away, step: n => { moved = true; light((hot + n + all.length) % all.length); }, open: () => open};
 })();

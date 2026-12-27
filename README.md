@@ -11,6 +11,7 @@ A 3D open-world driving game that runs in the browser. Plain HTML and JavaScript
 - `play/airport.js` and `play/airport3d.js`: the five airports: the terminal, gates, planes, control tower, hangar, drop-off road and parking
 - `play/items.js`: the inventory, the item bar, the guns and their ammo
 - `play/wheel.js`: drawing your gun, and the weapon wheel you get by holding the same button
+- `play/sights.js`: aiming your gun: the zoom, the white reticle and where the shots go
 - `play/stores.js` and `play/stores3d.js`: the gun store, Bass Pro Shops, Twin Peaks, Valero and H-E-B: what they sell, their rooms and their buildings
 - `play/npcs.js`: how the city moves: the sidewalk paths people walk, and the lanes, turns and junctions of everyday traffic
 - `play/vehicles.js`: the real car and motorcycle brands, their prices and speeds, and the dealerships that sell them
