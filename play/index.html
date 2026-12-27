@@ -254,7 +254,7 @@ function drawShop(p) {
 }
 
 // ---------- Buildings and trees fill every block that is clear of roads, water and landmarks ----------
-let campus = null, parks = null; /* parks.js: paved blocks and parks */ const CAMPUS = {x0: 11500, x1: 15420, y0: 6400, y1: 9180}; // East Central High School, north of the lake. campus.js fills it in
+let campus = null, parks = null, rivers = null; /* parks.js: paved blocks and parks. rivers.js: how far below the street the water is */ const CAMPUS = {x0: 11500, x1: 15420, y0: 6400, y1: 9180}; // East Central High School, north of the lake. campus.js fills it in
 // The four newest places have grounds of their own: nothing else is built on YARDS, and WINGS are the solid parts beside each main building
 const TRACK = {x: 47850, y: 1270, S: 250, R0: 130, R1: 210}, GRID = {x: 24300, y: 1440}, YARDS = [[30150, 2230, 31120, 2470], [33480, 2200, 34320, 2450], [47330, 790, 48370, 1650], [23850, 1270, 24750, 1920]].map(([x0, y0, x1, y1]) => ({x0, y0, x1, y1})), inYard = (p, q = 0) => YARDS.some(k => p.x > k.x0 - q && p.x < k.x1 + q && p.y > k.y0 - q && p.y < k.y1 + q);
 const WINGS = [...[[30600, 2330, 270, 140, 46, '#8b5a3a'], [33900, 2300, 270, 91, 46, '#9c4632'], [24300, 1770, 255, 126, 45, '#a65a41'], [47850, 900, 240, 105, 44, '#c3bdb1', 1]].flatMap(([x, y, off, w, d, color, seats]) => [-1, 1].map(s => ({x: x + s * off, y, w, d, color, seats}))), {x: 47850, y: 1570, w: 300, d: 40, color: '#c3bdb1', seats: 1}, {x: 48344, y: 1270, w: 5, d: 58, color: '#1b1d22'}];
@@ -856,7 +856,7 @@ function openBarber() {
 // Jobs: each task has a target; finishing one pays out and starts the next until you clock off
 const JOBS = {taxi: {name: 'Taxi driver', info: 'Pick people up and drive them where they are going.', color: '#ffd23f', base: 45}, tacos: {name: 'Taco courier', info: 'Collect hot tacos and deliver them before they get cold.', color: '#ff7a2f', base: 40}, river: {name: 'River cleaner', info: 'Swim the river and fish out the trash.', color: '#35a8a8', base: 70}};
 let job = null, coins = [];
-const onRiver = () => { const s = pick(riverSegs.slice(0, 9)), t = rand(1); return {x: s.a.x + (s.b.x - s.a.x) * t + rand(50) - 25, y: s.a.y + (s.b.y - s.a.y) * t + rand(20) - 10}; }, inWater = () => { let p; for (let i = 0; i < 60; i++) { p = onRiver(); if (!roadAt(p) && inRiver(p) && p.x < SIZE && p.y < SIZE) return p; } return p; };
+const onRiver = () => { const s = pick(riverSegs.slice(0, Math.round(RIVER.length * .64))), t = rand(1); return {x: s.a.x + (s.b.x - s.a.x) * t + rand(50) - 25, y: s.a.y + (s.b.y - s.a.y) * t + rand(20) - 10}; }, inWater = () => { let p; for (let i = 0; i < 60; i++) { p = onRiver(); if (!roadAt(p) && inRiver(p) && p.x < SIZE && p.y < SIZE) return p; } return p; };
 for (let i = 0; i < 26; i++) coins.push(inWater()); for (let i = 0; i < 9; i++) { const a = rand(TAU), q = shore(a) * (.6 + rand(.32)); coins.push({x: LAKE.x + Math.cos(a) * q, y: LAKE.y + Math.sin(a) * q}); }
 function curb(from, lo, hi) { const near = STREETS.filter(s => segDist(from, s) < hi), all = near.length ? near : [...STREETS].sort((a, b) => segDist(from, a) - segDist(from, b)).slice(0, 4); for (let i = 0; i < 400; i++) { const s = pick(all), t = .12 + rand(.76), a = Math.atan2(s.b.y - s.a.y, s.b.x - s.a.x), p = {x: s.a.x + (s.b.x - s.a.x) * t - Math.sin(a) * 36, y: s.a.y + (s.b.y - s.a.y) * t + Math.cos(a) * 36}, d = dist(p, from); if ((d > lo && d < hi) || i === 399) return p; } }
 const rank = kind => 1 + Math.floor((save.shifts[kind] || 0) / 5);
@@ -1166,7 +1166,7 @@ function render() {
   const seen = p => Math.abs(p.x - me.x) < hw && Math.abs(p.y - me.y) < hh;
   const vis = segs.filter(s => Math.min(s.a.x, s.b.x) < me.x + hw && Math.max(s.a.x, s.b.x) > me.x - hw && Math.min(s.a.y, s.b.y) < me.y + hh && Math.max(s.a.y, s.b.y) > me.y - hh);
   for (const [c, grow] of [['#8fa05c', 34], ['#d2c4a4', 14], ['#17707c', 0], ['#1f8b93', -40], ['#2b9a9d', -190]]) { g.fillStyle = c; g.beginPath(); for (const p of lakeRing(grow)) g.lineTo(p.x, p.y); g.fill(); } for (const [c, w] of [['#0002', 60], ['#7a5a3e', 50], ['#a37d58', 44]]) for (const s of PIER) { g.lineCap = 'butt'; line(g, [s.a, s.b], c, w); } line(g, [PIER[0].a, PIER[0].b], '#7a5a3e', 44, [2, 12]); g.lineCap = 'round';
-  for (const w of WATERS) line(g, w, '#8fa05c', 150); for (const w of WATERS) line(g, w, '#d2c4a4', 114); for (const w of WATERS) line(g, w, '#a5977a', 98); for (const w of WATERS) line(g, w, '#17707c', 90); for (const w of WATERS) line(g, w, '#1f8b93', 62); for (const w of WATERS) line(g, w, '#35a8a8', 26);
+  rivers?.draw2d(line);
   g.lineDashOffset = -clock * 34; for (const [c, w, dash] of [['#ffffff40', 3, [26, 90]], ['#bff0ea35', 40, [3, 64]]]) { g.lineCap = 'butt'; for (const q of WATERS) line(g, q, c, w, dash); } g.lineDashOffset = 0; g.lineCap = 'round';
   for (const p of SHOPS) if (p.gas && Math.abs(p.x - me.x) < hw + 300 && Math.abs(p.y - me.y) < hh + 300) R('#b9b3a7', p.x - 130, p.y - 10, 260, 170);
   campus?.floor2d(); towns?.floor2d(); for (const l of LOTS) if (Math.abs(l.x - me.x) < hw + 700 && Math.abs(l.y - me.y) < hh + 700) { if (l.way) { g.lineCap = 'butt'; line(g, [l.way.a, l.way.b], ASPHALT, 46); g.lineCap = 'round'; } R('#c6bfb2', l.x - l.w - 5, l.y - l.h - 5, l.w * 2 + 10, l.h * 2 + 10); R(ASPHALT, l.x - l.w, l.y - l.h, l.w * 2, l.h * 2); for (const q of l.stalls) for (const s of [-1, 1]) R('#e4e0d6', q.x + s * 18.5 - 1, q.y - 32, 2, 64); }
@@ -1335,6 +1335,7 @@ function welcome() { if (save.mode === 'story') return say('Story mode', 'Answer
 hud(); requestAnimationFrame(loop);
 </script>
 <script src="campus.js"></script>
+<script src="rivers.js"></script>
 <script src="parks.js"></script>
 <script src="cozy.js"></script>
 <script src="street.js"></script>
@@ -1362,6 +1363,7 @@ hud(); requestAnimationFrame(loop);
 <script src="world3d.js"></script>
 <script src="campus3d.js"></script>
 <script src="parks3d.js"></script>
+<script src="rivers3d.js"></script>
 <script src="towns3d.js"></script>
 <script src="austin3d.js"></script>
 <script src="rooms3d.js"></script></body></html>
