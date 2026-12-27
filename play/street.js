@@ -65,7 +65,7 @@ street = (() => {
     list.push({t: .36, begin() { me.act = 'getin'; }, go: k => { const s = seat(c, 34 - (isBike(c) ? 28 : 21) * E(k), -3 + 4 * k); me.bend = E(clamp(k * 1.3, 0, 1)); place(s.x, s.y, c.a); me.hidden = k > .85; }, end: () => { steps = null; swap(target, how, theft); }}); play(list); steps.car = c; return true;
   }
   function driver(c) { // whoever was behind the wheel is now on foot
-    const s = seat(c, 14, 6), p = {x: s.x, y: s.y, a: c.a - Math.PI / 2, seg: segs.reduce((a, b) => segDist(c, a) < segDist(c, b) ? a : b), panic: 0, down: 0, step: 0, pace: 45 + rand(20), offer: 0, wants: 1, cash: 10 + Math.floor(rand(40)), shirt: c.cop ? '#1d2742' : pick(CAR_COLORS), skin: pick(SKIN), hair: pick(HAIR), cut: pick(Object.keys(CUTS)), act: 'getin', bend: 1, held: true};
+    const s = seat(c, 14, 6), p = {x: s.x, y: s.y, a: c.a - Math.PI / 2, panic: 0, down: 0, step: 0, pace: 45 + rand(20), offer: 0, wants: 1, cash: 10 + Math.floor(rand(40)), shirt: c.cop ? '#1d2742' : pick(CAR_COLORS), skin: pick(SKIN), hair: pick(HAIR), cut: pick(Object.keys(CUTS)), act: 'getin', bend: 1, held: true};
     let far = 0; people.forEach((q, i) => { if (dist(q, me) > dist(people[far], me)) far = i; }); people[far] = p; return p;
   }
   function swap(c, how, theft) { // from now on you are driving this one
@@ -76,7 +76,7 @@ street = (() => {
     save.stolen = (save.stolen || 0) + 1; if (seen) crime(how === 'cop' ? 2.2 : how === 'driver' ? 1 : .6); if (how === 'lot') say(`You took the ${me.hot.name.toLowerCase()}`, seen ? 'Somebody saw you and called it in.' : 'Nobody saw a thing.', 4); else if (save.stolen < 3) say(`You are driving the ${me.hot.name.toLowerCase()}`, 'Your own car stays where you left it, and it is marked on the map.', 5);
   }
   function renew(c) { // a different car joins traffic somewhere out of sight
-    for (let i = 0; i < 60; i++) { const s = pick(HOME_SEGS), t = .15 + rand(.7), x = s.a.x + (s.b.x - s.a.x) * t, y = s.a.y + (s.b.y - s.a.y) * t; if (i < 59 && Math.hypot(x - me.x, y - me.y) < 1900) continue; Object.assign(c, {from: s.a, to: s.b, x, y, a: Math.atan2(s.b.y - s.a.y, s.b.x - s.a.x), v: 0, hits: 0, wreck: 0, color: pick(CAR_COLORS), kind: pickKind()}); return; }
+    for (let i = 0; i < 60; i++) { const s = pick(HOME_SEGS), at = laneSpot(c, s.a, s.b, .15 + rand(.7)); if (i < 59 && dist(at, me) < 1900) continue; Object.assign(c, {from: s.a, to: s.b, ...at, leg: null, v: 0, hits: 0, wreck: 0, color: pick(CAR_COLORS), kind: pickKind()}); return; }
   }
   function getOut() { // the car has just been parked and you are standing beside it: play how you got there
     const c = parked, to = {x: me.x, y: me.y}, from = seat(c, 13, 1); c.full = true; talkOver(); play([{t: isBike(c) ? .05 : .26, begin: () => { if (!isBike(c)) clunk(); me.hidden = true; }, go: k => { c.ajar = E(k); }}, {t: .34, begin: () => { me.hidden = false; c.full = false; me.act = 'getin'; put = null; }, go: k => { me.bend = 1 - E(k); const u = E(k); place(mix(from.x, to.x, u), mix(from.y, to.y, u), c.a - Math.PI / 2 * u); }, end: () => { me.act = null; }}]); put = {...to};

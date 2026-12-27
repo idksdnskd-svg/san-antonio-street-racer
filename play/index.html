@@ -90,6 +90,7 @@
   <div><button class="touch" data-k="left">Left</button><button class="touch" data-k="right">Right</button><button class="touch" data-k="boost" id="run">Boost</button>
   <button class="touch" data-k="down" id="down">Brake</button><button class="touch" data-k="up" id="up">Gas</button></div></div>
 <script src="vehicles.js"></script>
+<script src="npcs.js"></script>
 <script>
 let g = document.getElementById('game').getContext('2d');
 const $ = id => document.getElementById(id), cv = $('game'), mc = $('map').getContext('2d');
@@ -373,15 +374,15 @@ const CAR_COLORS = ['#2f7de1', '#f4f1ea', '#2a2a30', '#ffd23f', '#2b9c9a', '#ff7
 Math.random = chance;
 const HOME_SEGS = segs.filter(s => s.a.x < SIZE && s.b.x < SIZE && s.a.y < SIZE && s.b.y < SIZE);
 const traffic = Array.from({length: 92}, () => {
-  const s = pick(HOME_SEGS), t = .15 + rand(.7);
-  return {from: s.a, to: s.b, x: s.a.x + (s.b.x - s.a.x) * t, y: s.a.y + (s.b.y - s.a.y) * t, a: Math.atan2(s.b.y - s.a.y, s.b.x - s.a.x), v: 0, cruise: 170 + rand(110), color: pick(CAR_COLORS), name: 'A local driver'};
+  const s = pick(HOME_SEGS), [from, to] = Math.random() < .5 ? [s.a, s.b] : [s.b, s.a], c = {from, to};
+  return {...Object.assign(c, laneSpot(c, from, to, .15 + rand(.7))), v: 0, cruise: 170 + rand(110), color: pick(CAR_COLORS), name: 'A local driver'};
 });
 const RIVALS = [['Southtown Sal', 'DC DE DSE DS DSW DW DC DE DSE DS DSW DW DC', 540, 400, '#ff7a2f'], ['Broadway Bea', 'N3 H4 B DC DS M3 S2 S1 M4 DSE DE', 600, 700, '#2fd0c5'],
   ['Culebra Cruz', 'W3 ZC DNW DN B DNE H5 E1 FB NB DE DC DW ZM W2', 660, 1000, '#ffd23f'], ['Military Mags', 'SE M5 M4 M3 M2 M1 ZM ZC HW H1 H2 H3 H4 N3', 720, 1500, '#7b5aa6'],
   ['The Loop King', 'NW N1 N2 N3 NE E1 E2 SE S1 S2 SW W1 W2 W3 NW', 790, 3000, '#16141a']].map(([name, r, v, prize, color]) => {
   const route = r.split(' ').map(k => N[k]), [a, b] = route, d = dist(a, b);
   const c = {name, route, top: v, prize, color, stripe: '#fff', boss: true, from: a, to: b, v: 0, a: Math.atan2(b.y - a.y, b.x - a.x)};
-  c.x = a.x + (b.x - a.x) / d * 260 - Math.sin(c.a) * 42; c.y = a.y + (b.y - a.y) / d * 260 + Math.cos(c.a) * 42; c.home = {x: c.x, y: c.y, a: c.a};
+  const side = segs.find(s => (s.a === a && s.b === b) || (s.a === b && s.b === a)).w / 2 - 14; c.x = a.x + (b.x - a.x) / d * 260 - Math.sin(c.a) * side; c.y = a.y + (b.y - a.y) / d * 260 + Math.cos(c.a) * side; // against the kerb, clear of the lane c.home = {x: c.x, y: c.y, a: c.a};
   return c;
 });
 // Engines: grip limits the launch, then power does (the faster you go, the slower you gain), and air drag eats the rest. 5 units a second is 1 mph
@@ -391,12 +392,6 @@ function steer(c, target, top, turn, dt, power = 10500) { // simple driver: turn
   c.a += clamp(off, -turn * dt, turn * dt);
   c.v += clamp(top * (1 - Math.min(.7, Math.abs(off) * .8)) - c.v, -600 * dt, Math.max(12, thrust(Math.max(0, c.v), power, Math.max(top, 200))) * dt);
   c.x += Math.cos(c.a) * c.v * dt; c.y += Math.sin(c.a) * c.v * dt;
-}
-function drive(c, dt) {
-  const a = Math.atan2(c.to.y - c.from.y, c.to.x - c.from.x), goal = {x: c.to.x - Math.sin(a) * 34, y: c.to.y + Math.cos(a) * 34};
-  if (dist(c, goal) < 110) { const next = c.to.links.filter(n => n !== c.from); [c.from, c.to] = [c.to, next.length ? pick(next) : c.from]; }
-  const blocked = Math.hypot(c.x + Math.cos(c.a) * 70 - me.x, c.y + Math.sin(c.a) * 70 - me.y) < 45;
-  steer(c, goal, blocked || c.held || c.wreck > clock ? 0 : c.cruise, 3, dt);
 }
 function routeTo(start, end, ban) { // shortest route over the road network
   const best = new Map([[start, 0]]), prev = new Map(), open = new Set([start]);
@@ -620,15 +615,15 @@ const puff = (x, y, color, life) => puffs.push({x, y, color, life, full: life}),
 let blocksNear = [], blocksAt = {x: -1e9, y: 0};
 function newPerson(near) { // people appear on a street just out of view, or null if this try missed
   if (dist(blocksAt, me) > 250) { blocksAt = {x: me.x, y: me.y}; blocksNear = STREETS.filter(s => segDist(me, s) < 1950); } if (!blocksNear.length) return null;
-  const s = pick(blocksNear), t = rand(1), a = Math.atan2(s.b.y - s.a.y, s.b.x - s.a.x), side = pick([-1, 1]) * (s.w / 2 + 2);
-  const p = {x: s.a.x + (s.b.x - s.a.x) * t - Math.sin(a) * side, y: s.a.y + (s.b.y - s.a.y) * t + Math.cos(a) * side}, d = dist(p, me);
-  if (d < near || d > 1700) return null;
-  return {...p, a: a + pick([0, Math.PI]), seg: s, panic: 0, down: 0, step: rand(6), pace: 38 + rand(30), offer: Math.random() < .6 ? 38 + Math.floor(rand(34)) : 0, wants: 1 + Math.floor(rand(3)), cash: 5 + Math.floor(rand(30)), shirt: pick(CAR_COLORS), skin: pick(SKIN), hair: pick(HAIR), cut: pick(Object.keys(CUTS))};
+  const s = pick(blocksNear), t = rand(1), a = Math.atan2(s.b.y - s.a.y, s.b.x - s.a.x), side = pick([-1, 1]) * (s.w / 2 + WALK);
+  const spot = sidewalkNear({x: s.a.x + (s.b.x - s.a.x) * t - Math.sin(a) * side, y: s.a.y + (s.b.y - s.a.y) * t + Math.cos(a) * side}, 60); if (!spot) return null; const d = dist(spot.p, me);
+  if (d < near || d > 1700) return null; const {way, i} = spot, dir = pick([-1, 1]), {x, y} = stepTo({way, i, dir}), to = way.pts[i + dir] || way.pts[i - dir];
+  return {x, y, a: Math.atan2(to.y - y, to.x - x), way, i, dir, panic: 0, down: 0, step: rand(6), pace: 38 + rand(30), offer: Math.random() < .6 ? 38 + Math.floor(rand(34)) : 0, wants: 1 + Math.floor(rand(3)), cash: 5 + Math.floor(rand(30)), shirt: pick(CAR_COLORS), skin: pick(SKIN), hair: pick(HAIR), cut: pick(Object.keys(CUTS))};
 }
 const people = []; for (let i = 0; i < 3000 && people.length < 45; i++) { const p = newPerson(150); if (p) people.push(p); }
 function knock(p, a, speed) { p.down = clock + 20; if (gore) return speed ? gore.struck(p, speed, a) : gore.shot(p, a); for (let i = 0; i < 5; i++) puff(p.x + rand(24) - 12, p.y + rand(24) - 12, '#fff', .35); }
 function updatePeople(dt) {
-  const speed = Math.hypot(me.vx, me.vy);
+  const speed = Math.hypot(me.vx, me.vy), onRoad = inStreet(me, 0);
   people.forEach((p, i) => {
     const d = dist(p, me);
     if (d > 1800 || (p.down && clock > p.down)) { for (let n = 0; n < 12; n++) { const q = newPerson(1000); if (q) { people[i] = q; break; } } return; }
@@ -636,12 +631,8 @@ function updatePeople(dt) {
     if (!p.down && street?.with(p)) return; if (p.was !== undefined) { p.act = p.was; delete p.was; }
     if (p.down) { if (me.foot && d < 34 && p.cash) { save.cash += p.cash; say('Picked up $' + p.cash, '', 2); p.cash = 0; } return; }
     if (!me.foot && d < 30 && speed > 110) { crime(.3); knock(p, Math.atan2(me.vy, me.vx), speed); me.vx *= .9; me.vy *= .9; return; }
-    if (me.gun && d < 260) scare(p, 2); else if (!me.foot && d < 130 && speed > 250) scare(p, 1);
-    const running = p.panic > clock, v = running ? 165 : p.pace;
-    if (running) { p.a += clamp(angle(Math.atan2(p.y - me.y, p.x - me.x) - p.a), -6 * dt, 6 * dt); p.loose = true; }
-    else if (!p.loose) for (const [end, other] of [[p.seg.a, p.seg.b], [p.seg.b, p.seg.a]]) if (dist(p, end) < 110) p.a = Math.atan2(other.y - end.y, other.x - end.x);
-    p.x += Math.cos(p.a) * v * dt; p.y += Math.sin(p.a) * v * dt; p.step += v * dt / 14;
-    if (p.loose) { p.vx = p.vy = 0; bump(p, 12, 26); }
+    if (me.gun && d < 260) scare(p, 2); else if (!me.foot && d < 130 && speed > 120 && !onRoad) scare(p, 1); // a car up on the sidewalk
+    p.step += stroll(p, dt) * dt / 14;
   });
 }
 function updateBullets(dt) {
@@ -956,7 +947,7 @@ const JOBS = {taxi: {name: 'Taxi driver', info: 'Pick people up and drive them w
 let job = null, coins = [];
 const onRiver = () => { const s = pick(riverSegs.slice(0, Math.round(RIVER.length * .64))), t = rand(1); return {x: s.a.x + (s.b.x - s.a.x) * t + rand(50) - 25, y: s.a.y + (s.b.y - s.a.y) * t + rand(20) - 10}; }, inWater = () => { let p; for (let i = 0; i < 60; i++) { p = onRiver(); if (!roadAt(p) && inRiver(p) && p.x < SIZE && p.y < SIZE) return p; } return p; };
 for (let i = 0; i < 26; i++) coins.push(inWater()); for (let i = 0; i < 9; i++) { const a = rand(TAU), q = shore(a) * (.6 + rand(.32)); coins.push({x: LAKE.x + Math.cos(a) * q, y: LAKE.y + Math.sin(a) * q}); }
-function curb(from, lo, hi) { const near = STREETS.filter(s => segDist(from, s) < hi), all = near.length ? near : [...STREETS].sort((a, b) => segDist(from, a) - segDist(from, b)).slice(0, 4); for (let i = 0; i < 400; i++) { const s = pick(all), t = .12 + rand(.76), a = Math.atan2(s.b.y - s.a.y, s.b.x - s.a.x), p = {x: s.a.x + (s.b.x - s.a.x) * t - Math.sin(a) * 36, y: s.a.y + (s.b.y - s.a.y) * t + Math.cos(a) * 36}, d = dist(p, from); if ((d > lo && d < hi) || i === 399) return p; } }
+function curb(from, lo, hi) { const near = STREETS.filter(s => segDist(from, s) < hi), all = near.length ? near : [...STREETS].sort((a, b) => segDist(from, a) - segDist(from, b)).slice(0, 4); for (let i = 0; i < 400; i++) { const s = pick(all), t = .12 + rand(.76), a = Math.atan2(s.b.y - s.a.y, s.b.x - s.a.x), p = {x: s.a.x + (s.b.x - s.a.x) * t - Math.sin(a) * 36, y: s.a.y + (s.b.y - s.a.y) * t + Math.cos(a) * 36, stand: {x: s.a.x + (s.b.x - s.a.x) * t - Math.sin(a) * (s.w / 2 + WALK), y: s.a.y + (s.b.y - s.a.y) * t + Math.cos(a) * (s.w / 2 + WALK)}}, d = dist(p, from); if ((d > lo && d < hi) || i === 399) return p; } }
 const rank = kind => 1 + Math.floor((save.shifts[kind] || 0) / 5);
 function openJobs() {
   openMenu('Job Center', 'Pick a job to clock on. Press J any time to clock off, or back on again. Every five tasks earns you a raise.', Object.entries(JOBS).map(([kind, j]) => ({disc: j.color, name: `${j.name}, level ${rank(kind)}`, info: j.info, button: job?.kind === kind ? 'Clock off' : 'Start', run: () => { if (job?.kind === kind) stopJob(); else startJob(kind); }})), openJobs);
@@ -1280,7 +1271,7 @@ function render() {
   for (const b of near) if (!b.tree) { const l = 18 + b.h * 90; P('#14122e45', b.x - b.w, b.y + b.d, b.x + b.w, b.y - b.d, b.x + b.w + l, b.y - b.d + l * .75, b.x + b.w + l, b.y + b.d + l * .75, b.x - b.w + l, b.y + b.d + l * .75); }
   const goal = waypoint(); if (goal) {
     line(g, [me, ...guide()], '#2fd0c566', 22); const last = !race || race.mine === race.route.length - 1;
-    g.strokeStyle = last ? '#fff' : '#ffd23f'; g.lineWidth = race ? 14 : 8; g.beginPath(); g.arc(goal.x, goal.y, (race ? 170 : goal.r || (job?.kind === 'river' ? 34 : 95)) + Math.sin(clock * 5) * 6, 0, TAU); g.stroke(); if (job?.kind === 'taxi' && !job.stage && !race) drawPerson({...job.who, x: goal.x, y: goal.y});
+    g.strokeStyle = last ? '#fff' : '#ffd23f'; g.lineWidth = race ? 14 : 8; g.beginPath(); g.arc(goal.x, goal.y, (race ? 170 : goal.r || (job?.kind === 'river' ? 34 : 95)) + Math.sin(clock * 5) * 6, 0, TAU); g.stroke(); if (job?.kind === 'taxi' && !job.stage && !race) drawPerson({...job.who, ...goal.stand});
   }
   for (const c of coins) if (seen(c)) { C('#ffffff50', c.x, c.y, 15); C('#c98f1c', c.x, c.y + 2, 9); C('#ffd23f', c.x, c.y, 9); C('#fff2b0', c.x - 2, c.y - 2, 3); }
   if (job?.items) for (const p of job.items) { C('#ffffff50', p.x, p.y, 16); round('#7f8a92', p.x - 8, p.y - 10, 16, 20, 4); R('#d42a2a', p.x - 8, p.y - 4, 16, 7); }
