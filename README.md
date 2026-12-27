@@ -9,6 +9,8 @@ A 3D open-world driving game that runs in the browser. Plain HTML and JavaScript
 - `play/boats.js` and `play/boats3d.js`: the boats you can drive, their docks, and the barges and kayaks
 - `play/parks.js` and `play/parks3d.js`: the paved city blocks, the real parks and their parking, and the street trees
 - `play/airport.js` and `play/airport3d.js`: the five airports: the terminal, gates, planes, control tower, hangar, drop-off road and parking
+- `play/vehicles.js`: the real car and motorcycle brands, their prices and speeds, and the dealerships that sell them
+- `play/cars.js` and `play/bikes3d.js`: the 3D cars, and the motorcycles with their riders
 - `play/net.js`: multiplayer. `play/p2p.js` connects players directly to each other through [PeerJS](https://peerjs.com) and its free public matchmaking server
 
 To run it on your own computer, start any web server in this folder, for example `python3 -m http.server`, and open the address it prints.
