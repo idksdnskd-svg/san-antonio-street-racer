@@ -121,15 +121,16 @@ float relief(vec3 p) {
           if (h > .015) { vec2 u = d.xz / (h + .16) * 1.25 + time * .003; float f = fbm(u), c = smoothstep(.47, .74, f) * smoothstep(.015, .16, h); float lit = clamp(.62 + (f - fbm(u + sunDir.xz * .22)) * 2.6, 0., 1.); vec3 cc = mix(L * .62 + .05 * day, mix(vec3(1.25), tint * 1.35, warmth) , lit) * mix(1., .05, dark); cc += tint * pow(s, 14.) * .5 * day; col = mix(col, cc, c * mix(.86, .6, dark));
             if (dark > .3) { vec3 q = d * 210.; vec3 id = floor(q); float r = h2(id.xy + id.z * 17.3), w = length(fract(q) - .5); col += (1. - c) * step(.9935, r) * smoothstep(.42, .0, w) * (.5 + r) * 1.4 * (dark - .3) * smoothstep(0., .25, h); float mo = dot(d, normalize(vec3(-.45, .5, -.72))); col += (1. - c * .8) * dark * (smoothstep(.9994, .99955, mo) * vec3(3.2, 3.1, 2.8) * (.75 + .35 * n2(d.xy * 130.)) + pow(max(mo, 0.), 300.) * vec3(.12, .14, .2)); } }
           if (h < 0.) col = mix(col, vec3(.2, .175, .13) * mix(1., .05, dark), smoothstep(0., .06, -h)); gl_FragColor = vec4(col, 1.);
+          #include <tonemapping_fragment>
           #include <encodings_fragment>
         }`})); m.renderOrder = 300; m.frustumCulled = false; return m;
   }
 
   // ---------- Reflections of the sky (city) and of a lit room (interiors) ----------
   function reflections(renderer) {
-    const pm = new T.PMREMGenerator(renderer), box = new T.Scene(), inner = new T.Scene(); let ball = null, last = null, key = '';
+    let pm = new T.PMREMGenerator(renderer); const box = new T.Scene(), inner = new T.Scene(); let ball = null, last = null, key = '';
     const panel = (c, w, h, d, x, y, z, side = T.FrontSide) => { const m = new T.Mesh(new T.BoxGeometry(w, h, d), new T.MeshBasicMaterial({color: c, side})); m.position.set(x, y, z); inner.add(m); }; panel(new T.Color(.62, .56, .5), 20, 10, 14, 0, 2, 0, T.BackSide); for (const x of [-5, 0, 5]) for (const z of [-3, 3]) panel(new T.Color(3.4, 3.1, 2.7), 2.6, .2, 1, x, 6.7, z); panel(new T.Color(1.9, 2.3, 2.6), .1, 3, 4, -9.8, 3, 0); panel(new T.Color(1.9, 2.3, 2.6), 5, 3, .1, 3, 3, -6.8);
-    return {room: () => (inner.env ||= pm.fromScene(inner, .03, .1, 50).texture), sky(mesh, k) { if (k === key) return last.texture; key = k; if (!ball) { ball = new T.Mesh(new T.SphereGeometry(50, 24, 16), mesh.material); ball.frustumCulled = false; box.add(ball); } const old = last; last = pm.fromScene(box, 0, .1, 200); old?.dispose(); return last.texture; }};
+    return {again() { pm = new T.PMREMGenerator(renderer); inner.env = last = null; key = ''; }, room: () => (inner.env ||= pm.fromScene(inner, .03, .1, 50).texture), sky(mesh, k) { if (k === key) return last.texture; key = k; if (!ball) { ball = new T.Mesh(new T.SphereGeometry(50, 24, 16), mesh.material); ball.frustumCulled = false; box.add(ball); } const old = last; last = pm.fromScene(box, 0, .1, 200); old?.dispose(); return last.texture; }};
   }
 
   // ---------- Final picture: contact shadows, glow, film tone curve, smooth edges ----------
@@ -152,13 +153,15 @@ float relief(vec3 p) {
       edge: pass({t: u(ldr.texture), px: u(new T.Vector2())}, `uniform sampler2D t; uniform vec2 px; float L(vec3 c){ return dot(c, vec3(.299, .587, .114)); } void main(){ vec3 m = texture2D(t, uvv).rgb; float a = L(texture2D(t, uvv + vec2(-1., -1.) * px).rgb), b = L(texture2D(t, uvv + vec2(1., -1.) * px).rgb), c = L(texture2D(t, uvv + vec2(-1., 1.) * px).rgb), d = L(texture2D(t, uvv + px).rgb), e = L(m), lo = min(e, min(min(a, b), min(c, d))), hi = max(e, max(max(a, b), max(c, d))); if (hi - lo < max(.04, hi * .09)) { gl_FragColor = vec4(m, 1.); return; }
           vec2 q = vec2(-((a + b) - (c + d)), (a + c) - (b + d)); q = clamp(q / (min(abs(q.x), abs(q.y)) + max((a + b + c + d) * .03125, .0078)), -8., 8.) * px; vec3 A = .5 * (texture2D(t, uvv + q * (1. / 3. - .5)).rgb + texture2D(t, uvv + q * (2. / 3. - .5)).rgb), B = A * .5 + .25 * (texture2D(t, uvv - q * .5).rgb + texture2D(t, uvv + q * .5).rgb); float l = L(B); gl_FragColor = vec4(l < lo || l > hi ? A : B, 1.); }`),
     };
-    let W = 0, H = 0; const size = new T.Vector2(), run = (m, to) => { quad.material = m; renderer.setRenderTarget(to); renderer.render(scene, cam); }, self = {rich: gl2, stats: null, draw(world, camera, {exposure = 1, radius = 16, dark = 0} = {}) {
+    let W = 0, H = 0; const size = new T.Vector2(), run = (m, to) => { quad.material = m; renderer.setRenderTarget(to); renderer.render(scene, cam); }, drawn = new Set(), self = {rich: gl2, plain: false, stats: null, draw(world, camera, {exposure = 1, radius = 16, dark = 0} = {}) {
+      drawn.add(world);
+      if (self.plain) { renderer.toneMappingExposure = exposure * (1 - dark * .4); /* no soft glow here, so night lights need turning down */ renderer.setRenderTarget(null); renderer.render(world, camera); self.stats = {calls: renderer.info.render.calls, tris: renderer.info.render.triangles}; return; } // straight to the screen, with no extra pictures in memory
       renderer.getDrawingBufferSize(size); if (size.x !== W || size.y !== H) { W = size.x; H = size.y; main.setSize(W, H); ldr.setSize(W, H); ao.setSize(W >> 1 || 1, H >> 1 || 1); for (const b of [b1, b2]) b.setSize(W >> 2 || 1, H >> 2 || 1); for (const b of [b3, b4]) b.setSize(W >> 4 || 1, H >> 4 || 1); }
       renderer.setRenderTarget(main); renderer.render(world, camera); self.stats = {calls: renderer.info.render.calls, tris: renderer.info.render.triangles}; const shadows = renderer.shadowMap.autoUpdate; renderer.shadowMap.autoUpdate = false;
       if (self.rich) { P.ao.uniforms.px.value.set(2 / W, 2 / H); P.ao.uniforms.inv.value.copy(camera.projectionMatrixInverse); P.ao.uniforms.radius.value = radius; P.ao.uniforms.scale.value = H / 4 / Math.tan(camera.fov * Math.PI / 360); run(P.ao, ao);
         const D = P.down.uniforms, B = P.blur.uniforms; D.t.value = main.texture; D.px.value.set(1.5 / W, 1.5 / H); D.cut.value = .95; run(P.down, b1); B.t.value = b1.texture; B.px.value.set(4 / W, 0); run(P.blur, b2); B.t.value = b2.texture; B.px.value.set(0, 4 / H); run(P.blur, b1); D.t.value = b1.texture; D.px.value.set(4 / W, 4 / H); D.cut.value = 0; run(P.down, b3); for (const k of [1, 2]) { B.t.value = b3.texture; B.px.value.set(16 * k / W, 0); run(P.blur, b4); B.t.value = b4.texture; B.px.value.set(0, 16 * k / H); run(P.blur, b3); } }
       const M = P.mix.uniforms; M.apx.value.set(2 / W, 2 / H); M.expo.value = exposure; M.rich.value = self.rich ? 1 : 0; M.time.value = clock % 10; M.dark.value = dark; run(P.mix, ldr); P.edge.uniforms.px.value.set(1 / W, 1 / H); run(P.edge, null); renderer.shadowMap.autoUpdate = shadows;
-    }}; return self;
+    }, simple() { self.plain = true; self.rich = false; renderer.toneMapping = T.ACESFilmicToneMapping; renderer.outputEncoding = T.sRGBEncoding; for (const r of [main, ao, b1, b2, b3, b4, ldr]) r.dispose(); for (const w of drawn) w.traverse(o => { for (const m of [].concat(o.material || [])) m.needsUpdate = true; }); }}; return self;
   }
 
   // ---------- Faces and hair share one sculpted head ----------

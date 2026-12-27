@@ -421,7 +421,7 @@ const mouse = {x: 0, y: 0, down: false}, track = e => { mouse.x = e.clientX; mou
 cv.onpointermove = track; cv.onpointerdown = e => { track(e); mouse.down = controls?.aims() ?? true; }; addEventListener('pointerup', () => mouse.down = false); addEventListener('pointercancel', () => mouse.down = false);
 $('foot').onclick = e => { footKey(); e.currentTarget.blur(); }; $('gun').onclick = e => { gunKey(); e.currentTarget.blur(); }; $('sit').onclick = e => { cozy?.key(); e.currentTarget.blur(); };
 $('snd').onclick = () => { toggleAudio('sound'); hud(); }; $('gfx').onclick = () => setGrade((grade + 1) % 5); $('view').onclick = () => { toggleView(); hud(); };
-function toggleView() { if (view3d) save.view3d = !save.view3d; }
+function toggleView() { if (view3d && !view3d.dead) save.view3d = !save.view3d; else if (window.THREE) { frugal.write(1); title?.keep(); location.reload(); } } // after a failure, asking for 3D tries it again
 $('close').onclick = () => closeMenu(); $('race').onclick = e => { action().run(); e.currentTarget.blur(); }; $('map').onclick = e => atlas.click(e);
 $('tune').onclick = e => { if (save.cash >= tuneCost() && save.engine < 5) { save.cash -= tuneCost(); save.engine++; say('Engine tuned', 'Higher top speed and quicker pickup.'); hud(); } };
 
@@ -484,8 +484,11 @@ const CUTS = {short: ['Short and neat', 15], fade: ['Skin fade', 20], curly: ['C
 let net = null, cities = null, boss = null, towns = null, candelas = null, atlas = null, air = null, gore = null, settings = null, controls = null; // settings.js fills in the last one. gore.js fills this in: blood, and how bodies fall
 let street = null; // street.js fills this in: doors, taking cars and talking to strangers
 let cozy = null; // cozy.js fills this in: sitting, lying down and using things
+const XBOX = /xbox/i.test(navigator.userAgent), frugal = { // 0 full graphics, 1 light: no film effects, for consoles and after a 3D failure, 2 no 3D at all
+  read: () => { try { return clamp(+localStorage.getItem('sa-racer-light') || 0, 0, 2); } catch { return 0; } }, write: v => { try { localStorage.setItem('sa-racer-light', v); } catch {} }};
+frugal.now = Math.max(frugal.read(), XBOX ? 1 : 0);
 let view3d = null; // world3d.js fills this in once the 3D library has loaded
-const in3d = () => !!view3d && save.view3d;
+const in3d = () => !!view3d && save.view3d && !view3d.dead;
 
 // ---------- On foot: walking, the gun and the people on the sidewalks ----------
 let parked = null, bullets = [], puffs = [], reload = 0;
@@ -1133,7 +1136,7 @@ const label = (t, x, y, c) => { g.textAlign = 'center'; g.lineJoin = 'round'; g.
 const SHARP = [1.5, 1.15, .95, .75, .55], GRADES = ['Auto', 'High', 'Medium', 'Low', 'Fastest'];
 let sharp = SHARP[1], level = -1, grade = 0; try { grade = clamp(+localStorage.getItem('sa-racer-graphics') || 0, 0, 4); } catch {}
 const pace = {sum: 0, n: 0, wait: 900, good: 0, was: 0, floor: 0};
-function setLevel(q) { if (q === level) return; level = q; sharp = SHARP[q]; view3d?.quality(q); pace.sum = pace.n = 0; pace.wait = 500; }
+function setLevel(q) { if (frugal.now) q = Math.max(q, 3); if (q === level) return; level = q; sharp = SHARP[q]; view3d?.quality(q); pace.sum = pace.n = 0; pace.wait = 500; }
 function setGrade(q) { grade = q; try { localStorage.setItem('sa-racer-graphics', q); } catch {} Object.assign(pace, {good: 0, was: 0, floor: 0}); setLevel(q ? [0, 1, 3, 4][q - 1] : 1); $('gfx').textContent = GRADES[q]; }
 function steady(ms) { // Auto: watch how long frames take, and trade a little sharpness for smoothness when they are slow
   if (level < 0) return setGrade(grade); if (grade || document.hidden || ms > 1500) return; if (pace.wait > 0) return void (pace.wait -= ms); pace.sum += ms; if (++pace.n < 40 && (pace.sum < 1600 || pace.n < 5)) return;
@@ -1300,7 +1303,7 @@ function hud() {
   document.body.classList.toggle('indoors', !!inside); document.body.classList.toggle('onfoot', me.foot); $('boost').firstElementChild.style.width = me.boost * 100 + '%'; const h = Math.floor(save.time), m = Math.floor(save.time % 1 * 6) * 10; $('road').textContent = `${inside ? inside.name : roadAt(me)?.name || (onPier(me) ? 'Calaveras Lake pier' : inLake(me) ? 'In Calaveras Lake!' : inRiver(me) ? 'In the river!' : campus?.zone(me) ? 'East Central High School' : dist(me, N.EM) < 1100 ? 'Elmendorf' : TOWNS.find(t => dist(me, t) < t.r)?.name || (dist(me, N.CB) < 800 ? 'Brooks City Base' : cityAt(me) ? cityAt(me).name : 'Off road'))}, ${h % 12 || 12}:${m || '00'} ${h < 12 ? 'am' : 'pm'}`;
   $('score').textContent = !settings?.full() && !race && !job && !story?.busy() ? settings?.off() ? '' : '$' + save.cash : race ? `${left(me, race.mine) <= left(race.foe, race.theirs) ? '1st' : '2nd'}, checkpoint ${race.mine + 1} of ${race.route.length}` : job ? `$${save.cash}, ${JOBS[job.kind].name}\n${job.kind === 'river' ? `${job.items.length} pieces left` : job.stage ? (job.time > 0 ? `Tip runs out in ${Math.ceil(job.time)}s` : 'Late, no tip') : 'Go to the pickup'}` : story?.busy() ? `$${save.cash}, ${story.title()}\n${story.task()}` : `$${save.cash}, ${save.weed} bags of weed${save.fish.length ? `, ${save.fish.length} fish` : ''}\n${save.found.length}/${LANDMARKS.length} sights, ${save.beaten.length}/${RIVALS.length} rivals`;
   $('snd').textContent = save.sound ? 'On' : 'Off'; $('mus').textContent = save.music ? STATIONS[save.radio].name : 'Off';
-  $('view').disabled = !view3d; $('view').textContent = in3d() ? '3D' : '2D';
+  $('view').disabled = !window.THREE; $('view').textContent = in3d() ? '3D' : '2D';
   $('tune').textContent = save.engine < 5 ? `Tune, $${tuneCost()}` : 'Maxed out'; $('tune').disabled = save.engine >= 5 || save.cash < tuneCost();
   const level = stars(), hidden = clock - seenTime; $('hunt').hidden = !level && health >= 1;
   $('stars').innerHTML = '★'.repeat(level) + '<i>' + '★'.repeat(5 - level) + '</i>'; $('stars').setAttribute('aria-label', `Wanted level ${level} of 5`); $('stars').className = level && hidden > .1 ? 'lost' : '';
@@ -1320,7 +1323,7 @@ function loop(now) {
   document.body.classList.toggle('three', in3d() && (!inside || !!view3d.room));
   if (inside && in3d() && view3d.room) view3d.room(dt); else if (inside) renderRoom(); else if (in3d()) view3d.render(dt); else render();
   phone?.frame(document.body.classList.contains('three') ? $('gl') : cv);
-  steady(now - last); last = now;
+  if (document.body.classList.contains('three')) view3d.watch(); steady(now - last); last = now;
   { const f = me.fishing?.stage === 'reel' && me.fishing; $('reel').hidden = !f; if (f) { $('load').style.width = f.load * 100 + '%'; $('load').className = f.load > .7 ? 'hot' : ''; $('won').style.width = f.won * 100 + '%'; } }
   if (frame % 12 === 0) renderMap(); if (frame % 6 === 0) hud();
   if (frame % 120 === 0) title?.keep();
