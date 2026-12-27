@@ -41,7 +41,7 @@ net = (() => {
     m.color = tint(car.c, '#8b939b'); m.stripe = tint(car.s, null); m.kind = KINDS.includes(car.k) ? car.k : 'car'; m.score = num(q.sc, 0, 9999); m.fair = q.pv === false; m.time = num(q.tm, 0, 24, null);
     { const k = obj(q.pk); m.park = q.pk ? Object.assign(m.park || {empty: true, v: 0}, {x: num(k.x, 0, WIDE), y: num(k.y, 0, DEEP), a: num(k.a, -1e4, 1e4), color: m.color, stripe: m.stripe, kind: m.kind}) : null; }
     const quiet = muted.has(m.id), s = obj(q.sh), i = num(s.i, 0, 1e9), new1 = Math.min(3, i - m.shots); m.shots = i;
-    if (new1 > 0 && !m.gone) { const b = {x: num(s.x, 0, WIDE), y: num(s.y, 0, DEEP), a: num(s.a, -1e4, 1e4)}; if (dist(b, me) < 1600) { gunshot(.5); puff(b.x + Math.cos(b.a) * 14, b.y + Math.sin(b.a) * 14, '#ffd23f', .08); bullets.push({...b, life: .55, mate: m, harm: fights(m)}); } }
+    if (new1 > 0 && !m.gone) { const b = {x: num(s.x, 0, WIDE), y: num(s.y, 0, DEEP), a: num(s.a, -1e4, 1e4)}; if (Number.isFinite(s.u)) Object.assign(b, {h: num(s.h, 0, 60), up: num(s.u, -3, 3)}); if (dist(b, me) < 1600) { gunshot(.5); puff(b.x + Math.cos(b.a) * 14, b.y + Math.sin(b.a) * 14, '#ffd23f', .08); bullets.push({...b, life: .55, mate: m, harm: fights(m)}); } }
     { const k = obj(q.ph), i = num(k.i, 0, 1e9), n = Math.floor(num(k.n, 0, 2)); if (i > m.jabs) { m.jabs = i; if (!m.gone && m.foot) { m.fight = {n, at: clock, until: clock + 1.8}; if (k.to === mine && mine && dist(m, me) < 90) m.aimed = {n, t: clock + BLOWS[n].hit}; } } }
     { const c = obj(q.m), i = num(c.i, 0, 1e9), text = line(c.t, 90); if (i > m.chat) { m.chat = i; if (text && !quiet) { m.words = text; m.wordsUntil = now + 7000; note2(text, m.name); } } }
     { const k = obj(q.ko), i = num(k.i, 0, 1e9); if (i > m.kos) { m.kos = i; if (k.by === mine) { score++; save.cash += 100; tell({sc: score}); say(`You took down ${m.name}`, '+$100', 4); chime([392, 523, 659]); } else note2(`${mates.get(k.by)?.name || 'Someone'} took down ${m.name}`); } }
@@ -91,11 +91,11 @@ net = (() => {
     const body = {at, cr: {c: (me.foot && parked || me).color, s: (me.foot && parked || me).stripe || '', k: (me.foot && parked || me).kind || 'car'}, lk: {s: save.look.shirt || '#d81e6a', h: save.look.color, c: save.look.cut, p: save.look.pants || '', o: save.look.shoes || ''}, pk: me.foot && parked ? {x: r(parked.x), y: r(parked.y), a: +parked.a.toFixed(2)} : null, pv: save.pvp !== false}, text = JSON.stringify(body);
     if (all || sentAt - lastTime > 2000) { lastTime = sentAt; body.tm = +save.time.toFixed(2); } else if (text === was) return; was = text; tell(body);
   }
-  let shots = 0; const fired = b => { if (room) tell({sh: {i: ++shots, x: Math.round(b.x), y: Math.round(b.y), a: +b.a.toFixed(3)}}); };
+  let shots = 0; const fired = b => { if (room) tell({sh: {i: ++shots, x: Math.round(b.x), y: Math.round(b.y), a: +b.a.toFixed(3), ...(b.up === undefined ? {} : {h: Math.round(b.h), u: +b.up.toFixed(3)})}}); };
   let jabs = 0; const swung = (n, foe) => { if (room) tell({ph: {i: ++jabs, n, to: mates.has(foe?.id) ? foe.id : ''}}); };
   const near = r => [...mates.values()].filter(m => !m.gone && dist(m, me) < r).sort((a, b) => dist(a, me) - dist(b, me)), live = () => near(2600).slice(0, 14);
   function wound(b) { if (!b.harm || clock < safe || inside || !fights(b.mate)) return; puff(b.x, b.y, '#ff5a4d', .2); vitals?.hurt(me.foot ? .12 : .06, b.a, {from: b.mate, blood: 9}); }
-  function struck(path, b) { const m = live().find(m => segDist(m, path) < (m.foot ? 16 : 24)); if (!m) return false; puff(m.x, m.y, m.foot ? '#ff5a4d' : '#ffd23f', .18); if (m.foot && fights(m)) gore?.spray(m.x, m.y, 22, b.a, 6, 120, .7); return true; }
+  function struck(path, b) { const m = live().find(m => segDist(m, path) < (m.foot ? 16 : 24) && meets(b, path, m, 38)); if (!m) return false; puff(m.x, m.y, m.foot ? '#ff5a4d' : '#ffd23f', .18); if (m.foot && fights(m)) gore?.spray(m.x, m.y, 22, b.a, 6, 120, .7); return true; }
 
   // ---------- Chat ----------
   const box = $('chat'), field = $('chatbox'); let lines = 0;
