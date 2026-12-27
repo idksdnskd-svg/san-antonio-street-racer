@@ -6,6 +6,7 @@ A 3D open-world driving game that runs in the browser. Plain HTML and JavaScript
 - `play/`: the game. Start with `play/index.html`, which loads the other files in order
 - `play/controls.js` and `play/controls.css`: the keyboard, Xbox controller and phone controls, and the title screens' look
 - `play/rivers.js` and `play/rivers3d.js`: the sunken rivers, their banks and bridges, and everything beside the water
+- `play/boats.js` and `play/boats3d.js`: the boats you can drive, their docks, and the barges and kayaks
 - `play/parks.js` and `play/parks3d.js`: the paved city blocks, the real parks and their parking, and the street trees
 - `play/net.js`: multiplayer. `play/p2p.js` connects players directly to each other through [PeerJS](https://peerjs.com) and its free public matchmaking server
 
