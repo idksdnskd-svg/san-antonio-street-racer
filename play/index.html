@@ -1,9 +1,10 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>San Antonio street racer</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Texas Car Racing Sim">
+<title>Texas Car Racing Sim</title>
 <meta name="description" content="A free 3D open-world driving game set in Texas, with a story, street races and multiplayer.">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@500;700&family=Lilita+One&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@500;700&family=Gasoek+One&family=Lilita+One&display=swap">
 <style>
   :root{color-scheme:light}
   *{box-sizing:border-box}
@@ -34,7 +35,7 @@
   .row{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:12px;align-items:center;padding:9px 0;border-top:2px solid #54405c} .row canvas{width:64px;height:36px} .row b{display:block;font-size:18px}
   #menu>button{width:100%;margin-top:8px}
   #bar{position:fixed;left:16px;right:16px;bottom:18px;display:grid;gap:8px;pointer-events:none} #bar div{display:flex;gap:8px;justify-content:center} #bar button{pointer-events:auto}
-  .touch{display:none} @media(pointer:coarse){.touch{display:block}#bar button{flex:1;min-height:56px;padding:4px;font-size:15px}#msg{bottom:154px}}
+  .touch{display:none}
   @media(max-width:480px){#map{width:130px;height:130px}#stats{max-width:165px}.opt button{width:112px}}
   #bar #hotbar{gap:6px;align-items:center;flex-wrap:wrap} #bar #hotbar[hidden]{display:none} #bar .slot{position:relative;flex:none;width:54px;height:54px;min-height:0;padding:0;border-radius:10px;background:#1b1220c4;border:2px solid #ffffff38} #bar .slot:disabled{background:#1b122080} #bar .slot.on{border-color:#ffd23f;background:#3a1d4aee;transform:translateY(-4px)} .slot canvas{width:44px;height:44px;margin:3px auto 0} .slot i{position:absolute;left:5px;top:2px;font:700 13px Barlow,sans-serif;color:#ffffffc9} .slot b{position:absolute;right:4px;bottom:1px;font:700 14px Barlow,sans-serif;text-shadow:0 1px 3px #000} #bar .use{flex:none;min-height:44px;background:#1f9d55} .bagged :is(#msg,#talk,#reel,#sport){bottom:calc(var(--bar,124px) + 28px)} @media(max-width:480px){#bar .slot{width:44px;height:44px} .slot canvas{width:36px;height:36px}}
   #ring{position:fixed;right:16px;top:206px;width:178px;background:#3a1d4a;box-shadow:0 5px 0 #1f0d2b} #ring i{display:inline-block;min-width:22px;margin-left:8px;border-radius:11px;background:#ff3b30;font-style:normal;font-size:15px;line-height:22px} #ring i[hidden]{display:none}
@@ -68,14 +69,15 @@
   @media(max-width:480px){#online{left:16px;right:auto;top:200px;width:165px;grid-template-columns:1fr 1fr;gap:6px} #online button{font-size:14px;padding:4px;min-height:44px} #chatlog{left:16px;right:auto;top:252px} #chatlog p{justify-self:start} body:has(#sport:not([hidden])) #online{display:none}} @media(max-height:520px){#online{top:250px;grid-template-columns:1fr 1fr} #online button{min-height:36px;font-size:14px} #chatlog{right:210px;top:16px}}
   #title form{display:grid;gap:10px;margin:0} #title label{display:grid;gap:4px;font-size:15px} #title .pair{display:flex;gap:8px} #title .pair button{flex:none}
   #sport{pointer-events:none} @media (max-height:480px){#sport{top:10px;padding:6px 12px}}
-</style></head><body>
+</style><link rel="stylesheet" href="controls.css"></head><body>
 <canvas id="gl"></canvas><canvas id="game"></canvas><div id="shade"></div><canvas id="map" width="600" height="600" tabindex="0" role="button" aria-label="City map, press to enlarge"></canvas>
 <div class="panel" id="stats"><div id="dial"><span id="pace"><b id="speed">0</b> <span id="unit">mph</span></span><button id="gear" aria-label="Settings (G)" title="Settings (G)"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M10 1h4l.6 3 1.900.8L19.100 3 22 5.900 20.200 8.500l.8 1.900 3 .6v4l-3 .6-.8 1.900 1.800 2.600-2.900 2.900-2.600-1.800-1.900.8-.6 3h-4l-.6-3-1.900-.8L4.900 23 2 20.100l1.800-2.600L3 15.600l-3-.6v-4l3-.6.8-1.900L2 5.900 4.900 3l2.600 1.800L9.400 4zM12 9a4 4 0 1 0 0 8 4 4 0 0 0 0-8z"/></svg><i aria-hidden="true">G</i></button></div><div id="boost"><i></i></div>
   <div id="hunt" hidden><div id="stars" role="img"></div><div id="health"><i></i></div><div id="cops"></div></div><div id="road"></div><div id="score"></div></div>
-<div id="big"></div><div class="panel" id="msg" aria-live="polite"></div><div id="title" role="dialog" aria-modal="true" aria-label="Main menu"><div><h1>San Antonio<br>street racer</h1><div id="choices"></div><p id="hint" aria-live="polite"></p></div></div>
+<div id="big"></div><div class="panel" id="msg" aria-live="polite"></div><div id="title" role="dialog" aria-modal="true" aria-label="Main menu"><div><h1><span data-t="Texas">Texas</span> <span data-t="Car Racing">Car Racing</span> <span data-t="Sim">Sim</span></h1><div id="choices"></div><p id="hint" aria-live="polite"></p></div></div>
 <button id="ring" aria-label="Phone">Phone (P)<i id="unread" hidden></i></button><div id="phone" role="dialog" aria-label="Phone" hidden></div><div class="panel" id="talk" role="dialog" aria-modal="true" hidden><b id="who"></b><canvas id="face" width="168" height="168"></canvas><p id="words"></p><div id="picks"></div></div></div><div id="finale" role="dialog" aria-modal="true" aria-labelledby="endname" hidden><div><canvas id="scene" width="960" height="420"></canvas><small id="endcount"></small><h2 id="endname"></h2><p id="endtext"></p><div><button id="stay">Free roam</button><button id="again">Go back to the last choice</button></div></div></div><div class="panel" id="reel" hidden>Line<div><i id="load"></i></div>Fish<div><i id="won"></i></div></div><div class="panel" id="sport" aria-live="polite" hidden><b id="sportname"></b><p id="sporttext"></p><div id="gauge"><i id="sweet"></i><u id="needle"></u></div></div>
-<div class="panel" id="menu" role="dialog" aria-modal="true" aria-labelledby="mt" hidden><h2 id="mt"></h2><p id="mp"></p><div id="rows"></div><div id="prefs" hidden><div class="opt"><div><b id="bloodname">Gore</b><span>Blood, stains and wounds</span></div><button id="blood" aria-labelledby="bloodname blood"></button></div><div class="opt"><div><b id="dialpickname">Speedometer</b><span>Detailed adds place, time and progress</span></div><button id="dialpick" aria-labelledby="dialpickname dialpick"></button></div><div class="opt"><div><b id="unitpickname">Speed units</b></div><button id="unitpick" aria-labelledby="unitpickname unitpick"></button></div><div class="opt"><div><b id="mappickname">Mini map</b><span>M still opens the big map</span></div><button id="mappick" aria-labelledby="mappickname mappick"></button></div><div class="opt"><div><b id="viewname">View</b><span>C switches while you play</span></div><button id="view" aria-labelledby="viewname view"></button></div><div class="opt"><div><b id="gfxname">Graphics</b><span>Lower is smoother</span></div><button id="gfx" aria-labelledby="gfxname gfx"></button></div><div class="opt"><div><b id="sndname">Sound</b><span>V switches while you play</span></div><button id="snd" aria-labelledby="sndname snd"></button></div><div class="opt"><div><b id="musname">Radio</b><span>R skips to the next station</span></div><button id="mus" aria-labelledby="musname mus"></button></div><div class="opt"><div><b id="tunename">Engine</b><span>Higher top speed, quicker pickup</span></div><button id="tune" aria-labelledby="tunename tune"></button></div><button id="tomenu">Main menu</button></div><button id="close">Close (Esc)</button></div>
+<div class="panel" id="menu" role="dialog" aria-modal="true" aria-labelledby="mt" hidden><h2 id="mt"></h2><p id="mp"></p><div id="rows"></div><dl id="guide" hidden></dl><div id="prefs" hidden><div class="opt" id="devicerow"><div><b id="devicename">Playing on</b><span>Changes the buttons</span></div><button id="device" aria-labelledby="devicename device">Keyboard</button></div><div class="opt" id="listpickrow"><div><b id="listpickname">Controls list</b><span>What every button does</span></div><button id="listpick" aria-labelledby="listpickname listpick">Show</button></div><div class="opt" id="fillpickrow"><div><b id="fillpickname">Full screen</b><span>Fills the whole screen</span></div><button id="fillpick" aria-labelledby="fillpickname fillpick">Off</button></div><div class="opt" id="shiftrow"><div><b id="shiftname">Work</b><span>Your job from the Job Center</span></div><button id="shift" aria-labelledby="shiftname shift">Clock on</button></div><div class="opt"><div><b id="bloodname">Gore</b><span>Blood, stains and wounds</span></div><button id="blood" aria-labelledby="bloodname blood"></button></div><div class="opt"><div><b id="dialpickname">Speedometer</b><span>Detailed adds place, time and progress</span></div><button id="dialpick" aria-labelledby="dialpickname dialpick"></button></div><div class="opt"><div><b id="unitpickname">Speed units</b></div><button id="unitpick" aria-labelledby="unitpickname unitpick"></button></div><div class="opt"><div><b id="mappickname">Mini map</b><span>M still opens the big map</span></div><button id="mappick" aria-labelledby="mappickname mappick"></button></div><div class="opt"><div><b id="viewname">View</b><span>C switches while you play</span></div><button id="view" aria-labelledby="viewname view"></button></div><div class="opt"><div><b id="gfxname">Graphics</b><span>Lower is smoother</span></div><button id="gfx" aria-labelledby="gfxname gfx"></button></div><div class="opt"><div><b id="sndname">Sound</b><span>V switches while you play</span></div><button id="snd" aria-labelledby="sndname snd"></button></div><div class="opt"><div><b id="musname">Radio</b><span>R skips to the next station</span></div><button id="mus" aria-labelledby="musname mus"></button></div><div class="opt"><div><b id="tunename">Engine</b><span>Higher top speed, quicker pickup</span></div><button id="tune" aria-labelledby="tunename tune"></button></div><button id="tomenu">Main menu</button></div><button id="close">Close (Esc)</button></div>
 <div id="online" hidden><button id="crowd">Players</button><button id="talkto">Chat (T)</button></div><div id="chatlog" aria-live="polite"></div><form class="panel" id="chat" hidden><input id="chatbox" maxlength="90" autocomplete="off" placeholder="Say something" aria-label="Chat message"><button>Send</button></form>
+<div id="cross" hidden></div><button id="full" class="touch" aria-label="Full screen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button><div id="stick" class="touch" aria-hidden="true"><div><i></i></div></div>
 <input type="file" id="songs" accept="audio/*" multiple hidden>
 <div id="bar"><div id="hotbar" role="toolbar" aria-label="Your items" hidden></div><div><button id="race">Race (E)</button><button id="foot">Get out (F)</button><button id="gun" hidden>Draw gun (Q)</button><button id="sit" hidden>Sit down (X)</button><button class="touch" data-k="drift" id="shoot">Drift</button></div>
   <div><button class="touch" data-k="left">Left</button><button class="touch" data-k="right">Right</button><button class="touch" data-k="boost" id="run">Boost</button>
@@ -368,7 +370,7 @@ function routeTo(start, end, ban) { // shortest route over the road network
 // ---------- Racing ----------
 let race = null, msgUntil = 0, clock = 0, phone = null, story = null, title = null; // phone.js, story.js and menu.js fill in the last three
 const extras = kind => [...(kind === 'cars' && !in3d() ? lotCars.filter(c => Math.abs(c.x - me.x) < 1700 && Math.abs(c.y - me.y) < 1700) : kind === 'folks' ? [...(campus?.folks() || []), ...(candelas?.folks() || []), ...(towns?.folks() || []), ...(boss?.folks() || [])] : []), ...(phone?.[kind]() || []), ...(story?.[kind]() || []), ...(kind === 'cars' ? street?.still() || [] : []), ...(net?.[kind]?.() || [])]; // cars, people and boxes they add to the world
-function say(title, text = '', secs = 5) { $('msg').replaceChildren(Object.assign(document.createElement('b'), {textContent: title}), text); msgUntil = clock + secs; }
+function say(title, text = '', secs = 5) { $('msg').replaceChildren(Object.assign(document.createElement('b'), {textContent: title}), controls?.words(text) ?? text); msgUntil = clock + secs; }
 const nearby = () => [...RIVALS, ...traffic].filter(c => dist(c, me) < 230 && !(c.wreck > clock)).sort((a, b) => dist(a, me) - dist(b, me))[0];
 function raceKey(who) {
   if (!race && me.flooded) return say('Your car is flooded', 'Call the mechanic from your phone first.');
@@ -416,7 +418,7 @@ addEventListener('keyup', e => { if (e.code === 'KeyE') keys.reel = false; if (K
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; mouse.down = false; });
 document.querySelectorAll('[data-k]').forEach(b => { b.onpointerdown = () => keys[b.dataset.k] = true; b.onpointerup = b.onpointerleave = b.onpointercancel = () => keys[b.dataset.k] = false; });
 const mouse = {x: 0, y: 0, down: false}, track = e => { mouse.x = e.clientX; mouse.y = e.clientY; };
-cv.onpointermove = track; cv.onpointerdown = e => { track(e); mouse.down = true; }; addEventListener('pointerup', () => mouse.down = false); addEventListener('pointercancel', () => mouse.down = false);
+cv.onpointermove = track; cv.onpointerdown = e => { track(e); mouse.down = controls?.aims() ?? true; }; addEventListener('pointerup', () => mouse.down = false); addEventListener('pointercancel', () => mouse.down = false);
 $('foot').onclick = e => { footKey(); e.currentTarget.blur(); }; $('gun').onclick = e => { gunKey(); e.currentTarget.blur(); }; $('sit').onclick = e => { cozy?.key(); e.currentTarget.blur(); };
 $('snd').onclick = () => { toggleAudio('sound'); hud(); }; $('gfx').onclick = () => setGrade((grade + 1) % 5); $('view').onclick = () => { toggleView(); hud(); };
 function toggleView() { if (view3d) save.view3d = !save.view3d; }
@@ -435,14 +437,14 @@ function updateMe(dt) {
   let fwd = me.vx * cos + me.vy * sin, side = -me.vx * sin + me.vy * cos;
   const boosting = keys.boost && me.boost > 0 && fwd > 50; me.boost = clamp(me.boost + (boosting ? -.45 : clock < (me.premium || 0) ? .3 : .09) * dt, 0, 1);
   const top = (620 + save.engine * 45 + ride().top) * (boosting ? 1.3 : 1) * (wet ? .2 : road ? 1 : .55);
-  const gear = clamp(Math.floor(fwd / 150), 0, 4); if (gear > (me.gear || 0) && keys.up) me.shift = clock + .17; me.gear = gear; me.gas = clamp((me.gas || 0) + (keys.up ? 3.2 : -6) * dt, 0, 1); // the pedal takes a moment, and so does each gear change
+  const gear = clamp(Math.floor(fwd / 150), 0, 4); if (gear > (me.gear || 0) && keys.up) me.shift = clock + .17; me.gear = gear; me.gas = clamp((me.gas || 0) + (keys.up ? 3.2 : -6) * dt, 0, keys.up ? +keys.up : 1); // the pedal takes a moment, and so does each gear change
   if (keys.up) { const power = 13500 * (380 + save.engine * 30 + ride().pull) / 380 * (boosting ? 1.9 : 1); fwd += (fwd < 0 ? 230 : thrust(fwd, power, top) * me.gas * (clock < (me.shift || 0) ? .2 : 1)) * dt; if (fwd > 4 && fwd < 75 && road && me.gas > .5) burn(dt); }
-  if (keys.down) { const hard = fwd > 260; fwd = fwd > 0 ? Math.max(0, fwd - 235 * dt) : fwd - 65 * dt; if (hard && road) burn(dt, true); }
+  if (keys.down) { const hard = fwd > 260; fwd = fwd > 0 ? Math.max(0, fwd - 235 * keys.down * dt) : fwd - 65 * keys.down * dt; if (hard && road) burn(dt, true); }
   if (!keys.up && !keys.down) { const roll = (13 + Math.abs(fwd) * .055) * dt; fwd = Math.abs(fwd) <= roll ? 0 : fwd - Math.sign(fwd) * roll; }
   if (fwd > top) fwd += (top - fwd) * Math.min(1, (wet ? 3 : 1.5) * dt); fwd = Math.max(fwd, -110);
   side *= Math.exp(-(keys.drift ? 1.6 : 7) * dt); if (keys.drift) fwd *= Math.exp(-.5 * dt);
   { // the wheel eases over instead of snapping, tapping only nudges the car, and it turns less the faster you go
-    const want = (keys.right ? 1 : 0) - (keys.left ? 1 : 0), now = me.steer || 0, pace = clamp(Math.abs(fwd) / 800, 0, 1); me.steer = now + clamp(want - now, -1, 1) * (1 - Math.exp(-(want && want * now >= 0 ? 4.2 : 9) * dt));
+    const want = (+keys.right || 0) - (+keys.left || 0), now = me.steer || 0, pace = clamp(Math.abs(fwd) / 800, 0, 1); me.steer = now + clamp(want - now, -1, 1) * (1 - Math.exp(-(want && want * now >= 0 ? 4.2 : 9) * dt));
     me.a += me.steer * clamp(fwd / 190, -1, 1) * (keys.drift ? 2.9 - pace * .6 : 2.15 - pace * .85) * ride().turn * dt; }
   me.vx = cos * fwd - sin * side; me.vy = sin * fwd + cos * side;
   moveMe(dt);
@@ -479,7 +481,7 @@ function bump(me, r, gap) { // keep a car or a person out of buildings, cars and
 }
 
 const CUTS = {short: ['Short and neat', 15], fade: ['Skin fade', 20], curly: ['Curls', 25], curls: ['Loose curls', 28], long: ['Long hair', 30], afro: ['Afro', 30], mohawk: ['Mohawk', 35], bald: ['Shaved bald', 10]};
-let net = null, cities = null, boss = null, towns = null, candelas = null, atlas = null, air = null, gore = null, settings = null; // settings.js fills in the last one. gore.js fills this in: blood, and how bodies fall
+let net = null, cities = null, boss = null, towns = null, candelas = null, atlas = null, air = null, gore = null, settings = null, controls = null; // settings.js fills in the last one. gore.js fills this in: blood, and how bodies fall
 let street = null; // street.js fills this in: doors, taking cars and talking to strangers
 let cozy = null; // cozy.js fills this in: sitting, lying down and using things
 let view3d = null; // world3d.js fills this in once the 3D library has loaded
@@ -497,7 +499,7 @@ function footKey() {
     if (Math.hypot(me.vx, me.vy) > 150) return say('Too fast', 'Slow down before you get out.');
     parked = {x: me.x, y: me.y, a: me.a, color: me.color, stripe: me.stripe, kind: me.kind, flooded: me.flooded, towed: me.towed, hot: me.hot, cop: me.cop};
     Object.assign(me, {foot: true, flooded: false, towed: false, gun: false, vx: 0, vy: 0, x: me.x + Math.sin(me.a) * 36, y: me.y - Math.cos(me.a) * 36, shirt: save.look.shirt || '#d81e6a', skin: SKIN[1], hair: save.look.color, cut: save.look.cut, pants: save.look.pants, shoes: save.look.shoes, step: 0});
-    say('On foot', matchMedia('(pointer:coarse)').matches ? 'Use Up to walk. Tap Draw gun, then tap a target or hold Shoot.' : 'WASD walks, Shift runs, Q draws the gun. Click to shoot where you point, or hold Space to aim at the nearest person.', 7); street?.getOut();
+    say('On foot', controls?.touch() ? 'The thumbstick walks and Run is on the right. Tap Draw gun, then tap a target or hold Shoot.' : controls?.pad() ? '\u200bLeft stick walks, hold X to run, LT draws the gun and RT shoots at the nearest person.' : 'WASD walks, Shift runs, Q draws the gun. Click to shoot where you point, or hold Space to aim at the nearest person.', 7); street?.getOut();
   } else if (street) { if (!street.board()) say('No car close enough', 'Walk up to any car and press F to get in. Yours is marked on the map.'); }
   else if (dist(me, parked) < 95) { Object.assign(me, {foot: false, gun: false, swim: false, vx: 0, vy: 0, x: parked.x, y: parked.y, a: parked.a, flooded: parked.flooded, towed: parked.towed}); parked = null; }
   else say('Too far from your car', 'It is marked on the map.');
@@ -506,7 +508,7 @@ function gunKey() { if (street?.busy() || boss?.busy() || me.fishing || cozy?.bu
 function walkMe(dt) {
   if (street?.hold()) return; if (cozy?.hold(dt)) return; if (inside) return walkRoom(dt);
   if (me.fishing) { me.vx = me.vy = 0; return updateFishing(dt); } if (campus?.locks() || boss?.busy()) return; // campus.js moves you while you play a sport
-  const x = (keys.right ? 1 : 0) - (keys.left ? 1 : 0), y = (keys.down ? 1 : 0) - (keys.up ? 1 : 0), len = Math.hypot(x, y) || 1;
+  const x = (+keys.right || 0) - (+keys.left || 0), y = (+keys.down || 0) - (+keys.up || 0), len = Math.hypot(x, y) || 1;
   const wet = !roadAt(me) && inRiver(me), v = (keys.boost ? 270 : 150) * (wet ? .62 : 1); if (wet && !me.swim && !save.swam) { save.swam = true; say('You are swimming', 'Hold run to swim fast. Down is backstroke. Grab any gold coins you see.', 4); } me.swim = wet;
   if (in3d()) { // behind-the-back view: left and right turn you, up and down walk
     me.a += x * 2.9 * dt; const go = -y * (y > 0 ? .6 : 1); me.vx = Math.cos(me.a) * v * go; me.vy = Math.sin(me.a) * v * go; me.step += v * go * dt / 14; me.back = go < 0;
@@ -686,7 +688,7 @@ function sell(p) {
 function openMenu(title, text, rows, refresh = () => {}) { // rows: {car or disc, name, info, button, off, run}
   const at = [...$('rows').querySelectorAll('button')].indexOf(document.activeElement);
   for (const k in keys) keys[k] = false; mouse.down = false;
-  $('mt').textContent = title; $('mp').textContent = text; $('menu').hidden = false; $('prefs').hidden = true;
+  $('mt').textContent = title; $('mp').textContent = controls?.words(text) ?? text; $('menu').hidden = false; $('prefs').hidden = $('guide').hidden = true;
   $('rows').replaceChildren(...rows.map((r, i) => {
     const row = document.createElement('div'), pic = document.createElement('canvas'), words = document.createElement('div'), b = document.createElement('button');
     row.className = 'row'; pic.width = 128; pic.height = 72; b.id = 'buy' + i; b.textContent = r.button; b.disabled = !!r.off; b.onclick = () => { r.run(); refresh(); };
@@ -792,7 +794,7 @@ const roomThing = () => inside.room.items.map(([kind, x, y, w, h, act], item) =>
 function walkRoom(dt) {
   if (campus?.stuck() || (inside.ride && clock - inside.ride < 9 && in3d())) return;
   const tank = in3d() && !!view3d.room;
-  const x = (keys.right ? 1 : 0) - (keys.left ? 1 : 0), y = (keys.down ? 1 : 0) - (keys.up ? 1 : 0), len = Math.hypot(x, y) || 1, v = (keys.boost ? 260 : 170) * dt, q = inside;
+  const x = (+keys.right || 0) - (+keys.left || 0), y = (+keys.down || 0) - (+keys.up || 0), len = Math.hypot(x, y) || 1, v = (keys.boost ? 260 : 170) * dt, q = inside;
   let out = y > 0;
   if (tank) { me.a += x * 3.1 * dt; q.x -= Math.cos(me.a) * y * v; q.y -= Math.sin(me.a) * y * v; out = -Math.sin(me.a) * y > 0; if (y) me.step -= y * v / 14; }
   else { if (x || y) { me.a = Math.atan2(y, x); me.step += v / 14; } q.x += x / len * v; q.y += y / len * v; }
@@ -1294,7 +1296,8 @@ function renderMap() {
   for (const r of RIVALS) dot(r, '#ffd23f', 170); for (const p of net?.all() || []) { dot(p, '#fff', 270); dot(p, '#12a150', 200); } if (stars()) for (const c of cops) dot(c, '#2458c9', 190); if (race) dot(race.foe, '#ff3131', 220); { const own = street ? street.own() : parked; if (own) dot(own, '#ff8fbe', 200); if (street?.goal()) dot(street.goal(), '#ff7a2f', 220); } if (waypoint() && !race) dot(waypoint(), '#ff7a2f', 260); if (big) atlas?.draw(mc, B, u); dot(me, '#fff', big ? 230 : 330); dot(me, '#d81e6a', big ? 165 : 245);
 }
 function hud() {
-  document.body.classList.toggle('indoors', !!inside); $('boost').firstElementChild.style.width = me.boost * 100 + '%'; const h = Math.floor(save.time), m = Math.floor(save.time % 1 * 6) * 10; $('road').textContent = `${inside ? inside.name : roadAt(me)?.name || (onPier(me) ? 'Calaveras Lake pier' : inLake(me) ? 'In Calaveras Lake!' : inRiver(me) ? 'In the river!' : campus?.zone(me) ? 'East Central High School' : dist(me, N.EM) < 1100 ? 'Elmendorf' : TOWNS.find(t => dist(me, t) < t.r)?.name || (dist(me, N.CB) < 800 ? 'Brooks City Base' : cityAt(me) ? cityAt(me).name : 'Off road'))}, ${h % 12 || 12}:${m || '00'} ${h < 12 ? 'am' : 'pm'}`;
+  const W = t => controls?.words(t) ?? t; $('shiftrow').hidden = !save.job && !job; $('shift').textContent = job ? 'Clock off' : 'Clock on';
+  document.body.classList.toggle('indoors', !!inside); document.body.classList.toggle('onfoot', me.foot); $('boost').firstElementChild.style.width = me.boost * 100 + '%'; const h = Math.floor(save.time), m = Math.floor(save.time % 1 * 6) * 10; $('road').textContent = `${inside ? inside.name : roadAt(me)?.name || (onPier(me) ? 'Calaveras Lake pier' : inLake(me) ? 'In Calaveras Lake!' : inRiver(me) ? 'In the river!' : campus?.zone(me) ? 'East Central High School' : dist(me, N.EM) < 1100 ? 'Elmendorf' : TOWNS.find(t => dist(me, t) < t.r)?.name || (dist(me, N.CB) < 800 ? 'Brooks City Base' : cityAt(me) ? cityAt(me).name : 'Off road'))}, ${h % 12 || 12}:${m || '00'} ${h < 12 ? 'am' : 'pm'}`;
   $('score').textContent = !settings?.full() && !race && !job && !story?.busy() ? settings?.off() ? '' : '$' + save.cash : race ? `${left(me, race.mine) <= left(race.foe, race.theirs) ? '1st' : '2nd'}, checkpoint ${race.mine + 1} of ${race.route.length}` : job ? `$${save.cash}, ${JOBS[job.kind].name}\n${job.kind === 'river' ? `${job.items.length} pieces left` : job.stage ? (job.time > 0 ? `Tip runs out in ${Math.ceil(job.time)}s` : 'Late, no tip') : 'Go to the pickup'}` : story?.busy() ? `$${save.cash}, ${story.title()}\n${story.task()}` : `$${save.cash}, ${save.weed} bags of weed${save.fish.length ? `, ${save.fish.length} fish` : ''}\n${save.found.length}/${LANDMARKS.length} sights, ${save.beaten.length}/${RIVALS.length} rivals`;
   $('snd').textContent = save.sound ? 'On' : 'Off'; $('mus').textContent = save.music ? STATIONS[save.radio].name : 'Off';
   $('view').disabled = !view3d; $('view').textContent = in3d() ? '3D' : '2D';
@@ -1302,17 +1305,17 @@ function hud() {
   const level = stars(), hidden = clock - seenTime; $('hunt').hidden = !level && health >= 1;
   $('stars').innerHTML = '★'.repeat(level) + '<i>' + '★'.repeat(5 - level) + '</i>'; $('stars').setAttribute('aria-label', `Wanted level ${level} of 5`); $('stars').className = level && hidden > .1 ? 'lost' : '';
   $('health').firstElementChild.style.width = health * 100 + '%'; $('cops').textContent = !level ? 'Recovering' : raid > .02 ? 'Police at the door!' : bust > .05 ? 'Being arrested, move!' : hidden < .1 ? 'Police see you' : hidden > COOL_AFTER ? 'Stars fading' : 'Police searching';
-  const act = action(); $('race').hidden = !act.label; $('foot').hidden = !!race || !!air?.busy(); $('gun').hidden = !me.foot || !!air?.busy(); $('foot').textContent = inside ? 'Go outside (F)' : me.foot ? (street?.label() || 'Get in') + ' (F)' : 'Get out (F)'; $('gun').textContent = me.gun ? 'Put gun away (Q)' : 'Draw gun (Q)';
-  $('shoot').textContent = me.fishing ? 'Reel' : me.foot ? 'Shoot' : 'Drift'; if (me.fishing) { $('gun').hidden = true; $('foot').textContent = 'Stop fishing (F)'; } if (campus?.busy() || boss?.busy()) { $('gun').hidden = true; $('foot').textContent = 'Leave (F)'; $('shoot').textContent = act.label || 'Wait'; } else if (inside?.room.calm || campus?.zone(me)) $('gun').hidden = true; $('run').textContent = me.foot ? 'Run' : 'Boost'; $('up').textContent = me.foot ? 'Up' : 'Gas'; $('down').textContent = me.foot ? 'Down' : 'Brake';
-  { const alt = me.foot && !race ? cozy?.alt() : null; $('sit').hidden = !alt || !!alt.plain; if (alt) $('sit').textContent = alt.label + ' (X)'; if (cozy?.busy()) { $('foot').textContent = 'Get up (F)'; $('gun').hidden = true; } }
-  $('race').textContent = act.label + ' (E)'; if (clock > msgUntil) $('msg').replaceChildren(); net?.hud();
+  const act = action(); $('race').hidden = !act.label; $('foot').hidden = !!race || !!air?.busy(); $('gun').hidden = !me.foot || !!air?.busy(); $('foot').textContent = W(inside ? 'Go outside (F)' : me.foot ? (street?.label() || 'Get in') + ' (F)' : 'Get out (F)'); $('gun').textContent = W(me.gun ? 'Put gun away (Q)' : 'Draw gun (Q)');
+  $('shoot').textContent = me.fishing ? 'Reel' : me.foot ? 'Shoot' : 'Drift'; if (me.fishing) { $('gun').hidden = true; $('foot').textContent = W('Stop fishing (F)'); } if (campus?.busy() || boss?.busy()) { $('gun').hidden = true; $('foot').textContent = W('Leave (F)'); $('shoot').textContent = act.label || 'Wait'; } else if (inside?.room.calm || campus?.zone(me)) $('gun').hidden = true; $('run').textContent = me.foot ? 'Run' : 'Boost'; $('up').textContent = me.foot ? 'Up' : 'Gas'; $('down').textContent = me.foot ? 'Down' : 'Brake';
+  { const alt = me.foot && !race ? cozy?.alt() : null; $('sit').hidden = !alt || !!alt.plain; if (alt) $('sit').textContent = W(alt.label + ' (X)'); if (cozy?.busy()) { $('foot').textContent = W('Get up (F)'); $('gun').hidden = true; } }
+  $('race').textContent = W(act.label + ' (E)'); if (clock > msgUntil) $('msg').replaceChildren(); net?.hud();
 }
 
 // ---------- Main loop ----------
 let last = performance.now(), then = performance.now(), frame = 0;
 function loop(now) {
   const dt = !title?.shown() && $('menu').hidden && !story?.talking() ? Math.min(.033, Math.max(0, now - then) / 1000) : 0; // menus pause the game
-  then = now; clock += dt; frame++; save.played = (save.played || 0) + dt; if (title?.shown()) for (const c of traffic) drive(c, .016); // the city stays busy behind the main menu
+  then = now; controls?.tick(now); clock += dt; frame++; save.played = (save.played || 0) + dt; if (title?.shown()) for (const c of traffic) drive(c, .016); // the city stays busy behind the main menu
   net?.tick(); updateMe(dt); for (const c of traffic) if (c !== race?.foe) drive(c, dt); if (race) updateRace(dt); updatePeople(dt); updateBullets(dt); updatePolice(dt); updateRob(dt); updateJob(dt); boss?.tick(dt); cities?.tick(dt); campus?.tick(dt); cozy?.tick(dt); phone?.tick(dt); story?.tick(dt); street?.tick(dt); gore?.tick(dt); air?.tick(dt); candelas?.tick(); towns?.tick(dt); engineSound(); save.time = (save.time + dt / 25) % 24; // one game hour takes 25 seconds
   document.body.classList.toggle('three', in3d() && (!inside || !!view3d.room));
   if (inside && in3d() && view3d.room) view3d.room(dt); else if (inside) renderRoom(); else if (in3d()) view3d.render(dt); else render();
@@ -1323,7 +1326,7 @@ function loop(now) {
   if (frame % 120 === 0) title?.keep();
   requestAnimationFrame(loop);
 }
-function welcome() { if (save.mode === 'story') return say('Story mode', 'Your phone will ring soon. Answer it with P to start the first mission, and follow the orange dot on the map. Three endings are waiting.', 9); say('Welcome to San Antonio', matchMedia('(pointer:coarse)').matches ? 'Hold Gas to drive. Tap Race beside any car, or Get out to walk.' : 'Arrows or WASD drive, Space drifts, Shift boosts, M opens the map. Press E beside any car to race, or F to get out. On foot, press E at any building to go in. Shops, houses, the Job Center, East Central High School and Calaveras Lake are on the map. Press F at any car to take it, and E to talk to people you meet. P opens your phone. G opens the settings. C switches between 3D and 2D.', 10); }
+function welcome() { if (save.mode === 'story') return say('Story mode', 'Your phone will ring soon. Answer it with P to start the first mission, and follow the orange dot on the map. Three endings are waiting.', 9); say('Welcome to San Antonio', controls?.touch() ? 'Hold Gas and steer with the thumbstick. Tap the pink button beside any car to race, or the purple one to get out and walk. Tap the map to travel.' : controls?.pad() ? 'RT is gas, LT is brake and the left stick steers. Press A beside any car to race, or Y to get out. Press down on the D-pad to see every button.' : 'Arrows or WASD drive, Space drifts, Shift boosts, M opens the map. Press E beside any car to race, or F to get out. On foot, press E at any building to go in. Shops, houses, the Job Center, East Central High School and Calaveras Lake are on the map. Press F at any car to take it, and E to talk to people you meet. P opens your phone. G opens the settings. C switches between 3D and 2D.', 10); }
 hud(); requestAnimationFrame(loop);
 </script>
 <script src="campus.js"></script>
@@ -1343,6 +1346,7 @@ hud(); requestAnimationFrame(loop);
 <script src="menu.js"></script>
 <script src="phone.js"></script>
 <script src="settings.js"></script>
+<script src="controls.js"></script>
 <script src="lamps.js"></script>
 <script src="decor.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>

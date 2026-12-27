@@ -1,0 +1,125 @@
+'use strict';
+// What you are playing on: keyboard, an Xbox controller or a phone. The controller presses the same keys the keyboard does,
+// so every part of the game works with it. The phone gets a thumbstick and round buttons, a full screen button and bigger targets
+controls = (() => {
+  const KEY = 'sa-racer-device', NAMES = {keyboard: 'Keyboard', pad: 'Controller', touch: 'Mobile'}, body = document.body, root = document.documentElement;
+  let mode = null, last = null; try { last = localStorage.getItem(KEY); } catch {} if (!NAMES[last]) last = null;
+
+  // ---------- Words: messages are written for the keyboard, and name the right button for everyone else ----------
+  const ON_PAD = {E: 'A', F: 'Y', Q: 'LT', X: 'B', P: 'D-pad up', G: 'Menu', J: 'the right stick', R: 'RB', M: 'View', U: 'D-pad right', O: 'the left stick', C: 'LB', Esc: 'B'};
+  const ON_TOUCH = {E: 'the pink button', F: 'the purple button', X: 'the teal button', Q: 'Draw gun', P: 'Phone', G: 'the gear', J: 'Work in the settings', M: 'the map', U: 'it again'};
+  const LETTER = /(?<![\w'&.-])(E|F|Q|X|P|G|J|R|M|U|O|C)(?![\w'&-])/g, HINT = / \((?:[A-Z]|Esc)\)/g;
+  const FIXED = [ // sentences that need more than a different letter: [keyboard, controller, phone]
+    ['E, Space or Left and Right', 'A', 'the big button'], [' On a phone, tap the big button.', '', ''], ['Hold Space or Reel', 'Hold A', 'Hold Reel'],
+    [/Pick a slot with 1 to \d, then press U to use it/, 'Pick one with D-pad left, then press D-pad right to use it', 'Tap one to hold it, then tap it again to use it'],
+    ['T opens the chat and O lists the players.', 'Press the left stick to list the players.', 'Chat and Players are at the top of the screen.'], ['Press R while you play to skip to the next station.', 'Press RB while you play to skip to the next station.', 'Pick a station.'],
+    ['Click a dot or its name to go there. Click an empty part of the map to close it.', 'Move the pointer with the left stick and press A to go there. B closes the map.', 'Tap a dot or its name to go there. Tap an empty part of the map to close it.'],
+    ['Press G to open or close this.', 'Press Menu to open or close this.', ''], ['Press P or tap the green button to answer.', 'Press D-pad up to answer.', 'Tap the green button to answer.'], [' (P)', ' (D-pad up)', ''],
+    ['M still opens the big map', 'View opens the big map', 'Tap it to make it bigger'], ['C switches while you play', 'LB switches while you play', '3D or from above'], ['V switches while you play', '', ''], ['R skips to the next station', 'RB skips to the next station', 'Pick a station']];
+  function words(text) {
+    if (text?.[0] === '\u200b') return text.slice(1); /* already written for this device */ if (typeof text !== 'string' || !mode || mode === 'keyboard') return text; const i = mode === 'pad' ? 1 : 2; for (const f of FIXED) text = text.replace(f[0], f[i]);
+    if (i === 1) return text.replace(/\(Esc\)/g, '(B)').replace(/\(T\)/g, '').replace(LETTER, k => ON_PAD[k] || k);
+    return text.replace(HINT, '').replace(/([Pp])ress (?=[A-Z]\b)/g, (_, p) => p === 'P' ? 'Tap ' : 'tap ').replace(LETTER, k => ON_TOUCH[k] || k).replace(/(^|[.!?] )the /g, '$1The ');
+  }
+  const fixed = [...document.querySelectorAll('#prefs .opt span, #close, #talkto, #crowd')].map(e => [e, e.textContent]); // labels that are part of the page
+
+  // ---------- The list of controls ----------
+  const LIST = {
+    pad: [['LS', 'Steer, walk'], ['RT', 'Gas. On foot, shoot'], ['LT', 'Brake and reverse. On foot, draw gun'], ['A', 'Race, talk, go in, select'], ['B', 'Drift. On foot, sit down. In menus, back'], ['X', 'Hold to boost or run'], ['Y', 'Get in or out'], ['LB', 'Switch 3D and 2D'], ['RB', 'Next radio station'], ['↑', 'Phone'], ['↓', 'This list'], ['←', 'Pick an item'], ['→', 'Use the item'], ['View', 'Map and travel'], ['Menu', 'Pause and settings'], ['LS press', 'Players online'], ['RS press', 'Clock on or off work']],
+    keyboard: [['W A S D', 'Drive or walk'], ['Shift', 'Boost or run'], ['Space', 'Drift. On foot, shoot'], ['E', 'Race, talk, go in'], ['F', 'Get in or out'], ['Q', 'Draw gun'], ['X', 'Sit down'], ['1 to 6', 'Pick an item'], ['U', 'Use the item'], ['M', 'Map and travel'], ['P', 'Phone'], ['G', 'Pause and settings'], ['C', 'Switch 3D and 2D'], ['R', 'Next radio station'], ['V', 'Sound on or off'], ['J', 'Clock on or off work'], ['O', 'Players online'], ['T', 'Chat online'], ['Esc', 'Main menu']],
+    touch: [['Thumbstick', 'Steer, walk'], ['Gas', 'Drive'], ['Brake', 'Slow down, then reverse'], ['Boost', 'Go faster. On foot, run'], ['Drift', 'Slide. On foot, shoot'], ['Pink button', 'Race, talk, go in'], ['Purple button', 'Get in or out'], ['Teal button', 'Sit down'], ['Map', 'Tap to travel'], ['Phone', 'Calls, story, shops'], ['Gear', 'Pause and settings']]};
+  const guiding = () => !$('menu').hidden && !$('guide').hidden;
+  function guide(note = '') {
+    if (phone?.shown()) phone.close(); openMenu(mode === 'pad' ? 'Xbox controls' : mode === 'touch' ? 'Mobile controls' : 'Keyboard controls', note || (mode === 'pad' ? 'The game is paused. Press D-pad down again to close this.' : 'The game is paused.'), []);
+    $('guide').replaceChildren(...(LIST[mode] || LIST.keyboard).flatMap(([k, does]) => { const dt = document.createElement('dt'), key = document.createElement('kbd'); key.textContent = k; key.dataset.b = k; dt.append(key); return [dt, Object.assign(document.createElement('dd'), {textContent: does})]; })); $('guide').hidden = false; $('close').focus();
+  }
+
+  // ---------- Choosing ----------
+  function set(to, keep = true) {
+    if (!NAMES[to]) return; release(); mode = to; if (keep) { last = to; try { localStorage.setItem(KEY, to); } catch {} }
+    body.classList.toggle('padmode', to === 'pad'); body.classList.toggle('touchmode', to === 'touch'); if (to !== 'pad') body.classList.remove('padnav');
+    for (const [e, text] of fixed) e.textContent = words(text).trim(); $('gear').title = words('Settings (G)'); $('gear').setAttribute('aria-label', $('gear').title); $('gear').lastElementChild.textContent = {pad: '☰', touch: '', keyboard: 'G'}[to];
+    $('device').textContent = NAMES[to]; screenLabel(); hud();
+  }
+
+  // ---------- Holding: the thumbstick and the controller write here, and let go of only what they held themselves ----------
+  let held = {};
+  function hold(now) { for (const k in held) if (!now[k]) keys[k] = false; for (const k in now) if (now[k]) keys[k] = now[k]; held = {}; for (const k in now) if (now[k]) held[k] = 1; }
+  const release = () => hold({});
+  function lean(x, y) { // a stick as keys, from 0 to 1. Behind your back in 3D, pushing sideways walks you around in a curve
+    const out = {left: Math.max(0, -x), right: Math.max(0, x)}; if (!me.foot) return out; const chase = in3d() && (!inside || view3d.room) && !campus?.busy() && !cozy?.busy();
+    out.up = chase && y < .5 ? Math.min(1, Math.max(-y, Math.abs(x) * .8)) : Math.max(0, -y); out.down = chase && y < .5 ? 0 : Math.max(0, y); return out;
+  }
+  const dead = (x, y, edge) => { const d = Math.hypot(x, y); if (d < edge) return [0, 0]; const m = Math.min(1, (d - edge) / (1 - edge)) / d; return [x * m, y * m]; };
+
+  // ---------- Controller ----------
+  const B = {A: 0, B: 1, X: 2, Y: 3, LB: 4, RB: 5, LT: 6, RT: 7, VIEW: 8, MENU: 9, L3: 10, R3: 11, UP: 12, DOWN: 13, LEFT: 14, RIGHT: 15};
+  let was = [], pointer = null, turbo = 0, going = '', seen = false, reeling = false;
+  const pads = () => { try { return [...(navigator.getGamepads?.() || [])].filter(p => p?.connected); } catch { return []; } }, find = () => { const all = pads(); return all.find(p => p.mapping === 'standard') || all[0] || null; };
+  const press = code => dispatchEvent(new KeyboardEvent('keydown', {code, cancelable: true})), lift = code => dispatchEvent(new KeyboardEvent('keyup', {code}));
+  const chatting = () => !$('chat').hidden, layer = () => !$('finale').hidden ? $('finale') : title?.shown() ? $('title') : !$('talk').hidden ? $('talk') : !$('menu').hidden ? $('menu') : null;
+  function walk(box, dir) { // move the highlight to the nearest button that way
+    const all = [...box.querySelectorAll('button,input')].filter(b => !b.disabled && b.offsetParent), at = document.activeElement; if (!all.length) return; if (!all.includes(at)) return all[0].focus();
+    const a = at.getBoundingClientRect(), flat = dir === 'left' || dir === 'right', sign = dir === 'left' || dir === 'up' ? -1 : 1; let best = null, far = 1e9;
+    for (const b of all) { if (b === at) continue; const r = b.getBoundingClientRect(), ahead = sign * (flat ? r.x + r.width / 2 - a.x - a.width / 2 : r.y + r.height / 2 - a.y - a.height / 2); if (ahead < 4) continue; const apart = flat ? Math.max(0, r.top - a.bottom, a.top - r.bottom) : Math.max(0, r.left - a.right, a.left - r.right); if (flat && apart > 0) continue; if (ahead + apart * 3 < far) { far = ahead + apart * 3; best = b; } }
+    (best || (flat ? null : all[(all.indexOf(at) + sign + all.length) % all.length]))?.focus();
+  }
+  function pick(box) { const all = [...box.querySelectorAll('button,input')].filter(b => !b.disabled && b.offsetParent), at = document.activeElement; if (!all.includes(at)) return all.length === 1 ? all[0].click() : all[0]?.focus(); if (at.tagName === 'INPUT') return walk(box, 'down'); at.click(); }
+  function items() { const n = (save.bag || []).length, on = [...$('hotbar').querySelectorAll('.slot')].findIndex(s => s.classList.contains('on')); if (n) press('Digit' + (on + 1 < n ? on + 2 : on + 1)); }
+  function aim(x, y, dt, tap) { // on the big map the left stick moves a pointer
+    const r = $('map').getBoundingClientRect(), dot = $('cross'); pointer ||= {x: r.x + r.width / 2, y: r.y + r.height / 2}; pointer.x = clamp(pointer.x + x * dt * r.width * .7, r.x + 8, r.right - 8); pointer.y = clamp(pointer.y + y * dt * r.width * .7, r.y + 8, r.bottom - 8);
+    dot.hidden = false; dot.style.transform = `translate(${pointer.x}px,${pointer.y}px)`; const at = {clientX: pointer.x, clientY: pointer.y, detail: 1, pointerType: 'mouse'}; if (tap) atlas.click(at); else if (x || y) $('map').dispatchEvent(new PointerEvent('pointermove', at));
+  }
+  function readPad(p, now, dt) {
+    const v = i => p.buttons[i]?.value || (p.buttons[i]?.pressed ? 1 : 0), down = i => v(i) > .35, hit = i => down(i) && !was[i], [x, y] = dead(p.axes[0] || 0, p.axes[1] || 0, .18), fresh = p.buttons.some((b, i) => hit(i)); if (fresh || x || y) { seen = true; body.classList.add('padnav'); } if (fresh) startAudio();
+    const box = layer(), big = atlas?.isBig(), menuing = box || phone?.shown(), playing = mode === 'pad' && !box && !chatting(); let way = down(B.UP) ? 'up' : down(B.DOWN) ? 'down' : down(B.LEFT) ? 'left' : down(B.RIGHT) ? 'right' : '';
+    if (!way && box && Math.hypot(x, y) > .5) way = Math.abs(x) > Math.abs(y) ? x < 0 ? 'left' : 'right' : y < 0 ? 'up' : 'down'; let step = ''; if (way !== going) { going = way; step = way; turbo = now + 380; } else if (way && now > turbo) { step = way; turbo = now + 130; }
+    if (!big || box) { pointer = null; $('cross').hidden = true; }
+    if (menuing) {
+      const at = box || $('phone'); if (step) { if (guiding() && going === 'down') { if (hit(B.DOWN)) closeMenu(); } else walk(at, step); }
+      if (hit(B.A)) pick(at); if (hit(B.B)) { if (document.activeElement?.tagName === 'INPUT') document.activeElement.blur(); press('Escape'); } if (box === $('menu') && hit(B.MENU)) { closeMenu(); if (!$('menu').hidden) closeMenu(); }
+      if (box) return release();
+    } else if (chatting()) { if (hit(B.B)) $('chatbox').blur(); return release(); }
+    if (!playing) return release();
+    if (big && !menuing) { aim(x, y, dt, hit(B.A)); if (hit(B.B) || hit(B.VIEW)) bigMap(); return release(); }
+    if (!menuing) {
+      if (hit(B.A)) { press('KeyE'); reeling = true; } if (hit(B.B) && me.foot) press('KeyX'); if (hit(B.UP)) press('KeyP'); if (hit(B.DOWN)) return guide(); if (hit(B.LEFT)) items(); if (hit(B.RIGHT)) press('KeyU');
+    }
+    if (reeling && !down(B.A)) { reeling = false; lift('KeyE'); }
+    if (hit(B.Y)) press('KeyF'); if (hit(B.LT) && me.foot) press('KeyQ'); if (hit(B.LB)) press('KeyC'); if (hit(B.RB)) press('KeyR'); if (hit(B.VIEW)) press('KeyM'); if (hit(B.L3)) press('KeyO'); if (hit(B.R3)) press('KeyJ'); if (hit(B.MENU)) return settings.show(); if (layer()) return release();
+    const now2 = lean(x, y), gas = v(B.RT), stop = v(B.LT); if (me.foot) now2.drift = gas > .35; else { now2.up = gas > .06 ? gas : 0; now2.down = stop > .06 ? stop : 0; now2.drift = down(B.B) && !menuing; } now2.boost = down(B.X); hold(now2);
+  }
+  addEventListener('gamepadconnected', () => { if (title?.shown()) title.refresh(); else if (mode === 'pad') say('Controller connected', 'Press D-pad down for the controls list.', 4); });
+  addEventListener('gamepaddisconnected', () => { release(); was = []; if (mode !== 'pad' || find()) return; if (title?.shown()) title.refresh(); else if ($('menu').hidden && !story?.talking()) guide('Your controller disconnected, so the game is paused. Turn it back on and press any button.'); });
+  for (const type of ['pointermove', 'pointerdown']) addEventListener(type, e => { if (e.isTrusted) body.classList.remove('padnav'); }, true);
+
+  // ---------- Phone: the thumbstick shows up wherever your thumb lands on the left side ----------
+  const zone = $('stick'), base = zone.firstElementChild, knob = base.firstElementChild; let thumb = null, tilt = [0, 0];
+  const REACH = 52, moveStick = e => { let x = (e.clientX - thumb.x) / REACH, y = (e.clientY - thumb.y) / REACH; const d = Math.hypot(x, y); if (d > 1) { x /= d; y /= d; } knob.style.transform = `translate(${x * REACH}px,${y * REACH}px)`; tilt = dead(x, y, .14); };
+  function dropStick() { thumb = null; tilt = [0, 0]; base.style.left = base.style.top = ''; base.classList.remove('live'); knob.style.transform = ''; }
+  zone.onpointerdown = e => { if (thumb) return; const r = zone.getBoundingClientRect(); thumb = {id: e.pointerId, x: clamp(e.clientX, r.x + 62, r.right - 40), y: clamp(e.clientY, r.y + 40, r.bottom - 62)}; try { zone.setPointerCapture(e.pointerId); } catch {} base.classList.add('live'); base.style.left = thumb.x - r.x + 'px'; base.style.top = thumb.y - r.y + 'px'; moveStick(e); };
+  zone.onpointermove = e => { if (thumb?.id === e.pointerId) moveStick(e); }; zone.onpointerup = zone.onpointercancel = zone.onlostpointercapture = e => { if (thumb?.id === e.pointerId) dropStick(); }; addEventListener('blur', dropStick);
+  // Browsers only send a click for the first finger, so the game buttons act on touch while your thumb is on the stick
+  document.addEventListener('touchstart', e => { if (mode !== 'touch') return; const b = e.target.closest?.('#bar button:not([data-k]),#ring,#gear,#online button,#map:not(.big)'); if (!b) return; e.preventDefault(); startAudio(); if (!b.disabled) b.click(); }, {passive: false});
+  document.addEventListener('contextmenu', e => { if (mode === 'touch' && e.target.tagName !== 'INPUT') e.preventDefault(); });
+
+  // ---------- Full screen, turned sideways where the phone allows it ----------
+  const filled = () => !!(document.fullscreenElement || document.webkitFullscreenElement), ask = root.requestFullscreen || root.webkitRequestFullscreen, installed = matchMedia('(display-mode: standalone),(display-mode: fullscreen)').matches || navigator.standalone === true;
+  async function fill() {
+    if (filled()) return (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+    try { if (!ask) throw 0; await ask.call(root, {navigationUI: 'hide'}); } catch { const tip = 'This browser cannot do it from a button. On an iPhone, tap Share, then Add to Home Screen, and open the game from there. Turn your phone sideways to play wide.'; if (title?.shown()) $('hint').textContent = tip; else { closeMenu(); say('Full screen', tip, 10); } return; }
+    if (mode === 'touch') try { await screen.orientation.lock('landscape'); } catch {} // iPhones turn when you turn them
+  }
+  function screenLabel() { const on = filled(); $('fillpick').textContent = on ? 'On' : 'Off'; $('full').setAttribute('aria-label', on ? 'Leave full screen' : 'Full screen'); $('full').hidden = installed; body.classList.toggle('filled', on); if (title?.shown()) title.refresh(); }
+  for (const type of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(type, () => { dropStick(); screenLabel(); });
+  $('full').onclick = $('fillpick').onclick = fill; $('listpick').onclick = () => guide(); $('device').onclick = () => { const all = Object.keys(NAMES); set(all[(all.indexOf(mode) + 1) % 3]); };
+  $('shift').onclick = () => { closeMenu(); jobKey(); };
+
+  let then = 0;
+  function tick(now) { // every frame, before anything moves
+    const dt = Math.min(.05, (now - then) / 1000); then = now; const p = find(); if (p) { readPad(p, now, dt); was = p.buttons.map(b => b.pressed || b.value > .35); }
+    if (mode === 'touch') { if (layer() || chatting()) release(); else if (thumb || Object.keys(held).length) hold(lean(...tilt)); }
+  }
+  return {tick, set, words, guide, fill, filled, mode: () => mode, last: () => last || (find() ? 'pad' : matchMedia('(pointer:coarse)').matches ? 'touch' : 'keyboard'), name: () => NAMES[mode], touch: () => mode === 'touch', pad: () => mode === 'pad', ready: () => !!find(), seen: () => seen, canFill: () => !installed,
+    aims: () => mode !== 'touch' || !me.foot || me.gun || me.fishing || campus?.busy() || boss?.busy()}; // on a phone, a stray tap on the street does not draw your gun
+})();

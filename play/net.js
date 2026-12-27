@@ -7,7 +7,7 @@ net = (() => {
   const mates = new Map(), muted = new Set(), log = []; let room = null, code = '', mine = '', state = 'off', off = [], sentAt = 0, was = '', count = 0, invite = null, asked = null, waveUntil = 0, safe = 0, score = 0, lastTime = 0, sayUntil = 0, held = null, session = 0;
   const line = (v, max) => String(v ?? '').replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]/g, '').trim().slice(0, max);
   const num = (v, lo, hi, or = 0) => Number.isFinite(v) ? clamp(v, lo, hi) : or, tint = (v, or) => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? v : or, obj = v => v && typeof v === 'object' ? v : {};
-  const TOUCH = matchMedia('(pointer:coarse)').matches; if (TOUCH) $('talkto').textContent = 'Chat'; let name = ''; try { name = line(localStorage.getItem('sa-racer-name'), 14); } catch {} if (!name) name = 'Racer ' + Math.floor(100 + rand(900));
+  let name = ''; try { name = line(localStorage.getItem('sa-racer-name'), 14); } catch {} if (!name) name = 'Racer ' + Math.floor(100 + rand(900));
   function rename(v) { name = line(v, 14) || name; try { localStorage.setItem('sa-racer-name', name); } catch {} if (room) tell({n: name}); }
   const tell = patch => { room?.presence(patch).catch(() => {}); };
 
@@ -116,7 +116,7 @@ net = (() => {
     if (!me.foot && !m.foot) return {label: asked ? 'Waiting for an answer' : `Challenge ${m.name}`, run: () => { if (!asked) challenge(m); }}; return me.foot && m.foot && !me.gun && !me.act ? {label: `Wave at ${m.name}`, run: () => { waveUntil = performance.now() + 2200; me.act = 'wave'; tell({wv: ++waves}); }} : null;
   }
   let waves = 0; $('crowd').onclick = e => { e.currentTarget.blur(); panel(); }; $('talkto').onclick = openChat;
-  function hud() { $('online').hidden = !room; if (room) $('crowd').textContent = `Players ${mates.size + 1}${TOUCH ? '' : ' (O)'}`; }
+  function hud() { $('online').hidden = !room; if (room) $('crowd').textContent = `Players ${mates.size + 1}${controls?.mode() === 'keyboard' ? ' (O)' : ''}`; }
   return {join, leave, rename, tick, tickRace, fired, wound, struck, action, panel, openChat, hud, challenge, accept, on: () => !!room, state: () => state, name: () => name, code: () => code, all: () => [...mates.values()], targets: () => near(520).filter(m => fights(m)),
     folks: () => live().filter(m => m.foot), cars: () => live().flatMap(m => m.foot ? m.park ? [m.park] : [] : [m]), places: () => [...mates.values()].map(spot), tags: () => { const now = performance.now(); return live().map(m => ({t: now < (m.wordsUntil || 0) ? `${m.name}: ${m.words.length > 34 ? m.words.slice(0, 33) + '…' : m.words}` : m.name, x: m.x, y: m.y, h: m.foot ? 54 : 48, c: GREEN, far: 1600})); }};
 })();
