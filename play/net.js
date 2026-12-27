@@ -3,7 +3,7 @@
 // Each player's own page decides what happens to that player. All that travels is a small "here I am" note, sent about 12 times a second.
 // Whatever arrives comes from someone else's page, so it is cleaned before use and only ever drawn as text
 net = (() => {
-  const KINDS = ['car', 'pickup', 'low', 'sport', 'c1500'], OPEN = 'city', GREEN = '#7dffa8', KEYS = Object.keys(N), KEYOF = new Map(KEYS.map(k => [N[k], k]));
+  const KINDS = ['car', 'pickup', 'low', 'sport', 'c1500', ...VEHICLES.map(v => v.kind)], OPEN = 'city', GREEN = '#7dffa8', KEYS = Object.keys(N), KEYOF = new Map(KEYS.map(k => [N[k], k]));
   const mates = new Map(), muted = new Set(), log = []; let room = null, code = '', mine = '', state = 'off', off = [], sentAt = 0, was = '', count = 0, invite = null, asked = null, waveUntil = 0, safe = 0, score = 0, lastTime = 0, sayUntil = 0, held = null, session = 0;
   const line = (v, max) => String(v ?? '').replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]/g, '').trim().slice(0, max);
   const num = (v, lo, hi, or = 0) => Number.isFinite(v) ? clamp(v, lo, hi) : or, tint = (v, or) => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? v : or, obj = v => v && typeof v === 'object' ? v : {};
@@ -64,7 +64,7 @@ net = (() => {
   }
   function accept() { const i = invite, m = mates.get(i?.from); if (!m) { invite = null; return; } const no = why(m); if (no) return say('No race yet', no, 4); tell({ok: i.id}); begin(m, i.id, i.route, i.st, 36); }
   function races(m, q, quiet) {
-    const r = obj(q.rq); if (r.to === mine && mine && r.id !== m.seen && !quiet && !race) { m.seen = r.id; const route = Array.isArray(r.r) ? r.r.filter(k => typeof k === 'string' && Object.hasOwn(N, k)).slice(0, 12) : [], st = Array.isArray(r.st) && r.st.length === 3 && r.st.every(Number.isFinite) ? [num(r.st[0], 40, WIDE - 40), num(r.st[1], 40, SIZE - 40), num(r.st[2], -7, 7)] : null; if (route.length > 1 && st && Number.isFinite(r.id)) { invite = {from: m.id, id: r.id, route, st, until: performance.now() + 18000}; say(`${m.name} wants to race`, me.foot ? 'Get in a car, then press E to accept.' : 'Press E to accept. You both line up on the road.', 8); chime([659, 880, 659]); } }
+    const r = obj(q.rq); if (r.to === mine && mine && r.id !== m.seen && !quiet && !race) { m.seen = r.id; const route = Array.isArray(r.r) ? r.r.filter(k => typeof k === 'string' && Object.hasOwn(N, k)).slice(0, 12) : [], st = Array.isArray(r.st) && r.st.length === 3 && r.st.every(Number.isFinite) ? [num(r.st[0], 40, WIDE - 40), num(r.st[1], 40, SIZE - 40), num(r.st[2], -7, 7)] : null; if (route.length > 1 && st && Number.isFinite(r.id)) { invite = {from: m.id, id: r.id, route, st, until: performance.now() + 18000}; say(`${m.name} wants to race`, me.foot ? 'Get in a car or on a motorcycle, then press E to accept.' : 'Press E to accept. You both line up on the road.', 8); chime([659, 880, 659]); } }
     if (asked && asked.to === m.id && q.ok === asked.id && !race) begin(m, asked.id, asked.route, asked.st, -36);
     const g = obj(q.rg); if (race?.live && race.foe === m && g.id === race.live) { race.theirs = num(g.n, -1, race.route.length); race.theirTime = num(g.t, 0, 1e7); }
   }

@@ -36,7 +36,7 @@ phone = (() => {
     const road = roadAt(spot)?.name; say(`Your ${name} is here`, `Beto parked it on ${road || 'the closest road'}.${paid ? ` He towed the flooded one home for $${paid}.` : ''}`, 5);
   }
   function garage() { // only the cars you own are listed
-    const no = cannot(), wet = street.own()?.flooded; return `<div class="card"><b>Car delivery</b>${no || `Beto parks any car you own on the closest road${wet ? `, and tows the flooded one home for $${price()}` : ', for free'}.`}</div>` + save.cars.filter(i => CARS[i]).map(i => { const now = i === save.car, sold = deal?.item?.car === i, soaked = now && wet;
+    const no = cannot(), wet = street.own()?.flooded; return `<div class="card"><b>Car delivery</b>${no || `Beto brings any car or motorcycle you own to the closest road${wet ? `, and tows the flooded one home for $${price()}` : ', for free'}.`}</div>` + save.cars.filter(i => CARS[i]).map(i => { const now = i === save.car, sold = deal?.item?.car === i, soaked = now && wet;
       return `<div class="card item">${pic(art({car: i}))}<div><b>${CARS[i].name}</b>${sold ? 'You are meeting its buyer.' : soaked ? 'Flooded. It needs a tow first.' : now ? 'The car you are using now.' : 'Kept at the shop.'}<div class="acts">${btn('Bring it here', () => deliver(i), no || sold || soaked)}</div></div></div>`; }).join('');
   }
 
@@ -59,13 +59,13 @@ phone = (() => {
     else { if (q.item.car !== undefined) { save.cars = save.cars.filter(i => i !== q.item.car); } else save.stuff.splice(save.stuff.indexOf(q.item), 1); save.cash += q.offer; selling = selling.filter(s => s.item !== q.item); chime([659, 880, 1047]); say(`Sold for $${q.offer}`, `${q.who} counted it out in cash.`, 5); }
     deal = null; draw(true);
   }
-  const nameOf = i => i.car !== undefined ? CARS[i.car].name : GOODS[i.kind][0], valueOf = i => i.car !== undefined ? CARS[i.car].price * .65 : i.worth, art = i => i.car !== undefined ? () => drawCar({...CARS[i.car], x: 0, y: 0, a: 0}) : GOODS[i.kind][2];
+  const nameOf = i => i.car !== undefined ? CARS[i.car].name : GOODS[i.kind][0], valueOf = i => i.car !== undefined ? CARS[i.car].price * .65 : i.worth, art = i => i.car !== undefined ? () => sidePic(CARS[i.car]) : GOODS[i.kind][2];
   function market() {
     let out = `<div class="tabs">${btn('Buy', () => { tab = 'buy'; draw(); }, false, tab === 'buy' ? '' : 'quiet')}${btn('Sell', () => { tab = 'sell'; draw(); }, false, tab === 'sell' ? '' : 'quiet')}</div><div class="body">`;
     if (deal) out += `<div class="card"><b>Meeting ${deal.who}</b>${deal.kind === 'buy' ? `Bring $${deal.ad.price} for the ${GOODS[deal.ad.kind][0].toLowerCase()}.` : `They will pay $${deal.offer}.`} Follow the line and stop beside them.<div class="acts">${btn('Cancel the meetup', () => { deal = null; draw(); }, false, 'quiet')}</div></div>`;
     if (tab === 'buy') for (const ad of ads) out += `<div class="card item">${pic(GOODS[ad.kind][2])}<div><b>$${ad.price}</b>${GOODS[ad.kind][0]}<br>${ad.seller}: ${ad.note}<div class="acts">${btn('Message seller', () => { meetUp('buy', ad.seller, {ad}); draw(); }, deal || save.cash < ad.price || save.stuff.length > 7)}</div></div></div>`;
     else {
-      const mine = [...save.stuff, ...(save.cars.length > 1 ? save.cars.filter(i => CARS[i].price && i !== save.car).map(car => selling.find(s => s.item.car === car)?.item || {car}) : [])]; if (!mine.length) out += '<div class="card"><b>Nothing to sell yet</b>Buy something cheap under Buy, or buy a second car at Puro Motors.</div>';
+      const mine = [...save.stuff, ...(save.cars.length > 1 ? save.cars.filter(i => CARS[i].price && i !== save.car).map(car => selling.find(s => s.item.car === car)?.item || {car}) : [])]; if (!mine.length) out += '<div class="card"><b>Nothing to sell yet</b>Buy something cheap under Buy, or buy a second car at a dealership.</div>';
       for (const item of mine) { const on = selling.find(s => s.item === item), v = valueOf(item);
         out += `<div class="card item">${pic(art(item))}<div><b>${nameOf(item)}</b>${on ? on.offer ? `${on.who} offers $${on.offer}` : `Listed for $${on.ask}. Waiting for a buyer.` : `Worth about $${Math.round(v)}`}<div class="acts">${on ? (on.offer ? btn('Accept', () => { meetUp('sell', on.who, {item, offer: on.offer}); draw(); }, deal) : '') + btn(on.offer ? 'Decline' : 'Take down', () => { if (on.offer) { on.offer = 0; on.t = 8 + rand(12); } else selling = selling.filter(s => s !== on); draw(); }, deal?.item === item, 'quiet')
           : btn('List at $' + Math.round(v), () => list(item, v), false) + btn('Ask $' + Math.round(v * 1.35), () => list(item, v * 1.35), false, 'quiet')}</div></div></div>`; }
