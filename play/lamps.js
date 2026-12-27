@@ -23,6 +23,7 @@ GLOWS = (() => {
   for (const v of [-76, 76]) add('lantern', campus.POD.x + v, campus.POD.y - 14, 50, 200, {power: 1.5});
   // A lamp on each side of every shopfront
   for (const b of buildings) if (!b.tree) for (const s of [-1, 1]) add('wall', b.x + s * (b.w - 5), b.y + b.d + 22, 46, 150, {py: b.y + b.d + 2, power: .55});
+  for (const l of airport.lamps) add('lot', l.x, l.y, 92, l.r, {px: l.px, py: l.py, dx: 0, bare: true}); // the airports: airport3d.js draws the posts
   // Whatever is still dark gets a lantern
   for (let i = 0; i * 290 < WIDE; i++) for (let j = 0; j * 290 < SIZE; j++) if (i * 290 < SIZE || SETTLED.has(squareOf(i * 290 + 145, j * 290 + 145))) for (let n = 0; n < 5; n++) { const x = (i + .15 + hash(i + n * 7, j) * .7) * 290, y = (j + .15 + hash(j, i + n * 13) * .7) * 290; if (campus.zone({x, y}) || ((x > 15500 || y > 15500) && !cityAt({x, y}) && !inTown({x, y}) && !segs.some(s => within({x, y}, s, 260)))) continue; if (around(x, y, 235).length) continue; if (lantern(x, y)) break; }
 
