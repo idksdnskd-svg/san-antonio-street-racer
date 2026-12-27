@@ -107,7 +107,7 @@ story = (() => {
   function next() {
     if (!lines) return; if (now?.[0] === 'pick') return; now = lines.shift(); if (!now) { lines = null; $('talk').hidden = true; const f = after; after = null; return f?.(); }
     if (now[0] === 'do') { now[1](); return next(); } const pick = now[0] === 'pick'; if (!pick) { const who = CAST[now[0]]; $('who').textContent = who.name; $('words').textContent = now[1]; face($('face'), now[0]); if (au) { const t = au.ctx.currentTime; for (let i = 0; i < 5; i++) note(au.fx, t + i * .075, who.hz * (.9 + rand(.25)), .06, .07, 'triangle', .01); } } else { $('who').textContent = 'What do you do?'; $('words').textContent = ''; face($('face'), 'me'); }
-    $('picks').replaceChildren(...(pick ? now.slice(1).map(([label, run, reply], i) => Object.assign(document.createElement('button'), {textContent: `${i + 1}. ${label}`, onclick: () => choose(i)})) : [Object.assign(document.createElement('button'), {className: 'only', textContent: lines.length ? 'Next (E)' : 'Done (E)', onclick: next})])); $('talk').hidden = false;
+    $('picks').replaceChildren(...(pick ? now.slice(1).map(([label, run, reply], i) => Object.assign(document.createElement('button'), {textContent: `${i + 1}. ${label}`, onclick: () => choose(i)})) : [Object.assign(document.createElement('button'), {className: 'only', textContent: controls.words(lines.length ? 'Next (E)' : 'Done (E)'), onclick: next})])); $('talk').hidden = false;
   }
   function choose(i) { const c = now?.[0] === 'pick' && now[i + 1]; if (!c) return; now = null; c[1](); lines = [...(c[2] || []), ...lines]; next(); }
 
