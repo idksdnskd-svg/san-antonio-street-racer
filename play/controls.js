@@ -36,7 +36,7 @@ controls = (() => {
 
   // ---------- Choosing ----------
   function set(to, keep = true) {
-    if (!NAMES[to]) return; release(); mode = to; if (keep) { last = to; try { localStorage.setItem(KEY, to); } catch {} }
+    if (!NAMES[to]) return; release(); letGo(); mode = to; if (keep) { last = to; try { localStorage.setItem(KEY, to); } catch {} }
     body.classList.toggle('padmode', to === 'pad'); body.classList.toggle('touchmode', to === 'touch'); if (to !== 'pad') body.classList.remove('padnav');
     for (const [e, text] of fixed) e.textContent = words(text).trim(); $('gear').title = words('Settings (G)'); $('gear').setAttribute('aria-label', $('gear').title); $('gear').lastElementChild.textContent = {pad: '☰', touch: '', keyboard: 'G'}[to];
     $('device').textContent = NAMES[to]; screenLabel(); hud();
@@ -96,12 +96,35 @@ controls = (() => {
 
   // ---------- Phone: the thumbstick shows up wherever your thumb lands on the left side ----------
   const zone = $('stick'), base = zone.firstElementChild, knob = base.firstElementChild; let thumb = null, tilt = [0, 0];
-  const REACH = 52, moveStick = e => { let x = (e.clientX - thumb.x) / REACH, y = (e.clientY - thumb.y) / REACH; const d = Math.hypot(x, y); if (d > 1) { x /= d; y /= d; } knob.style.transform = `translate(${x * REACH}px,${y * REACH}px)`; tilt = dead(x, y, .14); };
+  // The center is exactly where your thumb lands. Close to the edge of the screen the thumb has less room, so a shorter push counts as a full one
+  const REACH = 52, moveStick = e => { let x = e.clientX - thumb.x, y = e.clientY - thumb.y; x /= x < 0 ? clamp(thumb.x - 6, 22, REACH) : REACH; y /= y > 0 ? clamp(thumb.floor - thumb.y - 6, 22, REACH) : REACH; const d = Math.hypot(x, y); if (d > 1) { x /= d; y /= d; } knob.style.transform = `translate(${x * REACH}px,${y * REACH}px)`; tilt = dead(x, y, .14); };
   function dropStick() { thumb = null; tilt = [0, 0]; base.style.left = base.style.top = ''; base.classList.remove('live'); knob.style.transform = ''; }
-  zone.onpointerdown = e => { if (thumb) return; const r = zone.getBoundingClientRect(); thumb = {id: e.pointerId, x: clamp(e.clientX, r.x + 62, r.right - 40), y: clamp(e.clientY, r.y + 40, r.bottom - 62)}; try { zone.setPointerCapture(e.pointerId); } catch {} base.classList.add('live'); base.style.left = thumb.x - r.x + 'px'; base.style.top = thumb.y - r.y + 'px'; moveStick(e); };
+  zone.onpointerdown = e => { if (thumb) return; const r = zone.getBoundingClientRect(); thumb = {id: e.pointerId, x: e.clientX, y: e.clientY, floor: r.bottom}; try { zone.setPointerCapture(e.pointerId); } catch {} base.classList.add('live'); base.style.left = thumb.x - r.x + 'px'; base.style.top = thumb.y - r.y + 'px'; moveStick(e); };
   zone.onpointermove = e => { if (thumb?.id === e.pointerId) moveStick(e); }; zone.onpointerup = zone.onpointercancel = zone.onlostpointercapture = e => { if (thumb?.id === e.pointerId) dropStick(); }; addEventListener('blur', dropStick);
-  // Browsers only send a click for the first finger, so the game buttons act on touch while your thumb is on the stick
-  document.addEventListener('touchstart', e => { if (mode !== 'touch') return; const b = e.target.closest?.('#bar button:not([data-k]),#ring,#gear,#online button,#map:not(.big)'); if (!b) return; e.preventDefault(); startAudio(); if (!b.disabled) b.click(); }, {passive: false});
+  // Every finger belongs to the one button it landed on until it lifts, even when the buttons change under it. A touch that just misses goes to the nearest round button
+  const ROUND = [...document.querySelectorAll('#bar [data-k],#race,#foot,#gun,#sit')], SLOP = 9, fingers = new Map(), showing = b => b.offsetWidth > 0 && !b.disabled;
+  function nearest(t) { let best = null, gap = SLOP; for (const b of ROUND) { if (!showing(b)) continue; const r = b.getBoundingClientRect(), d = Math.hypot(t.clientX - r.x - r.width / 2, t.clientY - r.y - r.height / 2) - r.width / 2; if (d < gap) { gap = d; best = b; } } return best; }
+  function raise(id) { const b = fingers.get(id); if (!b) return; fingers.delete(id); b.classList.remove('down'); const k = b.dataset.k; if (k && ![...fingers.values()].includes(b)) keys[k] = false; }
+  const letGo = () => { for (const id of [...fingers.keys()]) raise(id); };
+  document.addEventListener('touchstart', e => {
+    if (mode !== 'touch') return; const on = e.target, small = on.closest?.('.slot,#ring,#gear,#online button,#map:not(.big)'); if (small) { e.preventDefault(); startAudio(); if (!small.disabled) small.click(); return; }
+    if (layer() || (on !== cv && !on.closest?.('#bar'))) return; e.preventDefault();
+    for (const t of e.changedTouches) { if (t.target !== on) continue; const b = nearest(t); if (!b) continue; mouse.down = false; startAudio(); fingers.set(t.identifier, b); b.classList.add('down'); if (b.dataset.k) keys[b.dataset.k] = true; else b.click(); }
+  }, {passive: false});
+  for (const type of ['touchend', 'touchcancel']) document.addEventListener(type, e => { for (const t of e.changedTouches) raise(t.identifier); if (!e.touches.length) { letGo(); if (thumb) dropStick(); } }, true);
+  // Nothing may zoom or slide the page while you play, because then the buttons are drawn in one place and pressed in another
+  document.addEventListener('touchmove', e => { if (mode === 'touch' && e.cancelable && !e.target.closest?.('#menu,#phone,#talk,#title,#finale')) e.preventDefault(); }, {passive: false});
+  for (const type of ['gesturestart', 'gesturechange']) document.addEventListener(type, e => { if (mode === 'touch') e.preventDefault(); }, {passive: false});
+  const settle = () => { if (mode === 'touch' && document.activeElement?.tagName !== 'INPUT' && (scrollX || scrollY || root.scrollTop || body.scrollTop)) { scrollTo(0, 0); root.scrollTop = body.scrollTop = 0; } };
+  for (const type of ['scroll', 'resize', 'pageshow', 'focusout', 'orientationchange']) addEventListener(type, () => { settle(); setTimeout(settle, 350); }); for (const type of ['scroll', 'resize']) window.visualViewport?.addEventListener(type, settle);
+  addEventListener('orientationchange', () => { letGo(); dropStick(); }); addEventListener('blur', letGo);
+
+  // The words inside the round buttons: short enough to fit, with the full name kept for screen readers
+  const TURN = ['race', 'foot', 'gun', 'sit'].map($);
+  function round() {
+    const on = mode === 'touch'; if (on) $('shoot').hidden = me.foot && !me.gun && !me.fishing && !campus?.busy() && !boss?.busy(); else $('shoot').hidden = false; // Shoot sits where Gas was, so it waits until your gun is out
+    for (const b of TURN) { if (!on) { b.style.fontSize = ''; b.removeAttribute('aria-label'); continue; } const full = b.textContent.trim(), text = b.id === 'race' && /^Race /.test(full) ? 'Race' : full, long = Math.max(...text.split(' ').map(w => w.length)); b.setAttribute('aria-label', full); b.textContent = text; b.style.fontSize = (long < 6 && text.length < 11 ? 17 : long < 8 && text.length < 17 ? 14 : 11.5) + 'px'; }
+  }
   document.addEventListener('contextmenu', e => { if (mode === 'touch' && e.target.tagName !== 'INPUT') e.preventDefault(); });
 
   // ---------- Full screen, turned sideways where the phone allows it ----------
@@ -120,8 +143,8 @@ controls = (() => {
   let then = 0;
   function tick(now) { // every frame, before anything moves
     const dt = Math.min(.05, (now - then) / 1000); then = now; const p = find(); if (p) { readPad(p, now, dt); was = p.buttons.map(b => b.pressed || b.value > .35); } else was = [];
-    if (mode === 'touch') { if (layer() || chatting()) release(); else if (thumb || Object.keys(held).length) hold(lean(...tilt)); }
+    if (mode === 'touch') { for (const [id, b] of fingers) if (!showing(b)) raise(id); if (layer() || chatting()) { letGo(); release(); } else if (thumb || Object.keys(held).length) hold(lean(...tilt)); }
   }
-  return {tick, set, words, guide, fill, filled, mode: () => mode, last: () => XBOX ? 'pad' : last || (find() ? 'pad' : matchMedia('(pointer:coarse)').matches ? 'touch' : 'keyboard'), name: () => NAMES[mode], touch: () => mode === 'touch', pad: () => mode === 'pad', ready: () => !!find(), seen: () => seen, canFill: () => !installed,
+  return {tick, set, round, words, guide, fill, filled, mode: () => mode, last: () => XBOX ? 'pad' : last || (find() ? 'pad' : matchMedia('(pointer:coarse)').matches ? 'touch' : 'keyboard'), name: () => NAMES[mode], touch: () => mode === 'touch', pad: () => mode === 'pad', ready: () => !!find(), seen: () => seen, canFill: () => !installed,
     aims: () => !(XBOX && mode === 'pad') && (mode !== 'touch' || !me.foot || me.gun || me.fishing || campus?.busy() || boss?.busy())}; // on a phone, a stray tap on the street does not draw your gun, and on an Xbox neither does the browser's cursor
 })();
