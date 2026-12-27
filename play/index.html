@@ -11,10 +11,13 @@
   canvas{display:block;touch-action:none} #game,#gl{position:fixed;inset:0;width:100%;height:100%} #gl{display:none} .three #gl{display:block}
   .panel{position:fixed;background:#3a1d4a;border-radius:14px;padding:10px 14px;box-shadow:0 5px 0 #1f0d2b}
   b,h1,button{font-family:"Lilita One",Barlow,sans-serif;font-weight:400}
-  #stats{left:16px;top:16px;width:238px} #stats h1{font-size:20px;line-height:1.05;margin:0 0 6px}
-  #speed{font-size:40px;line-height:1} #boost{height:10px;border-radius:5px;background:#1f0d2b;margin:6px 0;overflow:hidden}
-  #stars{font-size:25px;line-height:1.1;letter-spacing:2px;color:#ffd23f} #stars i{font-style:normal;color:#6b5277} #stars.lost{opacity:.6}
-  #health{height:10px;border-radius:5px;background:#1f0d2b;margin:4px 0;overflow:hidden} #health i{display:block;height:100%;background:#ff5a4d}
+  #stats{left:16px;top:16px;min-width:132px;max-width:210px;padding:7px 8px 8px 12px;font-size:14px;line-height:1.25;background:#3a1d4ae0;box-shadow:none}
+  #dial{display:flex;align-items:center;justify-content:space-between;gap:10px} #speed{font-size:26px;line-height:1} #unit{font-size:13px} #boost{height:5px;border-radius:3px;background:#1f0d2b;margin:4px 4px 4px 0;overflow:hidden}
+  #gear{position:relative;flex:none;display:grid;place-items:center;width:44px;height:34px;min-height:0;padding:0 14px 0 0;border-radius:10px;background:#54405c} #gear svg{width:20px;height:20px;fill:currentColor} #gear i{position:absolute;right:6px;bottom:3px;font:700 13px Barlow,sans-serif} #gear::after{content:'';position:absolute;inset:-7px -8px -5px}
+  #stats[data-dial=off] :is(#pace,#boost),#stats:not([data-dial=full]) #road,#score:empty,.indoors #boost{display:none} #stats[data-dial=off]:not(:has(#score:not(:empty),#hunt:not([hidden]))){min-width:0;padding:6px} .nomap #map:not(.big){display:none}
+  @media(min-width:481px){.nomap #ring{top:16px} .nomap #online{top:72px} .nomap #chatlog{top:182px}}
+  #stars{font-size:19px;line-height:1.1;letter-spacing:2px;color:#ffd23f} #stars i{font-style:normal;color:#6b5277} #stars.lost{opacity:.6}
+  #health{height:6px;border-radius:3px;background:#1f0d2b;margin:4px 0;overflow:hidden} #health i{display:block;height:100%;background:#ff5a4d}
   #boost i{display:block;height:100%;background:#2fd0c5}
   #map{position:fixed;right:16px;top:16px;width:170px;height:170px;border-radius:14px;border:4px solid #3a1d4a;cursor:pointer}
   #map.big{width:min(88vw,82vh);height:min(88vw,82vh);right:50%;top:50%;transform:translate(50%,-50%);z-index:3}
@@ -23,13 +26,8 @@
   #big{position:fixed;inset:24% 0 auto;text-align:center;font:clamp(56px,13vw,130px)/1 "Lilita One",sans-serif;color:#ffd23f;text-shadow:0 6px 0 #3a1d4a;pointer-events:none}
   button{border:0;border-radius:12px;background:#d81e6a;color:#fff;font-size:17px;min-height:44px;padding:8px 14px;cursor:pointer;touch-action:none;user-select:none}
   button:focus-visible,#map:focus-visible{outline:3px solid #ffd23f} button[hidden]{display:none!important} button:disabled{background:#6b5277;cursor:default}
-  #tune{width:100%;margin-top:6px;font-size:15px}
-  #tomenu{width:100%;margin-top:6px;font-size:14px;padding:4px;background:#54405c}
-  #looks{display:flex;gap:6px} #looks button{flex:1;padding:4px 2px!important;font-size:13px!important} #stats{max-height:calc(100% - 32px);overflow-y:auto;box-sizing:border-box;scrollbar-width:thin}
-  #view,#gfx,#blood{width:100%;margin-top:6px;font-size:14px;padding:4px;background:#54405c}
+  #prefs[hidden]{display:none} .opt{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 0;border-top:2px solid #54405c} .opt b{display:block;font-size:18px;line-height:1.2} .opt span{font-size:15px;color:#e6d9ec} .opt button{flex:none;width:136px;font-size:16px;padding:4px 8px} .opt button.no{background:#6b5277} #tomenu{width:100%;margin-top:8px;background:#54405c}
   #reel{left:50%;top:16px;transform:translateX(-50%);width:min(300px,calc(100vw - 32px));box-sizing:border-box;z-index:2} #reel[hidden]{display:none} #reel div{height:16px;border-radius:8px;background:#1f0d2b;overflow:hidden;margin:2px 0 6px} #reel i{display:block;height:100%;width:0;background:#2fd0c5} #load.hot{background:#ff3b30!important} @media(max-width:860px){#reel{top:225px}}
-  #more{display:none;width:100%;margin-top:6px;font-size:14px;padding:4px;background:#54405c}
-  #audio{display:flex;gap:6px;margin-top:6px} #audio button{flex:1;font-size:14px;padding:4px;background:#54405c}
   #shade{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 55%,#0a061a66)}
   #menu{left:50%;top:50%;transform:translate(-50%,-50%);width:min(540px,calc(100vw - 32px));max-height:calc(100% - 32px);overflow:auto;z-index:4;padding:18px} #menu[hidden]{display:none}
   #menu h2{font:400 28px/1.05 "Lilita One",sans-serif;color:#ffd23f;margin:0} #menu p{margin:6px 0 10px} #score{white-space:pre-line}
@@ -37,7 +35,7 @@
   #menu>button{width:100%;margin-top:8px}
   #bar{position:fixed;left:16px;right:16px;bottom:18px;display:grid;gap:8px;pointer-events:none} #bar div{display:flex;gap:8px;justify-content:center} #bar button{pointer-events:auto}
   .touch{display:none} @media(pointer:coarse){.touch{display:block}#bar button{flex:1;min-height:56px;padding:4px;font-size:15px}#msg{bottom:154px}}
-  @media(max-width:480px){#stats{width:165px;padding:8px 10px}#map{width:130px;height:130px}#stats h1{display:none}#speed{font-size:30px}#stats{font-size:14px}#more{display:block}#stats:not(.open) :is(#tune,#audio,#view,#looks,#tomenu){display:none}.indoors #view,.indoors #tune,.indoors h1,.indoors #boost{display:none}}
+  @media(max-width:480px){#map{width:130px;height:130px}#stats{max-width:165px}.opt button{width:112px}}
   #bar #hotbar{gap:6px;align-items:center;flex-wrap:wrap} #bar #hotbar[hidden]{display:none} #bar .slot{position:relative;flex:none;width:54px;height:54px;min-height:0;padding:0;border-radius:10px;background:#1b1220c4;border:2px solid #ffffff38} #bar .slot:disabled{background:#1b122080} #bar .slot.on{border-color:#ffd23f;background:#3a1d4aee;transform:translateY(-4px)} .slot canvas{width:44px;height:44px;margin:3px auto 0} .slot i{position:absolute;left:5px;top:2px;font:700 13px Barlow,sans-serif;color:#ffffffc9} .slot b{position:absolute;right:4px;bottom:1px;font:700 14px Barlow,sans-serif;text-shadow:0 1px 3px #000} #bar .use{flex:none;min-height:44px;background:#1f9d55} .bagged :is(#msg,#talk,#reel,#sport){bottom:calc(var(--bar,124px) + 28px)} @media(max-width:480px){#bar .slot{width:44px;height:44px} .slot canvas{width:36px;height:36px}}
   #ring{position:fixed;right:16px;top:206px;width:178px;background:#3a1d4a;box-shadow:0 5px 0 #1f0d2b} #ring i{display:inline-block;min-width:22px;margin-left:8px;border-radius:11px;background:#ff3b30;font-style:normal;font-size:15px;line-height:22px} #ring i[hidden]{display:none}
   @media(max-width:480px){#ring{top:166px;width:138px;min-height:40px;font-size:15px;padding:4px}} @media(max-height:520px){#ring{top:204px;min-height:36px;padding:2px}}
@@ -72,11 +70,11 @@
   #sport{pointer-events:none} @media (max-height:480px){#sport{top:10px;padding:6px 12px}}
 </style></head><body>
 <canvas id="gl"></canvas><canvas id="game"></canvas><div id="shade"></div><canvas id="map" width="600" height="600" tabindex="0" role="button" aria-label="City map, press to enlarge"></canvas>
-<div class="panel" id="stats"><h1>San Antonio street racer</h1><b id="speed">0</b> mph<div id="boost"><i></i></div>
-  <div id="hunt" hidden><div id="stars" role="img"></div><div id="health"><i></i></div><div id="cops"></div></div><div id="road"></div><div id="score"></div><button id="more">Menu</button><button id="tune"></button><div id="audio"><button id="snd"></button><button id="mus"></button></div><button id="view" hidden></button><div id="looks"><button id="gfx">Graphics: Auto</button><button id="blood"></button></div><button id="tomenu">Main menu (Esc)</button></div>
+<div class="panel" id="stats"><div id="dial"><span id="pace"><b id="speed">0</b> <span id="unit">mph</span></span><button id="gear" aria-label="Settings (G)" title="Settings (G)"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M10 1h4l.6 3 1.900.8L19.100 3 22 5.900 20.200 8.500l.8 1.900 3 .6v4l-3 .6-.8 1.900 1.800 2.600-2.900 2.900-2.600-1.800-1.900.8-.6 3h-4l-.6-3-1.900-.8L4.900 23 2 20.100l1.800-2.600L3 15.600l-3-.6v-4l3-.6.8-1.900L2 5.900 4.900 3l2.600 1.800L9.400 4zM12 9a4 4 0 1 0 0 8 4 4 0 0 0 0-8z"/></svg><i aria-hidden="true">G</i></button></div><div id="boost"><i></i></div>
+  <div id="hunt" hidden><div id="stars" role="img"></div><div id="health"><i></i></div><div id="cops"></div></div><div id="road"></div><div id="score"></div></div>
 <div id="big"></div><div class="panel" id="msg" aria-live="polite"></div><div id="title" role="dialog" aria-modal="true" aria-label="Main menu"><div><h1>San Antonio<br>street racer</h1><div id="choices"></div><p id="hint" aria-live="polite"></p></div></div>
 <button id="ring" aria-label="Phone">Phone (P)<i id="unread" hidden></i></button><div id="phone" role="dialog" aria-label="Phone" hidden></div><div class="panel" id="talk" role="dialog" aria-modal="true" hidden><b id="who"></b><canvas id="face" width="168" height="168"></canvas><p id="words"></p><div id="picks"></div></div></div><div id="finale" role="dialog" aria-modal="true" aria-labelledby="endname" hidden><div><canvas id="scene" width="960" height="420"></canvas><small id="endcount"></small><h2 id="endname"></h2><p id="endtext"></p><div><button id="stay">Free roam</button><button id="again">Go back to the last choice</button></div></div></div><div class="panel" id="reel" hidden>Line<div><i id="load"></i></div>Fish<div><i id="won"></i></div></div><div class="panel" id="sport" aria-live="polite" hidden><b id="sportname"></b><p id="sporttext"></p><div id="gauge"><i id="sweet"></i><u id="needle"></u></div></div>
-<div class="panel" id="menu" role="dialog" aria-modal="true" aria-labelledby="mt" hidden><h2 id="mt"></h2><p id="mp"></p><div id="rows"></div><button id="close">Close (Esc)</button></div>
+<div class="panel" id="menu" role="dialog" aria-modal="true" aria-labelledby="mt" hidden><h2 id="mt"></h2><p id="mp"></p><div id="rows"></div><div id="prefs" hidden><div class="opt"><div><b id="bloodname">Gore</b><span>Blood, stains and wounds</span></div><button id="blood" aria-labelledby="bloodname blood"></button></div><div class="opt"><div><b id="dialpickname">Speedometer</b><span>Detailed adds place, time and progress</span></div><button id="dialpick" aria-labelledby="dialpickname dialpick"></button></div><div class="opt"><div><b id="unitpickname">Speed units</b></div><button id="unitpick" aria-labelledby="unitpickname unitpick"></button></div><div class="opt"><div><b id="mappickname">Mini map</b><span>M still opens the big map</span></div><button id="mappick" aria-labelledby="mappickname mappick"></button></div><div class="opt"><div><b id="viewname">View</b><span>C switches while you play</span></div><button id="view" aria-labelledby="viewname view"></button></div><div class="opt"><div><b id="gfxname">Graphics</b><span>Lower is smoother</span></div><button id="gfx" aria-labelledby="gfxname gfx"></button></div><div class="opt"><div><b id="sndname">Sound</b><span>V switches while you play</span></div><button id="snd" aria-labelledby="sndname snd"></button></div><div class="opt"><div><b id="musname">Radio</b><span>R skips to the next station</span></div><button id="mus" aria-labelledby="musname mus"></button></div><div class="opt"><div><b id="tunename">Engine</b><span>Higher top speed, quicker pickup</span></div><button id="tune" aria-labelledby="tunename tune"></button></div><button id="tomenu">Main menu</button></div><button id="close">Close (Esc)</button></div>
 <div id="online" hidden><button id="crowd">Players</button><button id="talkto">Chat (T)</button></div><div id="chatlog" aria-live="polite"></div><form class="panel" id="chat" hidden><input id="chatbox" maxlength="90" autocomplete="off" placeholder="Say something" aria-label="Chat message"><button>Send</button></form>
 <input type="file" id="songs" accept="audio/*" multiple hidden>
 <div id="bar"><div id="hotbar" role="toolbar" aria-label="Your items" hidden></div><div><button id="race">Race (E)</button><button id="foot">Get out (F)</button><button id="gun" hidden>Draw gun (Q)</button><button id="sit" hidden>Sit down (X)</button><button class="touch" data-k="drift" id="shoot">Drift</button></div>
@@ -413,17 +411,17 @@ function updateRace(dt) {
 // ---------- Input ----------
 const keys = {}, KEYMAP = {ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', Space: 'drift', ShiftLeft: 'boost', ShiftRight: 'boost'};
 const tuneCost = () => 300 * (save.engine + 1), bigMap = () => atlas.toggle();
-addEventListener('keydown', e => { if (e.target.matches?.('input:not([type=file])')) return; if (title?.shown()) return title.key(e); if (street?.talking()) return street.key(e); if (story?.talking()) return story.key(e); if (e.code === 'Escape' && phone?.shown()) return phone.close(); if (!$('menu').hidden) { if (e.code === 'Escape' || (e.code === 'KeyE' && !e.repeat)) closeMenu(); return; } if (e.code === 'Escape' && !e.repeat) return atlas.isBig() ? bigMap() : title?.show(); if (e.target === $('map') && (e.code === 'Enter' || e.code === 'Space') && !e.repeat) { e.preventDefault(); return bigMap(); } if (!e.repeat && candelas?.key(e)) return; if (KEYMAP[e.code]) { keys[KEYMAP[e.code]] = true; e.preventDefault(); } else if (!e.repeat && e.code === 'KeyE') { keys.reel = true; action().run(); } else if (!e.repeat && e.code === 'KeyM') bigMap(); else if (!e.repeat && e.code === 'KeyF') footKey(); else if (!e.repeat && e.code === 'KeyQ') gunKey(); else if (!e.repeat && e.code === 'KeyX') cozy?.key(); else if (!e.repeat && e.code === 'KeyN') toggleAudio('music'); else if (!e.repeat && e.code === 'KeyV') toggleAudio('sound'); else if (!e.repeat && e.code === 'KeyR') nextStation(); else if (!e.repeat && e.code === 'KeyJ') jobKey(); else if (!e.repeat && e.code === 'KeyC') toggleView(); else if (!e.repeat && e.code === 'KeyP') phone?.toggle(); else if (!e.repeat && e.code === 'KeyO') net?.panel(); else if (!e.repeat && e.code === 'KeyT') { e.preventDefault(); net?.openChat(); } });
+addEventListener('keydown', e => { if (e.target.matches?.('input:not([type=file])')) return; if (title?.shown()) return title.key(e); if (street?.talking()) return street.key(e); if (story?.talking()) return story.key(e); if (e.code === 'Escape' && phone?.shown()) return phone.close(); if (!$('menu').hidden) { if (settings?.key(e)) return; if (e.code === 'Escape' || (e.code === 'KeyE' && !e.repeat)) closeMenu(); return; } if (e.code === 'Escape' && !e.repeat) return atlas.isBig() ? bigMap() : title?.show(); if (e.target === $('map') && (e.code === 'Enter' || e.code === 'Space') && !e.repeat) { e.preventDefault(); return bigMap(); } if (!e.repeat && candelas?.key(e)) return; if (KEYMAP[e.code]) { keys[KEYMAP[e.code]] = true; e.preventDefault(); } else if (!e.repeat && e.code === 'KeyE') { keys.reel = true; action().run(); } else if (!e.repeat && e.code === 'KeyM') bigMap(); else if (!e.repeat && e.code === 'KeyF') footKey(); else if (!e.repeat && e.code === 'KeyQ') gunKey(); else if (!e.repeat && e.code === 'KeyX') cozy?.key(); else if (!e.repeat && e.code === 'KeyN') toggleAudio('music'); else if (!e.repeat && e.code === 'KeyV') toggleAudio('sound'); else if (!e.repeat && e.code === 'KeyR') nextStation(); else if (!e.repeat && e.code === 'KeyJ') jobKey(); else if (!e.repeat && e.code === 'KeyC') toggleView(); else if (!e.repeat && e.code === 'KeyG') settings?.show(); else if (!e.repeat && e.code === 'KeyP') phone?.toggle(); else if (!e.repeat && e.code === 'KeyO') net?.panel(); else if (!e.repeat && e.code === 'KeyT') { e.preventDefault(); net?.openChat(); } });
 addEventListener('keyup', e => { if (e.code === 'KeyE') keys.reel = false; if (KEYMAP[e.code]) keys[KEYMAP[e.code]] = false; });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; mouse.down = false; });
 document.querySelectorAll('[data-k]').forEach(b => { b.onpointerdown = () => keys[b.dataset.k] = true; b.onpointerup = b.onpointerleave = b.onpointercancel = () => keys[b.dataset.k] = false; });
 const mouse = {x: 0, y: 0, down: false}, track = e => { mouse.x = e.clientX; mouse.y = e.clientY; };
 cv.onpointermove = track; cv.onpointerdown = e => { track(e); mouse.down = true; }; addEventListener('pointerup', () => mouse.down = false); addEventListener('pointercancel', () => mouse.down = false);
 $('foot').onclick = e => { footKey(); e.currentTarget.blur(); }; $('gun').onclick = e => { gunKey(); e.currentTarget.blur(); }; $('sit').onclick = e => { cozy?.key(); e.currentTarget.blur(); };
-$('snd').onclick = e => { toggleAudio('sound'); e.currentTarget.blur(); }; $('mus').onclick = openRadio; $('gfx').onclick = e => { setGrade((grade + 1) % 5); e.currentTarget.blur(); }; $('more').onclick = () => { $('more').textContent = $('stats').classList.toggle('open') ? 'Hide menu' : 'Menu'; }; $('view').onclick = e => { toggleView(); e.currentTarget.blur(); };
+$('snd').onclick = () => { toggleAudio('sound'); hud(); }; $('gfx').onclick = () => setGrade((grade + 1) % 5); $('view').onclick = () => { toggleView(); hud(); };
 function toggleView() { if (view3d) save.view3d = !save.view3d; }
 $('close').onclick = () => closeMenu(); $('race').onclick = e => { action().run(); e.currentTarget.blur(); }; $('map').onclick = e => atlas.click(e);
-$('tune').onclick = e => { if (save.cash >= tuneCost() && save.engine < 5) { save.cash -= tuneCost(); save.engine++; say('Engine tuned', 'Higher top speed and quicker pickup.'); } e.currentTarget.blur(); };
+$('tune').onclick = e => { if (save.cash >= tuneCost() && save.engine < 5) { save.cash -= tuneCost(); save.engine++; say('Engine tuned', 'Higher top speed and quicker pickup.'); hud(); } };
 
 // ---------- Player physics ----------
 function updateMe(dt) {
@@ -481,7 +479,7 @@ function bump(me, r, gap) { // keep a car or a person out of buildings, cars and
 }
 
 const CUTS = {short: ['Short and neat', 15], fade: ['Skin fade', 20], curly: ['Curls', 25], curls: ['Loose curls', 28], long: ['Long hair', 30], afro: ['Afro', 30], mohawk: ['Mohawk', 35], bald: ['Shaved bald', 10]};
-let net = null, cities = null, boss = null, towns = null, candelas = null, atlas = null, air = null, gore = null; // gore.js fills this in: blood, and how bodies fall
+let net = null, cities = null, boss = null, towns = null, candelas = null, atlas = null, air = null, gore = null, settings = null; // settings.js fills in the last one. gore.js fills this in: blood, and how bodies fall
 let street = null; // street.js fills this in: doors, taking cars and talking to strangers
 let cozy = null; // cozy.js fills this in: sitting, lying down and using things
 let view3d = null; // world3d.js fills this in once the 3D library has loaded
@@ -688,7 +686,7 @@ function sell(p) {
 function openMenu(title, text, rows, refresh = () => {}) { // rows: {car or disc, name, info, button, off, run}
   const at = [...$('rows').querySelectorAll('button')].indexOf(document.activeElement);
   for (const k in keys) keys[k] = false; mouse.down = false;
-  $('mt').textContent = title; $('mp').textContent = text; $('menu').hidden = false;
+  $('mt').textContent = title; $('mp').textContent = text; $('menu').hidden = false; $('prefs').hidden = true;
   $('rows').replaceChildren(...rows.map((r, i) => {
     const row = document.createElement('div'), pic = document.createElement('canvas'), words = document.createElement('div'), b = document.createElement('button');
     row.className = 'row'; pic.width = 128; pic.height = 72; b.id = 'buy' + i; b.textContent = r.button; b.disabled = !!r.off; b.onclick = () => { r.run(); refresh(); };
@@ -699,7 +697,7 @@ function openMenu(title, text, rows, refresh = () => {}) { // rows: {car or disc
   }));
   const buttons = [...$('rows').querySelectorAll('button')]; (buttons[at]?.disabled === false ? buttons[at] : $('close')).focus({preventScroll: true});
 }
-function closeMenu() { $('menu').hidden = true; document.activeElement.blur(); }
+function closeMenu() { if (settings?.back()) return; $('menu').hidden = true; document.activeElement.blur(); }
 function openWeed(shop) {
   const price = weedPrice(shop), room = MAX_WEED - save.weed;
   openMenu(`${shop.name}'s corner`, `You have $${save.cash} and ${save.weed} of ${MAX_WEED} bags. Prices change by dealer and by the minute. People on the street pay $38 to $71 a bag.`,
@@ -1134,7 +1132,7 @@ const SHARP = [1.5, 1.15, .95, .75, .55], GRADES = ['Auto', 'High', 'Medium', 'L
 let sharp = SHARP[1], level = -1, grade = 0; try { grade = clamp(+localStorage.getItem('sa-racer-graphics') || 0, 0, 4); } catch {}
 const pace = {sum: 0, n: 0, wait: 900, good: 0, was: 0, floor: 0};
 function setLevel(q) { if (q === level) return; level = q; sharp = SHARP[q]; view3d?.quality(q); pace.sum = pace.n = 0; pace.wait = 500; }
-function setGrade(q) { grade = q; try { localStorage.setItem('sa-racer-graphics', q); } catch {} Object.assign(pace, {good: 0, was: 0, floor: 0}); setLevel(q ? [0, 1, 3, 4][q - 1] : 1); $('gfx').textContent = 'Graphics: ' + GRADES[q]; }
+function setGrade(q) { grade = q; try { localStorage.setItem('sa-racer-graphics', q); } catch {} Object.assign(pace, {good: 0, was: 0, floor: 0}); setLevel(q ? [0, 1, 3, 4][q - 1] : 1); $('gfx').textContent = GRADES[q]; }
 function steady(ms) { // Auto: watch how long frames take, and trade a little sharpness for smoothness when they are slow
   if (level < 0) return setGrade(grade); if (grade || document.hidden || ms > 1500) return; if (pace.wait > 0) return void (pace.wait -= ms); pace.sum += ms; if (++pace.n < 40 && (pace.sum < 1600 || pace.n < 5)) return;
   const avg = pace.sum / pace.n; pace.sum = pace.n = 0;
@@ -1198,7 +1196,7 @@ function render() {
   for (const [c, t] of [[street?.own(), 'Your car'], [parked?.hot && parked, 'Stolen car']]) if (c && dist(c, me) > 60) label(t, c.x, c.y - 34, '#fff');
   if (bust > .05) { g.strokeStyle = '#3f8cff'; g.lineWidth = 9; g.beginPath(); g.arc(me.x, me.y, 62, -Math.PI / 2, -Math.PI / 2 + TAU * bust); g.stroke(); }
   if (goal) { const a = Math.atan2(goal.y - me.y, goal.x - me.x); g.save(); g.translate(me.x, me.y); g.rotate(a); P('#ffd23f', 118, 0, 82, -20, 92, 0, 82, 20); g.restore(); }
-  $('speed').textContent = Math.round(speed / 5);
+  $('speed').textContent = settings?.speed(speed) ?? 0;
 }
 
 // ---------- Drawing rooms ----------
@@ -1297,10 +1295,10 @@ function renderMap() {
 }
 function hud() {
   document.body.classList.toggle('indoors', !!inside); $('boost').firstElementChild.style.width = me.boost * 100 + '%'; const h = Math.floor(save.time), m = Math.floor(save.time % 1 * 6) * 10; $('road').textContent = `${inside ? inside.name : roadAt(me)?.name || (onPier(me) ? 'Calaveras Lake pier' : inLake(me) ? 'In Calaveras Lake!' : inRiver(me) ? 'In the river!' : campus?.zone(me) ? 'East Central High School' : dist(me, N.EM) < 1100 ? 'Elmendorf' : TOWNS.find(t => dist(me, t) < t.r)?.name || (dist(me, N.CB) < 800 ? 'Brooks City Base' : cityAt(me) ? cityAt(me).name : 'Off road'))}, ${h % 12 || 12}:${m || '00'} ${h < 12 ? 'am' : 'pm'}`;
-  $('score').textContent = race ? `${left(me, race.mine) <= left(race.foe, race.theirs) ? '1st' : '2nd'}, checkpoint ${race.mine + 1} of ${race.route.length}` : job ? `$${save.cash}, ${JOBS[job.kind].name}\n${job.kind === 'river' ? `${job.items.length} pieces left` : job.stage ? (job.time > 0 ? `Tip runs out in ${Math.ceil(job.time)}s` : 'Late, no tip') : 'Go to the pickup'}` : story?.busy() ? `$${save.cash}, ${story.title()}\n${story.task()}` : `$${save.cash}, ${save.weed} bags of weed${save.fish.length ? `, ${save.fish.length} fish` : ''}\n${save.found.length}/${LANDMARKS.length} sights, ${save.beaten.length}/${RIVALS.length} rivals`;
-  $('snd').textContent = save.sound ? 'Sound on' : 'Sound off'; $('mus').textContent = save.music ? 'Radio: ' + STATIONS[save.radio].name : 'Radio off';
-  $('view').hidden = !view3d; $('view').textContent = in3d() ? 'View: 3D (C)' : 'View: 2D (C)';
-  $('tune').textContent = save.engine < 5 ? `Tune engine $${tuneCost()}` : 'Engine maxed'; $('tune').disabled = save.engine >= 5 || save.cash < tuneCost();
+  $('score').textContent = !settings?.full() && !race && !job && !story?.busy() ? settings?.off() ? '' : '$' + save.cash : race ? `${left(me, race.mine) <= left(race.foe, race.theirs) ? '1st' : '2nd'}, checkpoint ${race.mine + 1} of ${race.route.length}` : job ? `$${save.cash}, ${JOBS[job.kind].name}\n${job.kind === 'river' ? `${job.items.length} pieces left` : job.stage ? (job.time > 0 ? `Tip runs out in ${Math.ceil(job.time)}s` : 'Late, no tip') : 'Go to the pickup'}` : story?.busy() ? `$${save.cash}, ${story.title()}\n${story.task()}` : `$${save.cash}, ${save.weed} bags of weed${save.fish.length ? `, ${save.fish.length} fish` : ''}\n${save.found.length}/${LANDMARKS.length} sights, ${save.beaten.length}/${RIVALS.length} rivals`;
+  $('snd').textContent = save.sound ? 'On' : 'Off'; $('mus').textContent = save.music ? STATIONS[save.radio].name : 'Off';
+  $('view').disabled = !view3d; $('view').textContent = in3d() ? '3D' : '2D';
+  $('tune').textContent = save.engine < 5 ? `Tune, $${tuneCost()}` : 'Maxed out'; $('tune').disabled = save.engine >= 5 || save.cash < tuneCost();
   const level = stars(), hidden = clock - seenTime; $('hunt').hidden = !level && health >= 1;
   $('stars').innerHTML = '★'.repeat(level) + '<i>' + '★'.repeat(5 - level) + '</i>'; $('stars').setAttribute('aria-label', `Wanted level ${level} of 5`); $('stars').className = level && hidden > .1 ? 'lost' : '';
   $('health').firstElementChild.style.width = health * 100 + '%'; $('cops').textContent = !level ? 'Recovering' : raid > .02 ? 'Police at the door!' : bust > .05 ? 'Being arrested, move!' : hidden < .1 ? 'Police see you' : hidden > COOL_AFTER ? 'Stars fading' : 'Police searching';
@@ -1325,7 +1323,7 @@ function loop(now) {
   if (frame % 120 === 0) title?.keep();
   requestAnimationFrame(loop);
 }
-function welcome() { if (save.mode === 'story') return say('Story mode', 'Your phone will ring soon. Answer it with P to start the first mission, and follow the orange dot on the map. Three endings are waiting.', 9); say('Welcome to San Antonio', matchMedia('(pointer:coarse)').matches ? 'Hold Gas to drive. Tap Race beside any car, or Get out to walk.' : 'Arrows or WASD drive, Space drifts, Shift boosts, M opens the map. Press E beside any car to race, or F to get out. On foot, press E at any building to go in. Shops, houses, the Job Center, East Central High School and Calaveras Lake are on the map. Press F at any car to take it, and E to talk to people you meet. P opens your phone. C switches between 3D and 2D.', 10); }
+function welcome() { if (save.mode === 'story') return say('Story mode', 'Your phone will ring soon. Answer it with P to start the first mission, and follow the orange dot on the map. Three endings are waiting.', 9); say('Welcome to San Antonio', matchMedia('(pointer:coarse)').matches ? 'Hold Gas to drive. Tap Race beside any car, or Get out to walk.' : 'Arrows or WASD drive, Space drifts, Shift boosts, M opens the map. Press E beside any car to race, or F to get out. On foot, press E at any building to go in. Shops, houses, the Job Center, East Central High School and Calaveras Lake are on the map. Press F at any car to take it, and E to talk to people you meet. P opens your phone. G opens the settings. C switches between 3D and 2D.', 10); }
 hud(); requestAnimationFrame(loop);
 </script>
 <script src="campus.js"></script>
@@ -1344,6 +1342,7 @@ hud(); requestAnimationFrame(loop);
 <script src="story.js"></script>
 <script src="menu.js"></script>
 <script src="phone.js"></script>
+<script src="settings.js"></script>
 <script src="lamps.js"></script>
 <script src="decor.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>

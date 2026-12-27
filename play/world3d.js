@@ -352,7 +352,7 @@
     const path = goal ? guide() : [], key = path.map(p => `${Math.round(p.x)},${Math.round(p.y)}`).join(); if (key !== guideKey) { guideKey = key; if (guideMesh) { unseat(guideMesh); scene.remove(guideMesh); guideMesh.geometry.dispose(); guideMesh.material.dispose(); guideMesh = null; } if (path.length) guideMesh = layer(13, [me, ...path].slice(1).map((p, i) => strip(i ? path[i - 1] : {x: me.x, y: me.y}, p, -8, 8)), new T.MeshBasicMaterial({color: '#2fd0c5'})); }
     blood?.(); extra?.(dt, dark); marks.count = skids.length; skids.forEach(([a, b], i) => { M.compose(V.set((a.x + b.x) / 2, .6, (a.y + b.y) / 2), Q.setFromAxisAngle(UP, -Math.atan2(b.y - a.y, b.x - a.x)), Z.set(dist(a, b) + 2, 1, 5)); marks.setMatrixAt(i, M); }); marks.instanceMatrix.needsUpdate = true;
     { const c = Math.cos(me.a), q = Math.sin(me.a), on = dark > .1 && !me.foot; beamLight.intensity = on ? dark * 3.2 : 0; beamLight.position.set(me.x + c * 24, 15, me.y + q * 24); beamLight.target.position.set(me.x + c * 300, 6, me.y + q * 300); }
-    film.draw(scene, camera, {exposure: .62 + dark * .75, radius: 17, dark}); overlay(W, H); $('speed').textContent = Math.round(Math.hypot(me.vx, me.vy) / 5);
+    film.draw(scene, camera, {exposure: .62 + dark * .75, radius: 17, dark}); overlay(W, H); $('speed').textContent = settings?.speed(Math.hypot(me.vx, me.vy)) ?? 0;
   }
   function aim(m) { // direction from the player to whatever the pointer is over
     ray.setFromCamera({x: m.x / cv.clientWidth * 2 - 1, y: 1 - m.y / cv.clientHeight * 2}, camera); const {origin: o, direction: d} = ray.ray; if (d.y > -.02) return Math.atan2(d.z, d.x); const t = (o.y - 20) / -d.y; return Math.atan2(o.z + d.z * t - me.y, o.x + d.x * t - me.x);
