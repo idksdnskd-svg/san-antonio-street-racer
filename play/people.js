@@ -139,10 +139,17 @@
   // ---------- Poses ----------
   const gash = new T.SphereGeometry(1, 9, 6), bloodMat = new T.MeshPhongMaterial({color: '#6e0709', roughness: .28}), SOAK = [[3.05, 5.4, .8, .75, 1.7, 1.5], [3, 3.4, .3, .7, 1.7, 1], [2.9, 6.6, 1.7, .7, .9, .8], [2.95, 1.4, .7, .6, 1.4, .55], [-2.75, 5.6, .4, .8, 1.5, 1.4], [-2.7, 3.6, .9, .7, 1.4, .7]], CUT = [[1.2, 10, -3.1, 1.6, 2, 1.4], [2.6, 14.6, 1.6, .8, .7, .8], [2.9, 7.6, -1.6, .7, 1.1, 1.6], [-2.4, 8, -1.8, .8, 1.5, 1.7]];
   function bleed(m, p) { if (!m.wound) { m.wound = new T.Group(); for (const [x, y, z, a, b, c] of p.wound === 'hit' ? [...SOAK, ...CUT] : SOAK) { const q = new T.Mesh(gash, bloodMat); q.position.set(x, y, z); q.scale.set(a, b, c); m.wound.add(q); } m.chest.add(m.wound); } m.wound.visible = true; }
+  const LONG = { // the long guns, in the right hand: [shape, color, up, forward, out, sizes]. Forward is down the arm
+    shotgun: [[unit, '#2b2d32', .9, -17, 0, .8, 19, .8], [unit, '#7a4a2e', .1, -16.5, 0, 1.2, 6, 1.4], [unit, '#2b2d32', .5, -7.5, 0, 1.8, 5, 1.1], [unit, '#7a4a2e', -.4, -2, 0, 2.4, 7, 1.2, .16]],
+    rifle: [[unit, '#2b2d32', .9, -18, 0, .65, 22, .65], [unit, '#8a5a34', .1, -13, 0, 1.3, 13, 1.2], [unit, '#8a5a34', -.4, -2, 0, 2.6, 8, 1.2, .16], [unit, '#17181c', 2.6, -8.5, 0, 1.2, 7, 1.2], [unit, '#17181c', 1.6, -8.5, 0, 1.4, .8, .6]],
+    carbine: [[unit, '#23252b', .8, -16, 0, .7, 15, .7], [unit, '#4a4f3a', .5, -13, 0, 1.6, 7, 1.4], [unit, '#23252b', .4, -7, 0, 2.2, 6, 1.2], [unit, '#23252b', -2, -8.2, 0, 3.4, 1.7, .9, .2], [unit, '#4a4f3a', 0, -1, 0, 2.2, 5, 1]]};
+  function carry(m, on) { // which gun is in your hand
+    const id = on && LONG[pack?.gun().id] ? pack.gun().id : null; if (id && m.longId !== id) { if (m.long) { m.elbows[1].remove(m.long); m.long.geometry.dispose(); } m.long = bake(LONG[id], hardMat); m.longId = id; m.elbows[1].add(m.long); } if (m.long) m.long.visible = !!id; if (id) m.gun.visible = false; return !!id;
+  }
   const ease = (v, to, rate, dt) => v + (to - v) * (1 - Math.exp(-rate * dt));
   function pose(m, p) {
     const t = p.step || 0, d = Math.abs(t - m.last), dt = clamp(clock - (m.when ?? clock), 0, .1), moving = d > .002, still = clock + m.seed; m.last = t; m.when = clock; m.swing += ((moving ? 1 : 0) - m.swing) * .22; if (dt > .001) m.run = ease(m.run, clamp((d * 14 / dt - 170) / 80, 0, 1), 8, dt);
-    const q = m.swing, r = m.run, breathe = Math.sin(still * 1.8) * (1 - q), f = p.fishing, lean = (.05 + .17 * r) * q; m.grip = false; if (m.bells) for (const b of m.bells) b.visible = p.act === 'curl' || p.act === 'ohp'; if (p.medal || m.medal) wearMedal(m, p.medal); m.gun.visible = !!p.gun && !p.down && !p.swim; if (m.rod) m.rod.visible = !!f;
+    const q = m.swing, r = m.run, breathe = Math.sin(still * 1.8) * (1 - q), f = p.fishing, lean = (.05 + .17 * r) * q; m.grip = false; if (m.bells) for (const b of m.bells) b.visible = p.act === 'curl' || p.act === 'ohp'; if (p.medal || m.medal) wearMedal(m, p.medal); m.gun.visible = !!p.gun && !p.down && !p.swim; const two = p.hero && carry(m, m.gun.visible); if (m.rod) m.rod.visible = !!f;
     m.inner.rotation.set(0, 0, -lean); m.inner.position.set(0, Math.abs(Math.cos(t)) * (.8 + .7 * r) * q, 0); m.chest.rotation.set(0, Math.sin(t) * (.13 + .1 * r) * q, breathe * .012); m.head.rotation.set(0, -m.chest.rotation.y + (p.hero ? 0 : Math.sin(still * .45) * Math.sin(still * .17) * .7 * (1 - q)), lean * .7 - .02);
     for (const i of [0, 1]) { const phase = t + i * Math.PI, s = Math.sin(phase); m.legs[i].rotation.set(0, 0, (s * (.52 + .32 * r) + .1 * r) * q); m.knees[i].rotation.z = -Math.max(0, Math.cos(phase)) * (.95 + .75 * r) * q - .05; m.arms[i].rotation.set(i ? -.1 : .1, 0, -s * (.5 + .4 * r) * q + breathe * .03); m.elbows[i].rotation.set(0, 0, .2 + q * (.3 + 1.05 * r)); }
     if (p.wound) bleed(m, p); else if (m.wound) m.wound.visible = false;
@@ -156,7 +163,7 @@
     if (m.horn) m.horn.visible = false; if (p.sit) { m.inner.position.y = -7 + (p.lift || 0); for (const i of [0, 1]) { m.legs[i].rotation.set(0, 0, 1.34); m.knees[i].rotation.z = -1.34; m.arms[i].rotation.set(0, 0, .75 + Math.sin(still * 1.3 + i * 2) * .06); m.elbows[i].rotation.z = .8; } if (p.act) seated(m, p); return; }
     if (p.lift) m.inner.position.y += p.lift;
     if (p.act) return sport(m, p, still);
-    if (p.gun) { m.chest.rotation.y = 0; m.arms[1].rotation.set(.12, 0, 1.52); m.elbows[1].rotation.z = .04; m.arms[0].rotation.set(-.62, 0, 1.3); m.elbows[0].rotation.set(0, 0, .3); }
+    if (p.gun) { m.chest.rotation.y = 0; m.arms[1].rotation.set(.12, 0, 1.52); m.elbows[1].rotation.z = .04; m.arms[0].rotation.set(-.62, 0, 1.3); m.elbows[0].rotation.set(0, 0, .3); if (two) reachTo(m, 0, 11.6, -1.6, 7.6, 0, -1, -.6); }
   }
   // Front crawl when moving, backstroke in reverse, and treading water when still. The body tips over smoothly between them.
   // Each stroke is a loop of places for the hand, measured from the shoulder: [when, toward the chest, toward the head, out to the side, then the way the elbow points].
@@ -217,7 +224,7 @@
   // Something to eat in your right hand, lifted to your mouth while you eat it
   const SNACK = {cup: (a, b) => [[new T.CylinderGeometry(1.35, .95, 3.6, 14), a, 0, 0, 0], [new T.SphereGeometry(1.3, 12, 8), b, 0, 1.9, 0], [new T.CylinderGeometry(.14, .14, 3.4, 6), '#ffffff', .5, 3.2, 0]], tray: (a, b) => [[new T.BoxGeometry(4.4, .9, 3), '#f4efe4', 0, 0, 0], ...[-1.4, 0, 1.4].flatMap((x, i) => [[new T.SphereGeometry(.95, 9, 7), a, x, .8, -.5], [new T.SphereGeometry(.7, 9, 7), b, x + .4, 1.1, .6]])], round: (a, b) => [[new T.SphereGeometry(1.9, 14, 10), a, 0, .5, 0, 1, .7, 1], [new T.CylinderGeometry(2, 2, .5, 16), b, 0, -.2, 0], [new T.CylinderGeometry(1.8, 1.7, .8, 16), a, 0, -.8, 0]]};
   function lunch(m, p) {
-    const h = candelas?.held(); if (m.snackId !== h?.id) { if (m.snack) { m.elbows[1].remove(m.snack); m.snack.traverse?.(o => o.geometry?.dispose()); m.snack = null; } m.snackId = h?.id; if (h) { m.snack = bake(SNACK[h.food[6]](h.food[7], h.food[8]), hardMat); m.snack.position.set(.6, -7.4, 0); m.elbows[1].add(m.snack); } }
+    const h = pack?.held(); if (m.snackId !== h?.id) { if (m.snack) { m.elbows[1].remove(m.snack); m.snack.traverse?.(o => o.geometry?.dispose()); m.snack = null; } m.snackId = h?.id; if (h) { m.snack = bake(SNACK[h.hand[0]](h.hand[1], h.hand[2]), hardMat); m.snack.position.set(.6, -7.4, 0); m.elbows[1].add(m.snack); } }
     if (!h || p.fishing || (p.act && p.act !== 'eat')) { if (m.snack) m.snack.visible = false; return; } m.snack.visible = true; const up = h.bite ? Math.sin(Math.min(1, h.bite * 1.6) * Math.PI / 2) * (.85 + .15 * Math.sin(h.bite * 26)) : 0, [, Rt] = m.arms, e = m.elbows[1]; Rt.rotation.set(-.12 - .12 * up, 0, .5 + .55 * up); e.rotation.set(-.15 - .35 * up, 0, 1.05 + .95 * up); m.snack.rotation.z = -(1.55 + 1.2 * up);
   }
   const posed = (m, p) => { const was = m.when ?? clock, up = !!p.fight && clock < p.fight.until && !p.down && !p.swim && !p.sit && !p.lie && !p.fishing && !p.gun && !p.act; pose(m, p); if (p.leap && !p.down && !p.swim && !p.sit && !p.lie && !p.act) vault(m, p); if (up) brawl(m, p, clamp(clock - was, 0, .1)); else m.guard = 0; fists(m, up); if (p.hurt && !p.down && !p.swim && !p.lie) reel(m, p); if (p.hero && !up) lunch(m, p); else if (m.snack) m.snack.visible = false; };

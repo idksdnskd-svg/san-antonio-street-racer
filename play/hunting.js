@@ -10,7 +10,7 @@ hunting = (() => {
     buck: {name: 'White-tailed buck', short: 'deer', lb: [110, 200], pay: 1.6, odds: 9, group: [1, 1], hits: 3, wary: 235, run: 305, wide: 20, fur: '#96683f', giant: ['Trophy buck', 220, 300, 2.4]},
     hog: {name: 'Wild hog', short: 'hog', lb: [70, 320], pay: .8, odds: 18, group: [2, 5], hits: 4, wary: 160, run: 215, wide: 20, fur: '#3f3733', giant: ['Giant hog', 400, 650, 1.1]},
     coyote: {name: 'Coyote', short: 'coyote', lb: [20, 46], pay: 2.2, odds: 11, group: [1, 2], hits: 2, wary: 230, run: 275, wide: 16, fur: '#a08a6c'}};
-  const LIMIT = 8, MOST = 11, NEAR = 850, FAR = 1500, GONE = 1950, ONE_IN = 30, SELLER = 'the bait shop on Calaveras Lake', bag = () => save.game ||= [], total = Object.values(KINDS).reduce((s, k) => s + k.odds, 0);
+  const LIMIT = 8, MOST = 11, NEAR = 850, FAR = 1500, GONE = 1950, ONE_IN = 30, SELLER = 'a gun store or Bass Pro Shops', bag = () => save.game ||= [], total = Object.values(KINDS).reduce((s, k) => s + k.odds, 0);
   let herd = [], next = 0;
 
   // ---------- Where they live ----------
