@@ -1,4 +1,4 @@
-# San Antonio street racer
+# Texas Car Racing Sim
 
 A 3D open-world driving game that runs in the browser. Plain HTML and JavaScript, with no build step.
 
