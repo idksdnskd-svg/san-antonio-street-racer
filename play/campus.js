@@ -211,7 +211,7 @@ campus = (() => {
   function tick(dt) {
     fans = Math.max(0, fans - dt); const down = !!(keys.drift || mouse.down), lr = (keys.left ? 'l' : '') + (keys.right ? 'r' : ''); if (s && dt) { if (down && !held) press(); if (s?.kind === 'run' && s.stage === 'go' && lr && lr !== sides) press(); } held = down; sides = lr;
     if (s && (stars() || !me.foot || (s.kind === 'hoops') !== !!inside)) quit(true); if (s && dt) play(dt); draw(); if (near(me, 900)) stroll(dt);
-    if (!inside && zone(me)) { me.gun = false; if (!told && clock > 1) { told = true; if (!book().been) { book().been = true; save.cash += 50; say('Found: East Central High School', 'Home of the Hornets. Every door opens, and the fields are out back. +$50', 7); } } } else if (!near(me, 200)) told = false;
+    if (!inside && zone(me)) { me.gun = false; if (!told && clock > 1) { told = true; if (!book().been) { book().been = true; save.cash += 50; say('Found East Central High School, +$50', '', 4); } } } else if (!near(me, 200)) told = false;
   }
   const cam = () => { // cameras for the sports, as [eye x, height, y, look x, height, y]
     if (s?.stage === 'podium' && !inside) { const far = innerWidth < innerHeight ? 1.3 : 1, u = E(clamp(s.t / 5, 0, 1)); return [POD.x + (44 - u * 60) * (s.kind === 'stand' ? .6 : 1), 58 - u * 8, POD.y + (128 - u * 22) * far, POD.x, innerHeight < 480 || innerWidth > 720 ? 40 : 58, POD.y]; } if (!s || inside || s.stage === 'done' && s.kind !== 'bat') return null; const b = s.ball;
