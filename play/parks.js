@@ -1,12 +1,12 @@
 'use strict';
-// The ground of the four big cities: paved blocks instead of prairie, named parks with their own parking, and street trees.
+// The ground of the five cities: paved blocks instead of prairie, named parks with their own parking, and street trees.
 // Runs after campus.js, once the roads, shops and buildings are in place. parks3d.js draws the parks in 3D.
 parks = (() => {
   const CELL = 130, rect = (x, y, w, h) => ({x, y, w, h}), quad = r => [r.x - r.w, r.y - r.h, r.x + r.w, r.y - r.h, r.x + r.w, r.y + r.h, r.x - r.w, r.y + r.h];
   seedCity(1718); // the year San Antonio was founded. The same parks and lots for every player
 
   // How much of each real downtown is parking: Parking Reform Network, as reported by Axios and Strong Towns
-  const DOWNTOWNS = [{x: N.DC.x, y: N.DC.y, r: 1900, share: .26}, ...[['Austin', .17], ['Dallas', .25], ['Houston', .26]].map(([name, share]) => { const c = CITIES.find(c => c.name === name); return {x: c.x, y: c.y, r: 2100, share}; })];
+  const DOWNTOWNS = [{x: N.DC.x, y: N.DC.y, r: 1900, share: .26}, ...[['Austin', .17], ['Dallas', .25], ['Houston', .26], ['Harlingen', .16]].map(([name, share]) => { const c = CITIES.find(c => c.name === name); return {x: c.x, y: c.y, r: c.main ? 1700 : 2100, share, name}; })];
   const urban = p => cityAt(p) || (p.x < SIZE && !RURAL(p));
   // name, where it should go (the real spot, as near as this map allows), half sizes and what stands in the middle
   const WANTED = [
@@ -15,9 +15,9 @@ parks = (() => {
     ['Republic Square', 45500, 3050, 130, 120, 'square'], ['Wooldridge Square', 45500, 2500, 130, 120, 'gazebo'], ['Brush Square', 47900, 3150, 130, 110, 'square'], ['Waterloo Park', 47900, 2250, 190, 170, 'stage'],
     ['Klyde Warren Park', 69400, 1600, 260, 120, 'springs'], ['Main Street Garden', 70900, 3900, 150, 130, 'square'], ['Dealey Plaza', 68000, 3900, 170, 130, 'pool'], ['Carpenter Park', 71100, 2700, 170, 140, 'play'],
     ['Discovery Green', 61900, 15900, 250, 200, 'pool'], ['Market Square Park', 60000, 14500, 150, 130, 'square'], ['Buffalo Bayou Park', 58900, 14400, 260, 180, 'play'], ['Hermann Park', 60900, 17700, 270, 220, 'pool']
-  ];
+  ], HARLINGEN = [['Lon C. Hill Park', 17400, 34200, 230, 180, 'pool'], ['Centennial Park', 18600, 35250, 150, 130, 'stage'], ['McKelvey Park', 17400, 37000, 260, 170, 'play'], ['Victor Park', 15000, 34200, 220, 180, 'play']];
   // Landmarks that sit on park land in real life get a lawn around them
-  const GROUNDS = {'San Antonio Zoo': 'Brackenridge Park', 'Mission San José': '', 'Mission Concepción': '', 'Texas State Capitol': '', 'Zilker Park': '', 'Fair Park': ''};
+  const GROUNDS = {'San Antonio Zoo': 'Brackenridge Park', 'Mission San José': '', 'Mission Concepción': '', 'Texas State Capitol': '', 'Zilker Park': '', 'Fair Park': '', 'Iwo Jima Monument': '', 'Hugh Ramsey Nature Park': ''};
 
   // ---------- Finding room ----------
   const list = [], extra = [], covers = (r, p, q = 0) => Math.abs(p.x - r.x) < r.w + q && Math.abs(p.y - r.y) < r.h + q, meet = (a, b, q = 0) => Math.abs(a.x - b.x) < a.w + b.w + q && Math.abs(a.y - b.y) < a.h + b.h + q;
@@ -28,7 +28,7 @@ parks = (() => {
     for (const [p, q] of [[-dx, s.a.x - r.x + w], [dx, r.x + w - s.a.x], [-dy, s.a.y - r.y + h], [dy, r.y + h - s.a.y]]) { if (!p) { if (q < 0) return false; } else if (p < 0) t0 = Math.max(t0, q / p); else t1 = Math.min(t1, q / p); if (t0 > t1) return false; } return true;
   }
   const mids = segs.map(s => [s, rect((s.a.x + s.b.x) / 2, (s.a.y + s.b.y) / 2, Math.abs(s.a.x - s.b.x) / 2 + s.w / 2 + 30, Math.abs(s.a.y - s.b.y) / 2 + s.w / 2 + 30)]);
-  const free = (r, skip) => urban(r) && r.x - r.w > 80 && r.y - r.h > 80 && r.y + r.h < SIZE - 80 && !mids.some(([s, m]) => meet(m, r) && crosses(r, s, s.w / 2 + 26)) && !riverSegs.some(s => crosses(r, s, 85)) && !walls.some(k => meet(k, r, 8)) && !LANDMARKS.some(l => l !== skip && meet(rect(l.x, l.y - 30, 120, 120), r)) && !LOTS.some(l => meet(l, r, 14) || (l.way && crosses(r, l.way, 26))) && !list.some(p => meet(p, r, 14));
+  const free = (r, skip) => urban(r) && r.x - r.w > 80 && r.y - r.h > 80 && r.y + r.h < (r.y > SIZE ? DEEP : SIZE) - 80 && !mids.some(([s, m]) => meet(m, r) && crosses(r, s, s.w / 2 + 26)) && !riverSegs.some(s => crosses(r, s, 85)) && !walls.some(k => meet(k, r, 8)) && !LANDMARKS.some(l => l !== skip && meet(rect(l.x, l.y - 30, 120, 120), r)) && !LOTS.some(l => meet(l, r, 14) || (l.way && crosses(r, l.way, 26))) && !list.some(p => meet(p, r, 14));
   function entry(l, most) { // a short driveway that does not run through anything
     const way = driveway(l); if (dist(way.a, way.b) > most + Math.max(l.w, l.h)) return null; const cut = b => crosses(b, way, 26);
     return walls.some(cut) || list.some(cut) || LANDMARKS.some(o => cut(rect(o.x, o.y - 30, 100, 100))) || LOTS.some(cut) || riverSegs.some(s => { for (let t = .1; t <= 1; t += .1) { const p = {x: way.a.x + (way.b.x - way.a.x) * t, y: way.a.y + (way.b.y - way.a.y) * t}; if (segDist(p, s) < 80 && !roadAt(p)) return true; } return false; }) ? null : way;
@@ -43,11 +43,11 @@ parks = (() => {
   }
 
   // ---------- Parks, each with a parking lot beside it ----------
-  for (const [name, x, y, w, h, kind] of WANTED) {
+  const plant = wanted => { for (const [name, x, y, w, h, kind] of wanted) {
     let best = null; const rings = Array.from({length: 21}, (_, i) => i * 50), tries = w > 240 ? [1, .8, .62].flatMap(k => rings.map(q => [k, q])) : rings.flatMap(q => [1, .8, .62].map(k => [k, q])); // big parks look for space, small squares for the right corner
     for (const [k, q] of tries) { if (best) break; for (let i = 0, n = q ? Math.ceil(q / 16) : 1; i < n && !best; i++) { const a = i * TAU / n, p = {...rect(x + Math.cos(a) * q, y + Math.sin(a) * q, w * k, h * k), name, kind}; if (!free(p)) continue; const lot = parkingFor(p); if (lot) best = {p, lot}; } }
     if (!best) { console.warn('No room for', name); continue; } clear([...towers().filter(b => meet(boxOf(b), best.p, 16)), ...blocked(best.lot)]); list.push(best.p); best.p.lot = addLot(best.lot, .5);
-  }
+  } }; plant(WANTED);
   for (const o of LANDMARKS) if (o.name in GROUNDS) { // grow a lawn from the landmark until something is in the way
     const side = {l: 125, r: 125, t: 125, b: 125}, box = () => rect(o.x + (side.r - side.l) / 2, o.y - 30 + (side.b - side.t) / 2, (side.l + side.r) / 2, (side.t + side.b) / 2); if (!free(box(), o)) continue;
     for (let i = 0; i < 14; i++) for (const k in side) { side[k] += 20; const r = box(); if (!free(r, o) || towers().some(b => meet(boxOf(b), r, 20))) side[k] -= 20; } list.push({...box(), name: GROUNDS[o.name] || o.name, kind: 'grounds', at: o, lot: LOTS.find(l => l.place === o)});
@@ -55,7 +55,7 @@ parks = (() => {
 
   // ---------- Downtown parking, up to the share the real downtown has ----------
   const area = l => l.w * l.h * 4;
-  for (const c of DOWNTOWNS) {
+  for (const c of DOWNTOWNS) { if (c.name === 'Harlingen') plant(HARLINGEN);
     let land = 0; for (let x = -c.r; x < c.r; x += 100) for (let y = -c.r; y < c.r; y += 100) { const p = {x: c.x + x, y: c.y + y}; if (Math.hypot(x, y) < c.r && urban(p) && !roadAt(p) && !inRiver(p)) land += 10000; }
     c.land = land; c.parking = LOTS.filter(l => dist(l, c) < c.r).reduce((n, l) => n + area(l), 0);
     for (let i = 0; i < 1500 && c.parking < land * c.share; i++) { const a = rand(TAU), q = Math.sqrt(Math.random()) * c.r, [w, h, rows] = SIZES[i < 700 ? 0 : i < 1100 ? 1 : 2], l = {...rect(c.x + Math.cos(a) * q, c.y + Math.sin(a) * q, w, h), rows, keep: true}; if (Math.hypot(l.x - c.x, l.y - c.y) > c.r || !free(l) || !(l.way = entry(l, 380))) continue; const gone = blocked(l); if (gone.length > 3 || gone.some(b => b.h > .3)) continue; clear(gone); addLot(l, .4); c.parking += area(l); }
@@ -93,6 +93,7 @@ parks = (() => {
   }
   // Bins and hydrants along the sidewalks downtown
   const kerbs = {bins: [], hydrants: []}; for (const s of segs) { const l = dist(s.a, s.b), ux = (s.b.x - s.a.x) / l, uy = (s.b.y - s.a.y) / l; for (let d = 250, i = 0; d < l - 230; d += 330, i++) { const side = i % 2 ? 1 : -1, o = side * (s.w / 2 + 14), p = {x: s.a.x + ux * d - uy * o, y: s.a.y + uy * d + ux * o}; if (s.w > 150 || !DOWNTOWNS.some(c => dist(c, p) < c.r * 1.4) || !onPaving(p) || inRiver(p) || LOTS.some(k => k.way && within(p, k.way, 34)) || segs.some(q => q !== s && within(p, q, q.w / 2 + 8))) continue; (i % 3 ? kerbs.bins : kerbs.hydrants).push(p); } }
+  for (const b of buildings) if (b.tree && b.seed % 10 < 7 && cityAt(b)?.name === 'Harlingen') b.palm = true; // most trees down there are palms
   Math.random = chance;
 
   // ---------- Seen from above, and on the map ----------

@@ -1,11 +1,12 @@
 'use strict';
-// Getting between the cities: flights to and from all four airports, traffic on the long roads, the map out there, and the food at Panera and Jersey Mike's
+// Getting between the cities: flights to and from all five airports, traffic on the long roads, the map out there, and the food at Panera and Jersey Mike's
 air = (() => {
   const port = (code, city, i, hub, near, hello) => ({code, city, at: LANDMARKS.find(l => l.name === city + ' Airport'), strip: RUNWAYS[i], hub, near, hello});
-  const SAT = port('SAT', 'San Antonio', 0, N.DC, 1200, 'Welcome home.'), AUS = port('AUS', 'Austin', 1, N.g3, 1500, 'The Capitol, Sixth Street and the bat bridge are all close by.'), DFW = port('DFW', 'Dallas', 2, N.D22, 1500, 'Reunion Tower and Fair Park are both close by.'), IAH = port('IAH', 'Houston', 3, N.Q22, 1500, 'The Astrodome and Space Center Houston are both close by.'), PORTS = [SAT, AUS, DFW, IAH];
+  const SAT = port('SAT', 'San Antonio', 0, N.DC, 1200, 'Welcome home.'), AUS = port('AUS', 'Austin', 1, N.g3, 1500, 'The Capitol, Sixth Street and the bat bridge are all close by.'), DFW = port('DFW', 'Dallas', 2, N.D22, 1500, 'Reunion Tower and Fair Park are both close by.'), IAH = port('IAH', 'Houston', 3, N.Q22, 1500, 'The Astrodome and Space Center Houston are both close by.'), HRL = port('HRL', 'Harlingen', 4, N.R22, 1500, 'Jackson Street and the Iwo Jima Monument are both close by.'), PORTS = [SAT, AUS, DFW, IAH, HRL];
   const here = () => PORTS.reduce((a, b) => dist(b.at, me) < dist(a.at, me) ? b : a), byCode = code => PORTS.find(p => p.code === code), others = a => PORTS.filter(p => p !== a);
   // Every pair of cities: economy fare, first class fare, flight number and the road between them
-  const LINKS = {'SAT AUS': [79, 240, 281, 'I-35 through New Braunfels and San Marcos'], 'SAT DFW': [119, 320, 415, 'I-35 through Austin'], 'SAT IAH': [99, 280, 633, 'US 87 through La Vernia and I-10'], 'AUS DFW': [99, 280, 527, 'I-35 through Waco'], 'AUS IAH': [89, 260, 709, 'SH 71 and I-10'], 'DFW IAH': [109, 300, 845, 'I-45']};
+  const LINKS = {'SAT AUS': [79, 240, 281, 'I-35 through New Braunfels and San Marcos'], 'SAT DFW': [119, 320, 415, 'I-35 through Austin'], 'SAT IAH': [99, 280, 633, 'US 87 through La Vernia and I-10'], 'AUS DFW': [99, 280, 527, 'I-35 through Waco'], 'AUS IAH': [89, 260, 709, 'SH 71 and I-10'], 'DFW IAH': [109, 300, 845, 'I-45'],
+    'SAT HRL': [89, 260, 913, 'US 181 through Floresville and US 77'], 'AUS HRL': [99, 280, 1021, 'I-35 to San Antonio, then US 181 and US 77'], 'DFW HRL': [139, 360, 1133, 'I-35 to San Antonio, then US 181 and US 77'], 'IAH HRL': [99, 280, 1249, 'I-10 to La Vernia, FM 775 to Floresville, then US 77']};
   const link = (a, b) => LINKS[`${a.code} ${b.code}`] || LINKS[`${b.code} ${a.code}`], number = (a, b) => link(a, b)[2] + (LINKS[`${a.code} ${b.code}`] ? 0 : 1); // the way back is one higher
   const CLASSES = {economy: ['Economy', 0, 'A window seat and a small bag of peanuts'], first: ['First class', 1, 'A wide seat and a hot meal. You land with full health and full boost']}, fare = (a, b, kind) => link(a, b)[CLASSES[kind][1]];
 
@@ -22,13 +23,13 @@ air = (() => {
   function desk() { // at the counter inside an airport
     const t = ticket(); return t && t.from === here().code ? {label: `Board flight to ${byCode(t.to).city}`, run: boardNow} : {label: 'Book a flight', run: counter};
   }
-  const pictures = {SAT: '#2b9c9a', AUS: '#bf5700', DFW: '#1f3a68', IAH: '#b3262e'};
+  const pictures = {SAT: '#2b9c9a', AUS: '#bf5700', DFW: '#1f3a68', IAH: '#b3262e', HRL: '#1f7a8c'};
   function counter() {
     const a = here(), take = (b, kind) => { closeMenu(); if (buy(b, kind)) boardNow(); };
     openMenu(`Flights from ${a.city}`, `You have $${save.cash}. Your car rides along on a truck and will be waiting in the lot when you land.`, others(a).map(b => ({pic: () => { g.scale(.36, .36); plane2d(g, pictures[b.code]); }, name: b.city, info: `Flight ${number(a, b)}. First class gets you a hot meal, full health and full boost.`, button: `Fly $${fare(a, b, 'economy')}`, off: save.cash < fare(a, b, 'economy'), run: () => take(b, 'economy'), more: [{text: `First class $${fare(a, b, 'first')}`, run: () => take(b, 'first')}]})));
   }
-  function board() { // the screen over the ticket desks: your three flights, then some you cannot take
-    const a = here(), g = 'ABCD'[PORTS.indexOf(a)]; return [...others(a).map((b, i) => [`${number(a, b)}`, b.city, g + (i + 1), i ? 'On time' : 'Boarding']), ['946', 'Denver', g + 3, 'On time'], ['2204', 'Chicago', g + 2, 'Delayed'], ['1505', 'Phoenix', g + 1, 'Last call']];
+  function board() { // the screen over the ticket desks: your flights, then some you cannot take. It has room for six
+    const a = here(), g = 'ABCDE'[PORTS.indexOf(a)]; return [...others(a).map((b, i) => [`${number(a, b)}`, b.city, g + (i % 3 + 1), i ? 'On time' : 'Boarding']), ['946', 'Denver', g + 3, 'On time'], ['2204', 'Chicago', g + 2, 'Delayed'], ['1505', 'Phoenix', g + 1, 'Last call']].slice(0, 6);
   }
   function page({btn, close, draw}) { // the Flights app
     if (trip) return '<div class="card"><b>You are in the air</b>Please keep your phone in airplane mode.</div>';
@@ -68,10 +69,10 @@ air = (() => {
   }
 
   // ---------- Traffic follows you: cars you left far behind turn up on the road ahead, out of sight ----------
-  const I35 = segs.filter(s => ['I-35 North', 'I-35 to Dallas', 'I-45', 'I-10 East'].includes(s.name)), CITY = segs.filter(s => s.a.x > SIZE || s.b.x > SIZE || I35.includes(s)); let when = 0;
+  const I35 = segs.filter(s => ['I-35 North', 'I-35 to Dallas', 'I-45', 'I-10 East', 'US 77', 'I-69E'].includes(s.name)), CITY = segs.filter(s => !HOME_SEGS.includes(s) || I35.includes(s)); let when = 0;
   function rehome(now) {
-    const away = me.x > SIZE - 700 || (me.x > 14000 && me.y < 3700), near = away ? CITY.filter(s => segDist(me, s) < 4700) : HOME_SEGS, n = !away ? traffic.length : cityAt(me) ? 48 : 20; if (!near.length) return;
-    traffic.forEach((c, i) => { if (c === race?.foe || c.held || i >= n) return; const d = dist(c, me); if (away ? d < 5000 : c.x < SIZE + 400 || d < 5000) return;
+    const away = me.x > SIZE - 700 || me.y > SIZE - 700 || (me.x > 14000 && me.y < 3700), near = away ? CITY.filter(s => segDist(me, s) < 4700) : HOME_SEGS, n = !away ? traffic.length : cityAt(me) ? 48 : 20; if (!near.length) return;
+    traffic.forEach((c, i) => { if (c === race?.foe || c.held || i >= n) return; const d = dist(c, me); if (away ? d < 5000 : (c.x < SIZE + 400 && c.y < SIZE + 400) || d < 5000) return;
       for (let k = 0; k < 24; k++) { const s = near[Math.floor(Math.random() * near.length)], t = .04 + rand(.92), flip = Math.random() < .5, a = flip ? s.b : s.a, b = flip ? s.a : s.b, x = a.x + (b.x - a.x) * t, y = a.y + (b.y - a.y) * t, q = Math.hypot(x - me.x, y - me.y); if (q < (now ? 500 : 2750) || (away && q > 4900)) continue; const h = Math.atan2(b.y - a.y, b.x - a.x); Object.assign(c, {from: a, to: b, x: x - Math.sin(h) * 34, y: y + Math.cos(h) * 34, a: h, wreck: 0, hits: 0}); c.v = c.cruise; break; } });
   }
   const pace = () => { for (const c of traffic) { c.town ||= c.cruise; const fast = I35.some(s => (s.a === c.from && s.b === c.to) || (s.b === c.from && s.a === c.to)); c.cruise = fast ? c.town + 130 : c.town; } }; // 60 to 80 on the interstate
@@ -82,7 +83,7 @@ air = (() => {
     if ((when -= dt) < 0) { when = .5; rehome(false); pace(); }
   }
   // The map shows San Antonio, or a window that slides along with you once you are on the road
-  const frame = () => me.x < SIZE + 100 ? null : {x: clamp(me.x - 5600, SIZE - 3200, WIDE + 600 - 11200), y: clamp(me.y - 7600, -2300, SIZE + 700 - 11200), s: 11200};
+  const frame = () => me.y > SIZE + 100 ? {x: me.x - 5600, y: Math.min(me.y - 5600, DEEP + 700 - 11200), s: 11200} : me.x < SIZE + 100 ? null : {x: clamp(me.x - 5600, SIZE - 3200, WIDE + 600 - 11200), y: clamp(me.y - 7600, -2300, SIZE + 700 - 11200), s: 11200};
 
   // ---------- Panera Bread and Jersey Mike's ----------
   const slab = (c, x, y, w, h, q = 4) => { g.fillStyle = c; g.beginPath(); g.roundRect(x, y, w, h, q); g.fill(); }, sub = (...fill) => () => { slab('#c98f4a', -24, -11, 48, 10, 5); fill.forEach((c, i) => slab(c, -23, -2 + i * 4, 46, 4, 2)); slab('#b97c39', -24, -2 + fill.length * 4, 48, 7, 4); for (let i = 0; i < 6; i++) R('#e8bd7c', -18 + i * 7, -8, 3, 1.5); };
