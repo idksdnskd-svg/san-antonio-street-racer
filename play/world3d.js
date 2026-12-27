@@ -403,7 +403,7 @@
     LANDMARKS.forEach((l, i) => tag(l.name, l.x, l.y - 30, i === 1 ? 240 : 215, '#fff', 1500)); for (const p of SHOPS) { const mine = p.type === 'home' && save.houses.includes(p.tier); tag(p.type === 'home' && !mine ? `${p.name}, $${p.price}` : p.name, p.x, p.y - 39, p.type === 'weed' ? 62 : p.half > 120 ? 150 : p.tier === 2 ? 165 : 122, p.type === 'weed' ? '#b9f29a' : mine ? '#8ff0e6' : '#fff', 900); }
     for (const r of RIVALS) tag(r.name, r.x, r.y, 52, '#ffd23f', 900); for (const [c, t, far] of [[street?.own(), 'Your car', 3000], [parked?.hot && parked, 'Stolen car', 900]]) if (c && dist(c, me) > 60) tag(t, c.x, c.y, 50, '#fff', far);
     for (const q of [...(campus?.tags() || []), ...(boss?.tags() || []), ...(boats?.tags() || []), ...(net?.tags() || [])]) tag(q.t, q.x, q.y, q.h, q.c, q.far);
-    if (me.foot && save.weed) for (const p of people) if (p.offer && !p.down && dist(p, me) < 600) { const q = spotOn(p.x, p.y, 56, W, H); if (q) { C('#1f4a2a', q[0], q[1], 8); C('#8fe36b', q[0], q[1], 5.5); } } if (bust > .05) ring('#3f8cff', bust); street?.draw();
+    if (me.foot && save.weed) for (const p of people) if (p.offer && !p.down && dist(p, me) < 600) { const q = spotOn(p.x, p.y, 56, W, H); if (q) { C('#1f4a2a', q[0], q[1], 8); C('#8fe36b', q[0], q[1], 5.5); } } hunting?.marks((x, y, h) => spotOn(x, y, h, W, H)); if (bust > .05) ring('#3f8cff', bust); street?.draw();
   }
   function sizeUp() { const [W, H] = fitCanvas(), dpr = Math.min(devicePixelRatio || 1, sharp); g.clearRect(0, 0, W, H); const size = renderer.getSize(new T.Vector2()); if (size.x !== W || size.y !== H || renderer.getPixelRatio() !== dpr) { renderer.setPixelRatio(dpr); renderer.setSize(W, H, false); } return [W, H]; }
   function render(dt) {
