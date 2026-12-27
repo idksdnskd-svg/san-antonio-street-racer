@@ -420,7 +420,7 @@ addEventListener('keyup', e => { if (e.code === 'KeyE') keys.reel = false; if (K
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; mouse.down = false; });
 document.querySelectorAll('[data-k]').forEach(b => { const set = on => e => { if (e.pointerType !== 'touch' || !controls?.touch()) keys[b.dataset.k] = on; }; b.onpointerdown = set(true); b.onpointerup = b.onpointerleave = b.onpointercancel = set(false); /* on a phone, controls.js follows each finger */ });
 const mouse = {x: 0, y: 0, down: false}, track = e => { mouse.x = e.clientX; mouse.y = e.clientY; };
-cv.onpointermove = track; cv.onpointerdown = e => { track(e); mouse.down = controls?.aims() ?? true; }; addEventListener('pointerup', () => mouse.down = false); addEventListener('pointercancel', () => mouse.down = false);
+cv.onpointermove = track; cv.onpointerdown = e => { track(e); if (controls?.look(e)) return; mouse.down = controls?.aims() ?? true; }; addEventListener('pointerup', () => mouse.down = false); addEventListener('pointercancel', () => mouse.down = false);
 $('foot').onclick = e => { footKey(); e.currentTarget.blur(); }; $('gun').onclick = e => { gunKey(); e.currentTarget.blur(); }; $('sit').onclick = e => { cozy?.key(); e.currentTarget.blur(); };
 $('snd').onclick = () => { toggleAudio('sound'); hud(); }; $('gfx').onclick = () => setGrade((grade + 1) % 5); $('view').onclick = () => { toggleView(); hud(); };
 function toggleView() { if (view3d && !view3d.dead) save.view3d = !save.view3d; else if (window.THREE) { frugal.write(1); title?.keep(); location.reload(); } } // after a failure, asking for 3D tries it again
@@ -1336,7 +1336,7 @@ function loop(now) {
   if (frame % 120 === 0) title?.keep();
   requestAnimationFrame(loop);
 }
-function welcome() { if (save.mode === 'story') return say('Story mode', 'Answer your phone (P) when it rings, then follow the orange dot.', 6); say('Welcome to San Antonio', controls?.touch() ? 'Gas drives and the thumbstick steers. Tap the map to travel.' : controls?.pad() ? 'RT is gas and LT is brake. Press D-pad down for every button.' : 'WASD drives, E races, F gets out, M opens the map. Press G for every control.', 7); }
+function welcome() { if (save.mode === 'story') return say('Story mode', 'Answer your phone (P) when it rings, then follow the orange dot.', 6); say('Welcome to San Antonio', controls?.touch() ? 'Gas drives and the thumbstick steers. Drag the screen to look around.' : controls?.pad() ? 'RT is gas and LT is brake. Press D-pad down for every button.' : 'WASD drives, E races, F gets out, M opens the map. Press G for every control.', 7); }
 hud(); requestAnimationFrame(loop);
 </script>
 <script src="campus.js"></script>
