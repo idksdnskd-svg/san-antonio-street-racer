@@ -15,6 +15,7 @@ A 3D open-world driving game that runs in the browser. Plain HTML and JavaScript
 - `play/sights.js`: aiming your gun: the zoom, the white reticle and where the shots go
 - `play/police.js`: police officers who get out of their cars and chase you on foot
 - `play/crash.js`: car crashes: how the cars you hit are shoved, rolled over or thrown, and what their drivers do next
+- `play/runover.js`: getting hit by a car while you are on foot: how far it throws you, how much it hurts and getting back up
 - `play/health.js`: your health: the bar at the top, what hurts you, and what happens when it runs out
 - `play/stores.js` and `play/stores3d.js`: the gun store, Bass Pro Shops, Twin Peaks, Valero and H-E-B: what they sell, their rooms and their buildings
 - `play/npcs.js`: how the city moves: the sidewalk paths people walk, and the lanes, turns and junctions of everyday traffic
