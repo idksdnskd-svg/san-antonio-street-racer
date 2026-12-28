@@ -68,7 +68,7 @@ pack = (() => {
     if (save.weed) list.push({key: 'weed', name: 'Weed', n: save.weed, pic: () => { slab('#cfe8b4', -14, -15, 28, 31, 4); R('#4e8c4a', -14, -15, 28, 7); for (const [x, y] of [[-6, 3], [6, 1], [0, 9]]) C('#5fa257', x, y, 6); }, info: 'Sell it to people with a green dot', acts: []});
     if (save.fish?.length) list.push({key: 'fish', name: 'Fish', n: save.fish.length, pic: water('#b5603a', '#e8c8a4'), info: pounds(save.fish) + '. Sell them at the bait shop or Bass Pro Shops', acts: []});
     if (save.game?.length) list.push({key: 'game', name: 'Game', n: save.game.length, pic: paw, info: pounds(save.game) + '. Sell it at a gun store or Bass Pro Shops', acts: []});
-    return list;
+    list.push(...(market?.things() || [])); return list; // what you bought on Marketplace
   }
   function show() {
     if (phone?.shown()) phone.close(); const list = things(), now = list.find(q => q.key === at) || list[0]; at = now.key; openMenu('Inventory', `$${save.cash}`, []);

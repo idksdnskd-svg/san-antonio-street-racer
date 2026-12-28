@@ -12,7 +12,7 @@
     tall: {rear: -11.4, front: 12.4, r: 5.4, fat: 1.6, thin: 1.25, head: [6.8, 18.6], bar: [4.4, 20.8, 6.8], hip: [-4.6, 16.4], peg: [-.8, 6.8, 4], lean: 1.6, tank: [2.2, 16, 5.2, 3, 3.2], seat: [-5.4, 14.6, 5]}};
   const templates = new Map();
   function parts(c) {
-    const style = MODEL_OF[c.kind].shape, s = STYLES[style], paint = coat(c.color), trim = c.stripe ? coat(c.stripe) : null, sets = {body: new Map(), rider: new Map()}; let to = sets.body;
+    const style = MODEL_OF[c.kind].shape, s = {...STYLES[style], ...MODEL_OF[c.kind].more}, paint = coat(c.color), trim = c.stripe ? coat(c.stripe) : null, sets = {body: new Map(), rider: new Map()}; let to = sets.body;
     const add = (m, g) => { if (!to.has(m)) to.set(m, []); to.get(m).push(g); }, put = (geo, m, x, y, z, w, h = w, d = w, rx = 0, ry = 0, rz = 0) => add(m, geo.clone().applyMatrix4(new T.Matrix4().compose(V3(x, y, z), new T.Quaternion().setFromEuler(new T.Euler(rx, ry, rz)), V3(w, h, d))));
     const rod = (m, a, b, r, r2 = r, n = 8) => { const A = V3(...a), B = V3(...b), d = B.clone().sub(A), l = d.length(); add(m, new T.CylinderGeometry(r2, r, l, n).applyMatrix4(new T.Matrix4().makeRotationFromQuaternion(new T.Quaternion().setFromUnitVectors(UP, d.normalize()))).translate((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2)); }, both = f => { f(1); f(-1); };
     const arc = (m, x, y, r, w, from, to2) => add(m, new T.CylinderGeometry(r, r, w, 18, 1, true, from, to2 - from).rotateX(Math.PI / 2).translate(x, y, 0)); // a mudguard. Angles run from the bottom, toward the front

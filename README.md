@@ -30,6 +30,7 @@ A 3D open-world driving game that runs in the browser. Plain HTML and JavaScript
 - `play/vehicles.js`: the real car and motorcycle brands, their prices and speeds, and the dealerships that sell them
 - `play/cars.js` and `play/bikes3d.js`: the 3D cars, and the motorcycles with their riders
 - `play/torta.js` and `play/singles.js`: Torta Finder, the dating app on the phone: matching, texting, dates, ghosting and relationships. `singles.js` holds the people and everything they say
+- `play/market.js` and `play/market3d.js`: Marketplace on the phone, with its one-of-a-kind cars and the instruments, rides and gear you can really use. The cars are listed in `MARKET_CARS` in `vehicles.js`
 - `play/hunting.js` and `play/hunting3d.js`: the wild animals in the open country, shooting them, picking them up and selling them
 - `play/roadside.js` and `play/roadside3d.js`: the countryside along the freeways: real exits with frontage roads, shops and shopping centers, billboards, wind pumps and pump jacks
 - `play/together.js`: the traffic and the car crashes that friends near each other share

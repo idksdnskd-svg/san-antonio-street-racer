@@ -1,8 +1,8 @@
-// The in-game phone: calls, mechanic, marketplace, TikTok, jobs and story missions
+// The in-game phone: calls, mechanic, TikTok, jobs and story missions. Marketplace is in market.js
 phone = (() => {
   const box = $('phone'), ring = $('ring'), car = () => parked || me, money = n => '$' + Math.round(n), short = n => n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1000 ? (n / 1000).toFixed(1) + 'K' : '' + Math.round(n);
-  let screen = 'home', open = false, html = '', acts = [], pics = [], tow = null, deal = null, tab = 'buy', refresh = 0, inbox = [], call = null, spoke = 0;
-  const does = fn => acts.push(fn) - 1, btn = (label, fn, off, cls = '') => `<button class="${cls}" data-act="${does(fn)}"${off ? ' disabled' : ''}>${label}</button>`, pic = draw => `<canvas width="116" height="92" data-pic="${pics.push(draw) - 1}"></canvas>`;
+  let screen = 'home', open = false, html = '', acts = [], pics = [], tow = null, refresh = 0, inbox = [], call = null, spoke = 0;
+  const does = fn => acts.push(fn) - 1, btn = (label, fn, off, cls = '') => `<button class="${cls}" data-act="${does(fn)}"${off ? ' disabled' : ''}>${label}</button>`, pic = (draw, w = 116, h = 92) => `<canvas width="${w}" height="${h}" data-pic="${pics.push(draw) - 1}"></canvas>`;
   const text = (from, words) => { inbox.unshift({from, words, fresh: true}); inbox.length = Math.min(inbox.length, 14); chime([880, 1175]); if (clock > msgUntil) say(from, words, 5); };
 
   // ---------- Mechanic: a tow truck drives out, winches the car onto the road and dries the engine ----------
@@ -29,52 +29,15 @@ phone = (() => {
   // ---------- Delivery: Beto leaves any car you own at the side of the closest road ----------
   const working = () => tow && tow.stage !== 'leave', cannot = () => race ? 'Finish your race first.' : stars() ? 'Lose the police first.' : air?.busy() ? 'Wait until you land.' : working() ? 'Beto is still working on your car.' : !street.own() ? 'Get out of your car first, then Beto can bring you one.' : street.busy() ? 'One moment.' : '';
   function deliver(i) {
-    const c = street.own(); if (cannot() || !save.cars.includes(i) || deal?.item?.car === i || (c.flooded && i === save.car)) return;
+    const c = street.own(); if (cannot() || !save.cars.includes(i) || market?.meeting(i) || (c.flooded && i === save.car)) return;
     const spot = atlas.kerb(me, [me, ...street.still().filter(o => o !== c), ...(parked && parked !== c ? [parked] : []), ...lotCars, ...cops]); if (!spot) return say('No room on the road', 'Move a little and call Beto again.', 4);
-    const {name, color, stripe, kind} = CARS[i], paid = c.flooded ? Math.min(save.cash, price()) : 0; save.cash -= paid; save.car = i; selling = selling.filter(s => s.item.car !== i); // a car you drive is not for sale
+    const {name, color, stripe, kind} = CARS[i], paid = c.flooded ? Math.min(save.cash, price()) : 0; save.cash -= paid; save.car = i; market?.unlist(i); market?.delivered(); // a car you drive is not for sale
     Object.assign(c, {x: spot.x, y: spot.y, a: spot.a, vx: 0, vy: 0, color, stripe, kind, flooded: false, towed: false, soak: 0, ajar: 0}); close(); chime([523, 659, 784]);
     const road = roadAt(spot)?.name; say(`Your ${name} is here`, `Beto parked it on ${road || 'the closest road'}.${paid ? ` He towed the flooded one home for $${paid}.` : ''}`, 5);
   }
   function garage() { // only the cars you own are listed
-    const no = cannot(), wet = street.own()?.flooded; return `<div class="card"><b>Car delivery</b>${no || `Beto brings any car or motorcycle you own to the closest road${wet ? `, and tows the flooded one home for $${price()}` : ', for free'}.`}</div>` + save.cars.filter(i => CARS[i]).map(i => { const now = i === save.car, sold = deal?.item?.car === i, soaked = now && wet;
-      return `<div class="card item">${pic(art({car: i}))}<div><b>${CARS[i].name}</b>${sold ? 'You are meeting its buyer.' : soaked ? 'Flooded. It needs a tow first.' : now ? 'The car you are using now.' : 'Kept at the shop.'}<div class="acts">${btn('Bring it here', () => deliver(i), no || sold || soaked)}</div></div></div>`; }).join('');
-  }
-
-  // ---------- Marketplace: buy cheap, meet the seller, then sell for more ----------
-  const box4 = (c, x, y, w, h) => { g.fillStyle = c; g.beginPath(); g.roundRect(x, y, w, h, 3); g.fill(); };
-  const GOODS = {
-    speaker: ['Party speaker', 90, () => { box4('#26262c', -14, -20, 28, 40); C('#60606a', 0, -9, 7); C('#8a8a94', 0, 8, 10); C('#26262c', 0, 8, 4); }], grill: ['Barrel smoker', 160, () => { box4('#2c2c30', -20, -10, 40, 20); R('#2c2c30', 10, -22, 5, 14); R('#6b6b70', -16, 10, 4, 12); R('#6b6b70', 12, 10, 4, 12); R('#c9c9cf', -8, -2, 16, 3); }],
-    boots: ['Cowboy boots', 70, () => { P('#8a4b22', -8, -20, 7, -20, 8, 6, 20, 12, 20, 18, -8, 18); P('#d9a441', -8, -20, 7, -20, 7, -15, -8, -15); R('#3a2413', -8, 18, 28, 3); }], guitar: ['Acoustic guitar', 130, () => { g.save(); g.rotate(.7); C('#c47a35', 0, 10, 12); C('#c47a35', 0, -3, 9); C('#2a1a10', 0, 3, 4); R('#4a2c18', -2, -30, 4, 30); g.restore(); }],
-    tv: ['50 inch TV', 180, () => { box4('#16161a', -24, -16, 48, 30); R('#3f7fd0', -21, -13, 42, 24); R('#16161a', -8, 14, 16, 4); }], bike: ['Lowrider bike', 210, () => { for (const x of [-14, 14]) { C('#222', x, 8, 10); C('#dfe4ea', x, 8, 7); } line(g, [{x: -14, y: 8}, {x: -2, y: -8}, {x: 12, y: -6}, {x: 0, y: 8}, {x: -2, y: -8}], '#d81e6a', 3); line(g, [{x: 14, y: 8}, {x: 9, y: -18}, {x: 2, y: -20}], '#c9a23a', 3); }],
-    cooler: ['Ice chest', 45, () => { box4('#d42a2a', -18, -6, 36, 22); box4('#f4f1ea', -20, -14, 40, 9); }], rims: ['Chrome rims, set of 4', 260, () => { for (const [x, y] of [[-10, -8], [10, -8], [-10, 11], [10, 11]]) { C('#9aa2ab', x, y, 9); C('#f1f4f7', x, y, 7); for (let i = 0; i < 5; i++) line(g, [{x, y}, {x: x + Math.cos(i * 1.26) * 7, y: y + Math.sin(i * 1.26) * 7}], '#6b727b', 1.6); } }]};
-  const NAMES = ['Chuy', 'Desiree', 'Big Ray', 'Yoli', 'Marcus', 'Tina', 'Memo', 'Kayla', 'Mr. Garza', 'Xavi'], CONDITION = ['Works great', 'Barely used', 'Moving, must go', 'Some scratches', 'No lowballs, I know what I have'];
-  const stranger = (at, extra) => ({...at, a: Math.PI / 2, step: 0, shirt: pick(CAR_COLORS), skin: pick(SKIN), hair: pick(HAIR), cut: pick(Object.keys(CUTS)), ...extra});
-  const listing = () => { const kind = pick(Object.keys(GOODS)), worth = GOODS[kind][1] * (.8 + rand(.5)); return {kind, price: Math.max(10, Math.round(worth * (.4 + rand(.5)) / 5) * 5), worth: Math.random() < .14 ? worth * .15 : worth, seller: pick(NAMES), note: pick(CONDITION)}; };
-  let ads = Array.from({length: 6}, listing), selling = [], restock = 60;
-  const busyLine = () => deal ? 'Finish the deal you have first.' : '';
-  function meetUp(kind, who, extra) { const at = curb(me, 500, 2300); deal = {kind, who, at, r: 95, folk: stranger({x: at.x, y: at.y}), hold: 0, ...extra}; text(who, kind === 'buy' ? 'Yes, still available. Come meet me, it is on your map.' : 'I have the cash. I am at the spot on your map.'); }
-  function updateDeal(dt) {
-    if (race || inside) return; const d = dist(me, deal.at), still = Math.hypot(me.vx, me.vy) < 70 && !stars(); deal.hold = d < (me.foot ? 70 : 105) && still ? deal.hold + dt : 0; if (deal.hold < .7) return;
-    const q = deal; if (q.kind === 'buy') { if (save.cash < q.ad.price) { deal = null; return say(q.who + ' walks off', 'You no longer have enough cash.'); } save.cash -= q.ad.price; ads.splice(ads.indexOf(q.ad), 1); save.stuff.push({kind: q.ad.kind, worth: Math.round(q.ad.worth)}); chime([659, 880]); say(`You bought the ${GOODS[q.ad.kind][0].toLowerCase()}`, q.ad.worth < q.ad.price * .5 ? 'It is broken. You got burned on this one.' : `You paid $${q.ad.price}. List it on Marketplace to sell it.`, 5); }
-    else { if (q.item.car !== undefined) { save.cars = save.cars.filter(i => i !== q.item.car); } else save.stuff.splice(save.stuff.indexOf(q.item), 1); save.cash += q.offer; selling = selling.filter(s => s.item !== q.item); chime([659, 880, 1047]); say(`Sold for $${q.offer}`, `${q.who} counted it out in cash.`, 5); }
-    deal = null; draw(true);
-  }
-  const nameOf = i => i.car !== undefined ? CARS[i.car].name : GOODS[i.kind][0], valueOf = i => i.car !== undefined ? CARS[i.car].price * .65 : i.worth, art = i => i.car !== undefined ? () => sidePic(CARS[i.car]) : GOODS[i.kind][2];
-  function market() {
-    let out = `<div class="tabs">${btn('Buy', () => { tab = 'buy'; draw(); }, false, tab === 'buy' ? '' : 'quiet')}${btn('Sell', () => { tab = 'sell'; draw(); }, false, tab === 'sell' ? '' : 'quiet')}</div><div class="body">`;
-    if (deal) out += `<div class="card"><b>Meeting ${deal.who}</b>${deal.kind === 'buy' ? `Bring $${deal.ad.price} for the ${GOODS[deal.ad.kind][0].toLowerCase()}.` : `They will pay $${deal.offer}.`} Follow the line and stop beside them.<div class="acts">${btn('Cancel the meetup', () => { deal = null; draw(); }, false, 'quiet')}</div></div>`;
-    if (tab === 'buy') for (const ad of ads) out += `<div class="card item">${pic(GOODS[ad.kind][2])}<div><b>$${ad.price}</b>${GOODS[ad.kind][0]}<br>${ad.seller}: ${ad.note}<div class="acts">${btn('Message seller', () => { meetUp('buy', ad.seller, {ad}); draw(); }, deal || save.cash < ad.price || save.stuff.length > 7)}</div></div></div>`;
-    else {
-      const mine = [...save.stuff, ...(save.cars.length > 1 ? save.cars.filter(i => CARS[i].price && i !== save.car).map(car => selling.find(s => s.item.car === car)?.item || {car}) : [])]; if (!mine.length) out += '<div class="card"><b>Nothing to sell yet</b>Buy something cheap under Buy, or buy a second car at a dealership.</div>';
-      for (const item of mine) { const on = selling.find(s => s.item === item), v = valueOf(item);
-        out += `<div class="card item">${pic(art(item))}<div><b>${nameOf(item)}</b>${on ? on.offer ? `${on.who} offers $${on.offer}` : `Listed for $${on.ask}. Waiting for a buyer.` : `Worth about $${Math.round(v)}`}<div class="acts">${on ? (on.offer ? btn('Accept', () => { meetUp('sell', on.who, {item, offer: on.offer}); draw(); }, deal) : '') + btn(on.offer ? 'Decline' : 'Take down', () => { if (on.offer) { on.offer = 0; on.t = 8 + rand(12); } else selling = selling.filter(s => s !== on); draw(); }, deal?.item === item, 'quiet')
-          : btn('List at $' + Math.round(v), () => list(item, v), false) + btn('Ask $' + Math.round(v * 1.35), () => list(item, v * 1.35), false, 'quiet')}</div></div></div>`; }
-    } return out + '</div>';
-  }
-  const list = (item, ask) => { selling.push({item, ask: Math.round(ask), t: 5 + rand(8) + (ask > valueOf(item) * 1.1 ? 14 : 0)}); draw(); };
-  function updateListings(dt) {
-    if ((restock -= dt) < 0) { restock = 60; const old = ads.find(a => a !== deal?.ad); ads = [...ads.filter(a => a !== old), listing()]; while (ads.length < 6) ads.push(listing()); }
-    for (const s of selling) if (!s.offer && (s.t -= dt) < 0) { s.who = pick(NAMES); s.offer = Math.max(5, Math.round(s.ask * (.72 + rand(.33)) / 5) * 5); text(s.who, `Is the ${nameOf(s.item).toLowerCase()} available? I can do $${s.offer}.`); draw(true); }
+    const no = cannot(), wet = street.own()?.flooded; return `<div class="card"><b>Car delivery</b>${no || `Beto brings any car or motorcycle you own to the closest road${wet ? `, and tows the flooded one home for $${price()}` : ', for free'}.`}</div>` + save.cars.filter(i => CARS[i]).map(i => { const now = i === save.car, sold = market?.meeting(i), soaked = now && wet;
+      return `<div class="card item">${pic(() => sidePic(CARS[i]))}<div><b>${CARS[i].name}</b>${sold ? 'You are meeting its buyer.' : soaked ? 'Flooded. It needs a tow first.' : now ? 'The car you are using now.' : 'Kept at the shop.'}<div class="acts">${btn('Bring it here', () => deliver(i), no || sold || soaked)}</div></div></div>`; }).join('');
   }
 
   // ---------- TikTok: a feed of little animated clips, and your own clips recorded straight from the game ----------
@@ -114,7 +77,7 @@ phone = (() => {
     home: () => `<div class="apps">${APPS.filter(a => a[0] !== 'story' || story?.on()).map(([id, name, color]) => { const n = id === 'messages' ? inbox.filter(m => m.fresh).length : id === 'torta' ? torta?.unread() : id === 'story' && story?.waiting() ? 1 : id === 'mechanic' && stuck() && !tow ? 1 : 0; return `<button data-act="${does(() => id === 'map' ? (close(), bigMap()) : id === 'radio' ? (close(), openRadio()) : go(id))}"><span style="background:${color}">${svg(icon[id])}</span>${name}${n ? `<i class="dot">${n}</i>` : ''}</button>`; }).join('')}</div>`,
     mechanic: () => `<h3>Beto's Towing</h3><div class="body">${tow || stuck() ? `<div class="card"><b>${tow ? {drive: 'The tow truck is coming', pull: 'Pulling your car out', fix: 'Drying the engine', leave: 'All done'}[tow.stage] : 'Your engine is flooded'}</b>${tow ? tow.stage === 'drive' ? `${Math.max(1, Math.round(dist(tow.truck, tow.spot) / 330))} seconds away.` : 'Stay close to your car.' : `Beto will tow it to the road and dry the engine for $${price()}.`}<div class="acts">${btn('Call Beto', callMechanic, tow)}</div></div>` : ''}${garage()}
       <div class="card"><b>Engine tuning</b>Level ${save.engine} of 5. Beto can tune it over the phone.<div class="acts">${btn(save.engine < 5 ? 'Tune for $' + tuneCost() : 'Maxed out', () => { $('tune').click(); draw(); }, save.engine >= 5 || save.cash < tuneCost())}</div></div></div>`,
-    market: () => '<h3>Marketplace</h3>' + market(), tiktok, post: review, torta: () => torta?.page({btn, close, draw}) || '',
+    market: () => market?.page({btn, pic, draw}) || '', tiktok, post: review, torta: () => torta?.page({btn, close, draw}) || '',
     jobs: () => `<h3>Jobs</h3><div class="body">${job ? `<div class="card"><b>On shift: ${JOBS[job.kind].name}</b>Follow the line on the road.<div class="acts">${btn('Clock off', () => { stopJob(); draw(); }, false, 'quiet')}</div></div>` : ''}${Object.entries(JOBS).map(([k, j]) => `<div class="card"><b>${j.name}</b>${j.info} Level ${rank(k)}, from $${Math.round(j.base * (1 + (rank(k) - 1) * .2))} a trip.<div class="acts">${btn(job?.kind === k ? 'Working' : 'Start shift', () => { close(); startJob(k); }, job?.kind === k || race || stars())}</div></div>`).join('')}</div>`,
     flights: () => `<h3>Flights</h3><div class="body">${air?.page({btn, close, draw}) || ''}</div>`,
     messages: () => { const out = `<h3>Messages</h3><div class="body">${inbox.map(m => `<div class="bub${m.fresh ? ' new' : ''}"><b>${m.from}</b>${m.words}</div>`).join('') || '<div class="card"><b>No messages yet</b>Buyers and friends will text you here.</div>'}</div>`; return out; },
@@ -125,7 +88,7 @@ phone = (() => {
     if (!open) return; if (call) screen = 'call'; else if (screen === 'call') screen = 'home'; if (screen === 'post' && !take) screen = 'tiktok'; acts = []; pics = []; const kept = box.querySelector('.body')?.scrollTop || 0, dark = ['tiktok', 'post'].includes(screen) ? ' dark' : ['home', 'call'].includes(screen) ? ' home' : '';
     const next = `<div class="screen${dark}"><div class="bar"><span>${hour()}</span><span>$${save.cash}</span></div>${VIEWS[screen]()}<div class="foot">${screen === 'home' || screen === 'call' ? '<span></span>' : btn('Back', () => screen === 'torta' && torta?.back() ? draw() : go('home'))}${btn('Close', close)}</div></div>`;
     if (next === html) return; const spot = soft && [...box.querySelectorAll('button')].indexOf(document.activeElement); html = next; box.innerHTML = next; const body = box.querySelector('.body'); if (body) body.scrollTop = kept; if (spot > -1) box.querySelectorAll('button')[spot]?.focus({preventScroll: true});
-    for (const c of box.querySelectorAll('[data-pic]')) { const old = g; g = c.getContext('2d'); g.translate(58, 46); g.scale(1.7, 1.7); pics[c.dataset.pic](); g = old; } if (screen === 'torta') torta?.paint(box); if (screen === 'call') story?.face($('caller'), call.id);
+    for (const c of box.querySelectorAll('[data-pic]')) { const old = g; g = c.getContext('2d'); g.translate(c.width / 2, c.height / 2); g.scale(1.7, 1.7); pics[c.dataset.pic](); g = old; } if (screen === 'torta') torta?.paint(box); if (screen === 'call') story?.face($('caller'), call.id);
   }
   const mark = () => { if (screen === 'messages') for (const m of inbox) m.fresh = false; };
   function show() { open = true; box.hidden = false; html = ''; draw(); }
@@ -138,9 +101,9 @@ phone = (() => {
   const api = {
     open: to => { screen = to || 'home'; show(); }, close, shown: () => open, on: () => screen, act: does, toggle: () => { if (rec) return; if (call) return answer(); open ? close() : api.open('home'); }, text, tow: () => tow,
     call: c => { call = {...c, t: 0, beat: 0}; if (open) draw(); }, ringing: () => !!call, hang,
-    reset: () => { tow = null; }, fresh: () => { tow = deal = call = rec = take = null; inbox = []; selling = []; ads = Array.from({length: 6}, listing); feed = [...FEED]; clip = 0; lastPost = -99; liked.clear(); followed.clear(); tab = 'buy'; close(); }, goal: () => deal && !race ? {x: deal.at.x, y: deal.at.y, r: 95} : null, cars: () => tow ? [tow.truck] : [], folks: () => deal ? [deal.folk] : [], boxes: () => [], cable: () => tow?.stage === 'pull' ? [{x: tow.truck.x - Math.cos(tow.truck.a) * 34, y: tow.truck.y - Math.sin(tow.truck.a) * 34}, {x: car().x, y: car().y}] : null,
+    reset: () => { tow = null; }, fresh: () => { tow = call = rec = take = null; inbox = []; market?.fresh(); feed = [...FEED]; clip = 0; lastPost = -99; liked.clear(); followed.clear(); close(); }, goal: () => market?.goal(), cars: () => [...(tow ? [tow.truck] : []), ...(market?.cars() || [])], folks: () => market?.folks() || [], refresh: () => draw(true), top: () => { const b = box.querySelector('.body'); if (b) b.scrollTop = 0; }, reel: FEED, boxes: () => [], cable: () => tow?.stage === 'pull' ? [{x: tow.truck.x - Math.cos(tow.truck.a) * 34, y: tow.truck.y - Math.sin(tow.truck.a) * 34}, {x: car().x, y: car().y}] : null,
     tick(dt) {
-      if (tow) updateTow(dt); if (deal) updateDeal(dt); updateListings(dt); if (rec) updateRecord(dt);
+      if (tow) updateTow(dt); if (rec) updateRecord(dt);
       if (call && dt) { call.t += dt; if ((call.beat -= dt) < 0) { call.beat = 2; chime([784, 988, 784, 988], .16); say(`${call.name} is calling`, 'Press P or tap the green button to answer.', 2.2); } if (call.t > 22) hang(); }
       if (open && (refresh -= dt) < 0) { refresh = .6; if (!['tiktok', 'post', 'call'].includes(screen)) draw(true); }
       const n = inbox.filter(m => m.fresh).length + (stuck() && !tow ? 1 : 0) + (story?.waiting() && !call ? 1 : 0) + (torta?.unread() || 0), state = call ? 'on' : rec ? 'rec' : '', label = call ? `Answer ${call.name}` : rec ? `Recording ${Math.max(0, Math.ceil(6 - rec.t))}`  : controls?.words('Phone (P)') ?? 'Phone (P)'; if (ring.className !== state) ring.className = state; if (ring.firstChild.data !== label) ring.firstChild.data = label; const u = $('unread'); u.hidden = !n || !!state; if (u.textContent !== '' + n) u.textContent = n;
