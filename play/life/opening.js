@@ -20,7 +20,7 @@
   });
 
   const REPLY = {athlete: ["I'm going to make it to the league.", 'Well, talent only gets you so far. You better be ready to work.'], street: ["I'm gonna run these streets.", "Money isn't everything. Don't make decisions you're gonna regret."], business: ["I'm gonna build something big and make serious money.", "Then you'd better start taking school seriously. Nobody's handing you a corner office."]};
-  const choice = () => ['pick', ...Object.entries(REPLY).map(([id, [t, back]]) => ({t, note: built(id) ? `${PATHS.get(id).name}. Chapter 1 is ready to play` : `${PATHS.get(id).name}. Its missions are still being made`, run: () => [['me', t], ['mom', back], ...(built(id) ? [['do', () => { L().path = id; }]] : unbuilt(id))]}))];
+  const choice = () => ['pick', ...Object.entries(REPLY).map(([id, [t, back]]) => ({t, note: built(id) ? `${PATHS.get(id).name}. Ready to play` : `${PATHS.get(id).name}. Its missions are still being made`, run: () => [['me', t], ['mom', back], ...(built(id) ? [['do', () => { L().path = id; }]] : unbuilt(id))]}))];
   const unbuilt = id => [['note', `The ${PATHS.get(id).name} path has no missions yet. You can start this life now: live with Mom, work, drive, race and save money. The missions will show up in this same save when they are added.`], ['pick', {t: `Live the ${PATHS.get(id).name} life for now`, note: 'Talk to Mom any time to change your mind', run: () => { L().path = id; }}, {t: 'Pick another path', run: () => [['mom', 'Take your time. It is a big question.'], choice()]}]];
 
   story.chapter({n: 0, title: 'The talk', missions: [{

@@ -2,7 +2,7 @@
 // What every Athlete chapter after high school shares: the colleges, the people there, classes and grades, sponsors, injuries, scouts, the draft projection,
 // game weeks, and four small games: film study, calling signals, the steady hand and press questions. Runs right after athlete1.js. The chapters are athlete2.js to athlete6.js
 story.athlete = (() => {
-  const {L, gain, earn, deposit, cash, dayOf, long, travel, placeOf, step, card, finished, bar, line} = story, F = story.football, {career, named} = F, T = football.TEAMS;
+  const {L, gain, earn, deposit, cash, dayOf, long, travel, placeOf, step, clear, card, finished, bar, line} = story, F = story.football, {career, named} = F, T = football.TEAMS;
   const mark = name => LANDMARKS.find(l => l.name === name), S = id => schools.SCHOOLS.find(s => s.id === id), team = id => { const s = S(id); return [s.team, s.main, '#f4f1ea', s.hue]; }, on = l => l.path === 'athlete' && !!l.career?.school;
 
   // ---------- The colleges, from colleges.js, with what only football needs ----------
@@ -33,8 +33,6 @@ story.athlete = (() => {
   enroll(); story.enrolled(enroll); story.loaded(yes => { if (yes && L()?.career?.school) enroll(); });
   function arrive(id) { // straight to a place, and through its door if it has one
     const p = placeOf(id); if (story.near(id)) return; travel(p); if (p.shop) enter(p.shop, 'home', p.shop.name); else if (p.room) enter(p.mark || {x: p.door.x, y: p.door.y - 28}, p.room, p.map || p.name); }
-  function clear(x, y) { // the closest spot to here where you can stand. Every lawn has its own statues and benches
-    for (let r = 0; r < 160; r += 12) for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6, p = {x: x + Math.cos(a) * r, y: y + Math.sin(a) * r}; if (!solidAt(p.x, p.y) && !solidAt(p.x, p.y + 28)) return p; } return {x, y}; }
   const go = id => ({do: () => arrive(id)});
 
   // ---------- Pictures for the cards ----------

@@ -16,9 +16,12 @@
   step('era', {start(s, done) { if (s.day != null || s.hour != null) skipTo(s.day ?? L().day, s.hour, s.free); card(typeof s.era === 'function' ? s.era(L()) : s.era, done); }});
   // {go: 'home', text, time, late, foot}: get there. A place inside a building counts once you are in the room
   step('go', {goal: s => goalAt(placeOf(s.go)), tick(s, dt, done) { const p = placeOf(s.go); if (!near(p) || s.foot && !me.foot || !story.indoors(p) && !slow()) return; if (!wanted()) done(); }, marks: s => { const p = placeOf(s.go); return story.indoors(p) || inside || dist(me, p) > 700 ? [] : [{x: p.x, y: p.y}]; }});
+  function clear(x, y) { // the closest spot to here with room to stand. Every lawn has its own statues and benches
+    const room = p => [[0, 0], [0, 28], [16, 0], [-16, 0], [0, -16]].every(([u, v]) => !solidAt(p.x + u, p.y + v));
+    for (let r = 0; r < 160; r += 12) for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6, p = {x: x + Math.cos(a) * r, y: y + Math.sin(a) * r}; if (room(p)) return p; } return {x, y}; } story.clear = clear;
   // {get: [{x, y}, ...], text, time, late}: pick things up
   step('get', {
-    start(s) { s.left = [...s.get]; }, goal: s => { if (inside) return null; const q = s.left.reduce((a, b) => !a || dist(b, me) < dist(a, me) ? b : a, null); return q && {...q, r: 34}; }, boxes: s => inside ? [] : s.left || [], task: s => `${s.text} (${s.get.length - s.left.length} of ${s.get.length})`,
+    start(s) { s.left = s.get.map(p => ({...p, ...clear(p.x, p.y)})); }, goal: s => { if (inside) return null; const q = s.left.reduce((a, b) => !a || dist(b, me) < dist(a, me) ? b : a, null); return q && {...q, r: 34}; }, boxes: s => inside ? [] : s.left || [], task: s => `${s.text} (${s.get.length - s.left.length} of ${s.get.length})`,
     tick(s, dt, done) { const q = !inside && s.left.find(p => dist(p, me) < (me.foot ? 36 : 52)); if (!q) return; s.left = s.left.filter(p => p !== q); chime([880, 1320]); if (!s.left.length) done(); }});
   // {lose: 1.7, text}: shake the police. The number is how badly they want you
   step('lose', {calm: false, start(s) { crime(Math.max(0, s.lose - heat)); }, tick(s, dt, done) { if (!stars() && s.t > 2) done(); }});

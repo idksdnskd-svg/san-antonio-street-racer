@@ -135,7 +135,6 @@ The games are `sums`, `audit`, `split`, `haggle`, `pitch`, `plan`, `crew`, `matc
 | Part | State |
 | --- | --- |
 | The opening and the choice | Done |
-| Athlete 1: Friday Night Lights | Done |
-| Athlete 2 onward: college, the draft, the pros | To do. `story.college()` is one of six schools |
+| Athlete 1 to 6: high school, college, the draft and the pros, and new seasons after | Done |
 | Gangbanger 1 to 5, three endings and what comes after | Done |
 | Businessman 1 to 8, from the counselor's office to chief executive, and running the company after | Done |
