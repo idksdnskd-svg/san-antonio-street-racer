@@ -42,6 +42,7 @@
   #bar{position:fixed;left:16px;right:16px;bottom:18px;display:grid;gap:8px;pointer-events:none} #bar div{display:flex;gap:8px;justify-content:center} #bar button{pointer-events:auto}
   .touch{display:none}
   @media(max-width:480px){#map{width:130px;height:130px}#stats{max-width:165px}.opt button{width:112px}}
+  #bar #band{flex-direction:column;align-items:flex-start;gap:6px} #bar #band[hidden]{display:none} #band div{display:flex;gap:6px;flex-wrap:wrap} #band button{min-width:52px;min-height:46px;padding:6px 10px;touch-action:none} #band .go{background:#1f9d55} #phone .card.car canvas{display:block;width:100%;height:auto;border-radius:9px;background:#dfe4ea;margin-bottom:8px} #phone .card i{color:#555b66;font-style:normal;font-size:14px}
   #bar #hotbar{gap:6px;align-items:center;flex-wrap:wrap} #bar #hotbar[hidden]{display:none} #bar .slot{position:relative;flex:none;width:54px;height:54px;min-height:0;padding:0;border-radius:10px;background:#1b1220c4;border:2px solid #ffffff38} #bar .slot:disabled{background:#1b122080} #bar .slot.on{border-color:#ffd23f;background:#3a1d4aee;transform:translateY(-4px)} .slot canvas{width:44px;height:44px;margin:3px auto 0} .slot i{position:absolute;left:5px;top:2px;font:700 13px Barlow,sans-serif;color:#ffffffc9} .slot b{position:absolute;right:4px;bottom:1px;font:700 14px Barlow,sans-serif;text-shadow:0 1px 3px #000} #bar .use{flex:none;min-height:44px;background:#1f9d55} .bagged #talk{bottom:calc(var(--bar,124px) + 28px)} @media(max-width:480px){#bar .slot{width:44px;height:44px} .slot canvas{width:36px;height:36px}}
   #ring{position:fixed;right:16px;top:206px;width:178px;background:#3a1d4a;box-shadow:0 5px 0 #1f0d2b} #ring i{display:inline-block;min-width:22px;margin-left:8px;border-radius:11px;background:#ff3b30;font-style:normal;font-size:15px;line-height:22px} #ring i[hidden]{display:none}
   @media(max-width:480px){#ring{top:166px;width:138px;min-height:40px;font-size:15px;padding:4px}} @media(max-height:520px){#ring{top:204px;min-height:36px;padding:2px}}
@@ -89,7 +90,7 @@
 <div id="online" hidden><button id="crowd">Players</button><button id="talkto">Chat (T)</button></div><div id="chatlog" aria-live="polite"></div><form class="panel" id="chat" hidden><input id="chatbox" maxlength="90" autocomplete="off" placeholder="Say something" aria-label="Chat message"><button>Send</button></form>
 <div id="cross" hidden></div><div id="reticle" hidden></div><div id="wheel" hidden><canvas aria-hidden="true"></canvas><div aria-live="polite"><b id="wheelname"></b><span id="wheelinfo"></span></div></div><div id="no3d" role="alert" hidden><b id="no3dname"></b><p id="no3dtext"></p><button id="again3d">Try again</button></div><button id="angle" class="touch" aria-label="Camera angle"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.500"/></svg></button><button id="full" class="touch" aria-label="Full screen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button><div id="stick" class="touch" aria-hidden="true"><div><i></i></div></div>
 <input type="file" id="songs" accept="audio/*" multiple hidden>
-<div id="bar"><div id="hotbar" role="toolbar" aria-label="Your items" hidden></div><div><button id="race">Race (E)</button><button id="foot">Get out (F)</button><button id="gun" hidden>Draw gun (C)</button><button id="sit" hidden>Sit down (X)</button><button class="touch" data-k="drift" id="shoot">Drift</button><button class="touch" data-k="jump" id="jump" hidden>Jump</button><button class="touch" id="aim" hidden>Aim</button><button class="touch" id="radio" hidden>Radio</button></div>
+<div id="bar"><div id="band" role="toolbar" aria-label="Play music" hidden></div><div id="hotbar" role="toolbar" aria-label="Your items" hidden></div><div><button id="race">Race (E)</button><button id="foot">Get out (F)</button><button id="gun" hidden>Draw gun (C)</button><button id="sit" hidden>Sit down (X)</button><button class="touch" data-k="drift" id="shoot">Drift</button><button class="touch" data-k="jump" id="jump" hidden>Jump</button><button class="touch" id="aim" hidden>Aim</button><button class="touch" id="radio" hidden>Radio</button></div>
   <div><button class="touch" data-k="left">Left</button><button class="touch" data-k="right">Right</button><button class="touch" data-k="boost" id="run">Boost</button>
   <button class="touch" data-k="down" id="down">Brake</button><button class="touch" data-k="up" id="up">Gas</button></div></div>
 <script src="vehicles.js"></script>
@@ -337,6 +338,7 @@ const CARS = [ // name, price, paint, stripe, body, extra top speed, extra picku
   ['Hill Country GT', 4500, '#ff7a2f', '#16141a', 'sport', 105, 140, 1.15, 'Built for Loop 410'], ['Lone Star V12', 8000, '#16141a', '#ff3131', 'sport', 160, 210, 1.2, 'Nothing in town is faster'],
   ['1997 Chevy C1500', 0, '#8b939b', null, 'c1500', 25, 85, 1, 'Your first truck. Silver, cowl hood, chrome American Racing rims'],
 ].map(([name, price, color, stripe, kind, top, pull, turn, info]) => ({name, price, color, stripe, kind, top, pull, turn, info})).concat(VEHICLES); // the real brands come after these seven, from vehicles.js. Saved games know a car by its place in this list
+MARKET_CARS.forEach((c, i) => { CARS[MARKET_AT + i] = c; }); // the one-of-a-kind cars from Marketplace sit well past the end, so both lists can grow
 const FRESH = () => ({found: [], beaten: [], cash: 0, engine: 0, weed: 0, cars: [6], car: 6, chevy: true, houses: [], home: -1, fish: [], best: {}, game: [], trophies: {}, school: {best: {}, medals: {}, passed: []}, rod: 0, bait: 0, stuff: [], followers: 0, posts: 0, mode: 'explore', story: 0, ends: [], picks: {}, gigs: 0, stash: {cash: 0, weed: 0}, bag: [], guns: ['pistol'], gun: 'pistol', time: 17.5, look: {cut: 'short', color: '#2a1a14'}, job: '', shifts: {}, sound: true, music: true, radio: 0, x: 6450, y: 6130, a: 0});
 let save = FRESH(); // menu.js swaps in the game you pick
 if (!save.starter) { save.cash += 300; save.starter = true; } // everyone gets $300 once, including games already under way
@@ -422,7 +424,7 @@ function updateRace(dt) {
 // ---------- Input ----------
 const keys = {}, KEYMAP = {ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', Space: 'drift', ShiftLeft: 'boost', ShiftRight: 'boost', KeyB: 'jump'};
 const tuneCost = () => 300 * (save.engine + 1), bigMap = () => atlas.toggle();
-addEventListener('keydown', e => { if (e.target.matches?.('input:not([type=file])')) return; if (title?.shown()) return title.key(e); if (street?.talking()) return street.key(e); if (story?.talking()) return story.key(e); if (e.code === 'Escape' && phone?.shown()) return phone.close(); if (!$('menu').hidden) { if (settings?.key(e) || pack?.menuKey(e)) return; if (e.code === 'Escape' || (e.code === 'KeyE' && !e.repeat)) closeMenu(); return; } if (e.code === 'Escape' && !e.repeat) return atlas.isBig() ? bigMap() : title?.show(); if (e.target === $('map') && (e.code === 'Enter' || e.code === 'Space') && !e.repeat) { e.preventDefault(); return bigMap(); } if (atlas?.key(e) || wheel?.key(e)) return; if (!e.repeat && pack?.key(e)) return; if (KEYMAP[e.code]) { keys[KEYMAP[e.code]] = true; e.preventDefault(); } else if (!e.repeat && e.code === 'KeyE') { keys.reel = true; action().run(); } else if (!e.repeat && e.code === 'KeyM') bigMap(); else if (!e.repeat && e.code === 'KeyF') footKey(); else if (!e.repeat && e.code === 'KeyC') wheel?.down(); else if (!e.repeat && e.code === 'KeyX') cozy?.key(); else if (!e.repeat && e.code === 'KeyV') toggleAudio('sound'); else if (!e.repeat && e.code === 'KeyR') radioKey.down(); else if (!e.repeat && e.code === 'KeyJ') jobKey(); else if (!e.repeat && e.code === 'KeyZ') settings?.camera(); else if (!e.repeat && e.code === 'KeyG') settings?.show(); else if (!e.repeat && e.code === 'KeyP') phone?.toggle(); else if (!e.repeat && e.code === 'KeyO') net?.panel(); else if (!e.repeat && e.code === 'KeyT') { e.preventDefault(); net?.openChat(); } });
+addEventListener('keydown', e => { if (e.target.matches?.('input:not([type=file])')) return; if (title?.shown()) return title.key(e); if (street?.talking()) return street.key(e); if (story?.talking()) return story.key(e); if (e.code === 'Escape' && phone?.shown()) return phone.close(); if (!$('menu').hidden) { if (settings?.key(e) || pack?.menuKey(e)) return; if (e.code === 'Escape' || (e.code === 'KeyE' && !e.repeat)) closeMenu(); return; } if (e.code === 'Escape' && !e.repeat) return atlas.isBig() ? bigMap() : title?.show(); if (e.target === $('map') && (e.code === 'Enter' || e.code === 'Space') && !e.repeat) { e.preventDefault(); return bigMap(); } if (atlas?.key(e) || wheel?.key(e)) return; if (!e.repeat && (market?.key(e) || pack?.key(e))) return; if (KEYMAP[e.code]) { keys[KEYMAP[e.code]] = true; e.preventDefault(); } else if (!e.repeat && e.code === 'KeyE') { keys.reel = true; action().run(); } else if (!e.repeat && e.code === 'KeyM') bigMap(); else if (!e.repeat && e.code === 'KeyF') footKey(); else if (!e.repeat && e.code === 'KeyC') wheel?.down(); else if (!e.repeat && e.code === 'KeyX') cozy?.key(); else if (!e.repeat && e.code === 'KeyV') toggleAudio('sound'); else if (!e.repeat && e.code === 'KeyR') radioKey.down(); else if (!e.repeat && e.code === 'KeyJ') jobKey(); else if (!e.repeat && e.code === 'KeyZ') settings?.camera(); else if (!e.repeat && e.code === 'KeyG') settings?.show(); else if (!e.repeat && e.code === 'KeyP') phone?.toggle(); else if (!e.repeat && e.code === 'KeyO') net?.panel(); else if (!e.repeat && e.code === 'KeyT') { e.preventDefault(); net?.openChat(); } });
 addEventListener('keyup', e => { if (e.code === 'KeyE') keys.reel = false; if (e.code === 'KeyC') wheel?.up(); if (e.code === 'KeyR') radioKey.up(); if (KEYMAP[e.code]) keys[KEYMAP[e.code]] = false; });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; mouse.down = false; });
 document.querySelectorAll('[data-k]').forEach(b => { const set = on => e => { if (e.pointerType !== 'touch' || !controls?.touch()) keys[b.dataset.k] = on; }; b.onpointerdown = set(true); b.onpointerup = b.onpointerleave = b.onpointercancel = set(false); /* on a phone, controls.js follows each finger */ });
@@ -445,13 +447,13 @@ function updateMe(dt) {
   me.soak = wet && deepWater(me) ? (me.soak || 0) + dt : 0; if (me.soak > .12) return flood();
   let fwd = me.vx * cos + me.vy * sin, side = -me.vx * sin + me.vy * cos;
   const boosting = keys.boost && me.boost > 0 && fwd > 50; me.boost = clamp(me.boost + (boosting ? -.45 : clock < (me.premium || 0) ? .3 : .09) * dt, 0, 1);
-  const top = (620 + save.engine * 45 + ride().top) * (boosting ? 1.3 : 1) * (wet ? .2 : road ? 1 : .55);
+  const top = (620 + save.engine * 45 + ride().top) * (boosting ? 1.3 : 1) * (wet ? .2 : road ? 1 : ride().rough || .55);
   const gear = clamp(Math.floor(fwd / 150), 0, 4); if (gear > (me.gear || 0) && keys.up) me.shift = clock + .17; me.gear = gear; me.gas = clamp((me.gas || 0) + (keys.up ? 3.2 : -6) * dt, 0, keys.up ? +keys.up : 1); // the pedal takes a moment, and so does each gear change
   if (keys.up) { const power = 13500 * (380 + save.engine * 30 + ride().pull) / 380 * (boosting ? 1.9 : 1); fwd += (fwd < 0 ? 230 : thrust(fwd, power, top) * me.gas * (clock < (me.shift || 0) ? .2 : 1)) * dt; if (fwd > 4 && fwd < 75 && road && me.gas > .5) burn(dt); }
   if (keys.down) { const hard = fwd > 260; fwd = fwd > 0 ? Math.max(0, fwd - 235 * keys.down * dt) : fwd - 65 * keys.down * dt; if (hard && road) burn(dt, true); }
   if (!keys.up && !keys.down) { const roll = (13 + Math.abs(fwd) * .055) * dt; fwd = Math.abs(fwd) <= roll ? 0 : fwd - Math.sign(fwd) * roll; }
   if (fwd > top) fwd += (top - fwd) * Math.min(1, (wet ? 3 : 1.5) * dt); fwd = Math.max(fwd, -110);
-  side *= Math.exp(-(keys.drift ? 1.6 : 7) * dt); if (keys.drift) fwd *= Math.exp(-.5 * dt);
+  side *= Math.exp(-(keys.drift ? 1.6 : ride().slide || 7) * dt); if (keys.drift) fwd *= Math.exp(-.5 * dt);
   { // the wheel eases over instead of snapping, tapping only nudges the car, and it turns less the faster you go
     const want = (+keys.right || 0) - (+keys.left || 0), now = me.steer || 0, pace = clamp(Math.abs(fwd) / 800, 0, 1); me.steer = now + clamp(want - now, -1, 1) * (1 - Math.exp(-(want && want * now >= 0 ? 4.2 : 9) * dt));
     me.a += me.steer * clamp(fwd / 190, -1, 1) * (keys.drift ? 2.9 - pace * .6 : 2.15 - pace * .85) * ride().turn * dt; }
@@ -495,6 +497,7 @@ function walls(me, r, push) { // everything that never moves
 
 const CUTS = {short: ['Short and neat', 15], fade: ['Skin fade', 20], curly: ['Curls', 25], curls: ['Loose curls', 28], long: ['Long hair', 30], afro: ['Afro', 30], mohawk: ['Mohawk', 35], bald: ['Shaved bald', 10]};
 let hunting = null; /* hunting.js fills this in: the wild animals */ let net = null, cities = null, boss = null, towns = null, candelas = null, atlas = null, air = null, gore = null, settings = null, controls = null; // settings.js fills in the last one. gore.js fills this in: blood, and how bodies fall
+let market = null; // market.js fills this in: Marketplace on the phone, and using what you buy there
 let together = null; // together.js fills this in: the traffic and crashes you share with friends
 let crash = null; // crash.js fills this in: what happens to a car when you hit it
 let runover = null; // runover.js fills this in: getting hit by a car while you are on foot
@@ -516,7 +519,7 @@ const in3d = () => !!view3d?.room && !view3d.dead; // false until everything has
 let parked = null, bullets = [], puffs = [], reload = 0;
 const STREETS = segs.filter(s => s.w < 150 && s.name !== 'FM 1628'), SKIN = ['#f1c9a0', '#c98d5e', '#8a5a3a', '#e0ab7c'], HAIR = ['#2a1a14', '#5b3a22', '#16141a', '#c9a35a', '#f7f1e6'];
 function footKey() {
-  if (air?.busy()) return air.skip(); if (street?.busy() || runover?.busy()) return;
+  if (air?.busy()) return air.skip(); if (street?.busy() || runover?.busy()) return; if (market?.putAway()) return;
   if (me.fishing) return stopFishing(); if (festival?.leave()) return; if (campus?.busy()) return campus.quit(); if (boss?.busy()) return boss.quit(); if (cozy?.leave()) return; if (me.boat) return boats.leave(); if (boats?.board()) return;
   if (inside) return street ? street.leave() : leaveRoom();
   if (race) return say('Not mid-race', 'Finish or quit the race before you get out.');
@@ -534,7 +537,7 @@ function gunKey() { if (me.boat || runover?.busy() || street?.busy() || boss?.bu
 // Fists: with your gun put away, shooting becomes punching. A jab, a cross and a hook follow each other while you keep at it
 const BLOWS = [{t: .34, hit: .12, crime: .1}, {t: .4, hit: .15, crime: .1}, {t: .52, hit: .21, crime: .15}]; // t: how long it takes, hit: when it lands
 let swung = false;
-const canPunch = () => me.foot && !runover?.busy() && !me.gun && !me.boat && !me.swim && !me.fishing && !me.hidden && !me.hop && !race && !street?.busy() && !campus?.busy() && !boss?.busy() && !cozy?.busy() && !football?.busy() && !air?.busy() && !(inside ? inside.room.calm || inside.place.type === 'home' : calm(me));
+const canPunch = () => me.foot && !me.tool && !runover?.busy() && !me.gun && !me.boat && !me.swim && !me.fishing && !me.hidden && !me.hop && !race && !street?.busy() && !campus?.busy() && !boss?.busy() && !cozy?.busy() && !football?.busy() && !air?.busy() && !(inside ? inside.room.calm || inside.place.type === 'home' : calm(me));
 function rivalsNear() { return inside ? [...inside.people.filter(p => !p.down), ...(net?.guests(true) || [])] : [...(police?.alive() || []), ...people.filter(p => !p.down && Math.abs(p.x - me.x) < 90), ...(net?.targets() || []).filter(m => m.foot && !m.swim && !m.boat)]; }
 function boxing(dt) { // true while a punch is in the air. Called every frame on foot
   const want = !!(keys.drift || mouse.down), fresh = want && !swung, big = inside ? 1.45 : 1, m = inside || me; swung = want; let f = me.fight; if (f && (clock > f.until || me.gun || me.swim)) f = me.fight = null; if (!canPunch()) { me.fight = null; return false; }
@@ -587,7 +590,7 @@ function walkMe(dt) {
   jumping(dt);
   if (street?.hold()) return; if (cozy?.hold(dt)) return; if (inside) return walkRoom(dt);
   if (me.fishing) { me.vx = me.vy = 0; return updateFishing(dt); } if (campus?.locks() || boss?.busy()) return; if (me.boat) return boats.drive(dt); // campus.js moves you while you play a sport
-  const wet = !me.hop && (me.under || !roadAt(me)) && inRiver(me), aimed = sights?.on(), v = (aimed ? 95 : keys.boost ? 270 : 150) * (wet ? .62 : 1); if (wet && !me.swim && !save.swam) { save.swam = true; say('You are swimming', 'Hold run to swim fast. Down is backstroke. Grab any gold coins you see.', 4); } me.swim = wet;
+  const wet = !me.hop && (me.under || !roadAt(me)) && inRiver(me), aimed = sights?.on(), v = (market?.pace() || (aimed ? 95 : keys.boost ? 270 : 150) * (market?.quick() || 1)) * (wet ? .62 : 1); if (wet && !me.swim && !save.swam) { save.swam = true; say('You are swimming', 'Hold run to swim fast. Down is backstroke. Grab any gold coins you see.', 4); } me.swim = wet;
   [me.vx, me.vy] = stride(dt, v);
   if (boxing(dt)) { me.vx *= .3; me.vy *= .3; const s = me.fight.step; if (s && dt) { me.vx += s[0] / dt; me.vy += s[1] / dt; } }
   moveMe(dt); reload -= dt;
@@ -724,6 +727,7 @@ const weedPrice = p => p.base + Math.round(7 * Math.sin(clock / 35 + p.base));
 function action() {
   if (air?.busy()) return {label: 'Skip the flight', run: air.skip}; if (runover?.busy()) return {label: '', run: () => {}};
   if (race) return {label: 'Quit race', run: raceKey}; if (me.boat) return boats.action(); const ball = football?.action(); if (ball) return ball; const pal = !street?.busy() && !street?.talking() && !campus?.busy() && !boss?.busy() && !cozy?.busy() && net?.action(); if (pal) return pal; if (street?.busy() || street?.talking()) return {label: '', run: () => {}}; const play = cozy?.action() || campus?.action() || boss?.action() || cozy?.outside() || festival?.action(); if (play) return play;
+  const gear = market?.action(); if (gear) return gear;
   if (inside) return roomAction();
   if (boats?.handy()) return {label: 'Get in the ' + boats.KINDS[boats.handy().kind].name.replace('fishing ', ''), run: boats.board};
   if (me.fishing) return {wait: {label: 'Stop fishing', run: stopFishing}, bite: {label: 'Hook it!', run: hookFish}}[me.fishing.stage] || {label: '', run: () => {}};
@@ -873,7 +877,7 @@ const FACTS = ['The 13-day siege here ended on March 6, 1836.', 'It was the cent
 const beltAt = (t, w, h) => { const q = h / 2, l = w - h, all = l * 2 + TAU * q; let d = (t % 1) * all; if (d < l) return [d - l / 2, -q]; d -= l; if (d < Math.PI * q) return [l / 2 + Math.sin(d / q) * q, -Math.cos(d / q) * q]; d -= Math.PI * q; if (d < l) return [l / 2 - d, q]; d -= l; return [-l / 2 - Math.sin(d / q) * q, Math.cos(d / q) * q]; }; // a point on the baggage belt
 const FLAT = new Set(['rug', 'court', 'field', 'crest', 'mat']);
 const HOME_LOOK = [['#8cc7c2', '#c2925f', '#b38352'], ['#f3d58e', '#a9744a', '#99673f'], ['#b8674a', '#6d5444', '#61493b'], ['#e9dfca', '#d9c3a0', '#cbb28c']];
-DEALERS.forEach((d, i) => { const spots = ROOMS.showroom.items.filter(q => q[0] === 'car'), show = [0, 1, 2, 3].map(j => d.sells[Math.round(j * (d.sells.length - 1) / 3)]); ROOMS['dealer' + i] = {...ROOMS.showroom, name: d.name, trim: d.sign, items: [...spots.map((q, j) => [...q.slice(0, 6), CARS.findIndex(c => c.kind === show[j])]), ...ROOMS.showroom.items.filter(q => q[0] !== 'car')]}; }); // each dealership shows off four of its own
+DEALERS.forEach((d, i) => { const spots = ROOMS.showroom.items.filter(q => q[0] === 'car'), show = [0, 1, 2, 3].map(j => d.sells[Math.round(j * (d.sells.length - 1) / 3)]); ROOMS['dealer' + i] = {...ROOMS.showroom, name: d.name, trim: d.sign, items: [...spots.map((q, j) => [...q.slice(0, 6), CARS.findIndex(c => c?.kind === show[j])]), ...ROOMS.showroom.items.filter(q => q[0] !== 'car')]}; }); // each dealership shows off four of its own
 function homeRoom(p) {
   const [wall, a, b] = HOME_LOOK[p.tier], items = [['rug', 210, 170, 190, 130], ['bed', 30, 30, p.tier > 1 ? 120 : 92, 130, 'sleep'], ['dresser', 157, 0, 68, 30, 'clothes'], ['safe', 233, 4, 52, 38, 'stash'], ['garage', 290, 0, 110, 14, 'garage'], ['stove', 450, 0, 90, 34], ['fridge', 548, 0, 60, 34], ['sofa', 225, 285, 160, 48], ['tv', 250, 130, 110, 24, 'tv'], ['juke', 590, 190, 46, 34, 'juke']];
   if (p.tier > 0) items.push(['table', 500, 130, 70, 56], ['plant', 590, 370, 30, 30]); if (p.tier > 1) items.push(['pool', 440, 250, 140, 80]); if (p.tier > 2) items.push(['fountain', 60, 250, 90, 80], ['plant', 20, 370, 30, 30], ['plant', 400, 370, 30, 30]);
@@ -1141,7 +1145,7 @@ function tuneRadio(index) { // a fresh set of outputs per station, so the last o
   if (STATIONS[index].own) { au.own ||= ctx.createMediaElementSource(player); au.own.disconnect(); au.own.connect(out); if (songs.length) playSong(song); }
 }
 // The radio belongs to your car or motorcycle, and goes quiet when you get out. A jukebox plays its own pick until you leave the room
-const onAir = () => inside?.juke ?? save.radio, radioOn = () => !festival?.on() && (inside ? inside.juke != null : !me.foot && save.music); let tuned = null;
+const onAir = () => inside?.juke ?? save.radio, radioOn = () => !festival?.on() && (inside ? inside.juke != null : !me.foot && save.music || !!market?.loud()); let tuned = null;
 function updateRadio() { // every frame
   if (!au) return; const on = radioOn(); if (on && au.radio.index !== onAir()) { tuneRadio(onAir()); tuned = null; } if (!on && !player.paused) player.pause(); if (on === tuned) return;
   tuned = on; au.gate.gain.setTargetAtTime(on ? 1 : 0, au.ctx.currentTime, on ? .2 : .1); if (on && STATIONS[onAir()].own && songs.length) player.play().catch(() => {});
@@ -1258,6 +1262,7 @@ function hud() {
   const act = action(); $('race').hidden = !act.label; $('foot').hidden = !!race || !!air?.busy(); $('gun').hidden = !me.foot || !!me.boat || !!air?.busy(); $('foot').textContent = W(inside ? 'Go outside (F)' : me.foot && !me.boat ? (street?.label() || 'Get in') + ' (F)' : isBike(me) && !me.boat ? 'Get off (F)' : 'Get out (F)'); $('gun').textContent = W(me.gun ? 'Put gun away (C)' : 'Draw gun (C)');
   $('shoot').textContent = me.fishing ? 'Reel' : football?.holding() ? 'Throw' : afoot() ? me.gun ? 'Shoot' : 'Punch' : 'Drift'; if (me.fishing) { $('gun').hidden = true; $('foot').textContent = W('Stop fishing (F)'); } if (campus?.busy() || boss?.busy()) { $('gun').hidden = true; $('foot').textContent = W('Leave (F)'); $('shoot').textContent = act.label || 'Wait'; } else if (inside?.room.calm || calm(me)) $('gun').hidden = true; if (festival?.busy()) $('foot').textContent = W('Stop watching (F)'); $('run').textContent = afoot() ? 'Run' : 'Boost'; $('up').textContent = afoot() ? 'Up' : 'Gas'; $('down').textContent = afoot() ? 'Down' : 'Brake';
   { const alt = me.foot && !race ? cozy?.alt() : null; $('sit').hidden = !alt || !!alt.plain; if (alt) $('sit').textContent = W(alt.label + ' (X)'); if (cozy?.busy()) { $('foot').textContent = W('Get up (F)'); $('gun').hidden = true; } }
+  if (market?.busy()) $('foot').textContent = W(market.off());
   if (runover?.busy()) $('foot').hidden = $('gun').hidden = true;
   $('arm').textContent = pack?.status() || ''; $('race').textContent = W(act.label + ' (E)'); controls?.round(); if (clock > msgUntil) $('msg').replaceChildren(); net?.hud();
 }
@@ -1269,7 +1274,7 @@ function loop(now) {
   if (wheel?.open() && !net?.on()) dt *= .25; // time slows down while you pick a gun
   then = now; controls?.tick(now); wheel?.tick(now); sights?.tick(now); clock += dt; frame++; save.played = (save.played || 0) + dt; if (title?.shown()) for (const c of traffic) drive(c, .016); // the city stays busy behind the main menu
   no3d(); if (!in3d()) { net?.tick(); last = now; if (frame % 6 === 0) hud(); return requestAnimationFrame(loop); } // still loading, or nothing to draw with
-  net?.tick(); together?.tick(dt); updateMe(dt); for (const c of traffic) if (c !== race?.foe) drive(c, dt); if (race) updateRace(dt); crash?.tick(dt); runover?.tick(dt); updatePeople(dt); hunting?.tick(dt); updateBullets(dt); updatePolice(dt); vitals?.tick(); updateRob(dt); updateJob(dt); boss?.tick(dt); cities?.tick(dt); football?.tick(dt); festival?.tick(dt); campus?.tick(dt); cozy?.tick(dt); phone?.tick(dt); story?.tick(dt); street?.tick(dt); boats?.tick(dt); gore?.tick(dt); air?.tick(dt); pack?.tick(); towns?.tick(dt); engineSound(); updateRadio(); ambience?.tick(dt); save.time = (save.time + dt / 25) % 24; // one game hour takes 25 seconds
+  net?.tick(); together?.tick(dt); updateMe(dt); for (const c of traffic) if (c !== race?.foe) drive(c, dt); if (race) updateRace(dt); crash?.tick(dt); runover?.tick(dt); updatePeople(dt); hunting?.tick(dt); updateBullets(dt); updatePolice(dt); vitals?.tick(); updateRob(dt); updateJob(dt); boss?.tick(dt); cities?.tick(dt); football?.tick(dt); festival?.tick(dt); campus?.tick(dt); cozy?.tick(dt); phone?.tick(dt); market?.tick(dt); story?.tick(dt); street?.tick(dt); boats?.tick(dt); gore?.tick(dt); air?.tick(dt); pack?.tick(); towns?.tick(dt); engineSound(); updateRadio(); ambience?.tick(dt); save.time = (save.time + dt / 25) % 24; // one game hour takes 25 seconds
   if (inside) view3d.room(dt); else view3d.render(dt); phone?.frame($('gl')); view3d.watch(); steady(now - last); last = now;
   { const f = me.fishing?.stage === 'reel' && me.fishing; $('reel').hidden = !f; if (f) { $('load').style.width = f.load * 100 + '%'; $('load').className = f.load > .7 ? 'hot' : ''; $('won').style.width = f.won * 100 + '%'; } }
   if (frame % 12 === 0) renderMap(); if (frame % 6 === 0) hud();
@@ -1320,6 +1325,7 @@ hud(); requestAnimationFrame(loop);
 <script src="story.js"></script>
 <script src="menu.js"></script>
 <script src="phone.js"></script>
+<script src="market.js"></script>
 <script src="ambience.js"></script>
 <script src="settings.js"></script>
 <script src="controls.js"></script>
@@ -1335,6 +1341,7 @@ hud(); requestAnimationFrame(loop);
 <script src="stores3d.js"></script>
 <script src="interiors3d.js"></script>
 <script src="world3d.js"></script>
+<script src="market3d.js"></script>
 <script src="campus3d.js"></script>
 <script src="parks3d.js"></script>
 <script src="rivers3d.js"></script>

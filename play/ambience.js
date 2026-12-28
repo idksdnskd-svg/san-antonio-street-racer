@@ -78,7 +78,7 @@ ambience = (() => {
     note(au.fx, t, hit[0] * k, (kind === 'wood' ? .2 : .13) * v, .07, 'triangle', .002, hit[0] * .5); hiss(au.fx, t, hit[2] * v, hit[3], kind === 'grass' ? 'bandpass' : 'lowpass', hit[1] * k); if (kind === 'hard') hiss(au.fx, t + (quick ? .02 : .045), .06 * v, .05, 'bandpass', 2700 * k); if (kind === 'grass') hiss(au.fx, t + .03, .05 * v, .09, 'highpass', 3000);
   }
   function feet(dt) {
-    const was = count, now = count = me.step || 0, far = Math.abs(now - was); if (!dt || !me.foot || !au || far > 1.5 || far < .002 || me.swim || me.boat || me.hop || me.sit || me.lie || me.hidden || me.fishing || runover?.busy() || air?.busy() || beat(was) === beat(now)) return; step(far * 14 / dt > 200);
+    const was = count, now = count = me.step || 0, far = Math.abs(now - was); if (!dt || !me.foot || !au || far > 1.5 || far < .002 || me.swim || me.boat || me.hop || me.sit || me.lie || me.hidden || me.fishing || market?.rolling() || runover?.busy() || air?.busy() || beat(was) === beat(now)) return; step(far * 14 / dt > 200);
   }
 
   let wait = 0; function tick(dt) { feet(dt); if ((wait += Math.max(dt, .016)) < .1) return; mix(wait); wait = 0; } // every frame
