@@ -59,7 +59,7 @@ air = (() => {
     Object.assign(me, {x: b.at.x, y: b.at.y + 105, a: Math.PI / 2, vx: 0, vy: 0, foot: true, hidden: false}); save.time = (save.time + 1) % 24; save.flights = (save.flights || 0) + 1; if (kind === 'first') { health = 1; me.boost = 1; } arrive();
     say(`Welcome to ${b.city}`, own ? 'Your car is waiting in the airport lot.' : 'Your own car is not here, so you will have to find a ride.', 7);
   }
-  function arrive() { fade = 1; rehome(true); for (let i = 0; i < people.length; i++) for (let n = 0; n < 30; n++) { const q = newPerson(300 + rand(900)); if (q) { people[i] = q; break; } } } // cars and people for wherever you just turned up
+  function arrive() { fade = 1; rehome(true); populate(300); } // cars and people for wherever you just turned up
   const skip = () => { if (trip) land(); };
   function cam() { // [eye x, height, y, look x, height, y]
     if (!trip) return null; const q = trip, d = q.dir, t = q.t; let v; if (q.leg === 0) v = t < 2.6 ? [q.x - d * 330, 60, q.y + 210, q.x + d * 40, 40 + q.h, q.y] : [q.x + d * (250 - t * 30), 34 + q.h * .75, q.y + 390, q.x, 45 + q.h, q.y];

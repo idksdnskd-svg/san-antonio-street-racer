@@ -608,22 +608,33 @@ function paddle(p, dt) { // moves a swimmer's arms along and splashes where each
   if (Math.random() < dt * (quick ? 34 : 12)) { const side = rand(8) - 4; spurt(p.x - c * 19 * way - s * side, p.y - s * 19 * way + c * side, quick ? 2 : 1, quick ? 9 : 4, 16, p.a + (p.back ? 0 : Math.PI), 10); }
 }
 const puff = (x, y, color, life) => puffs.push({x, y, color, life, full: life}), scare = (p, secs) => { p.panic = Math.max(p.panic, clock + secs); };
-let blocksNear = [], blocksAt = {x: -1e9, y: 0};
+let blocksNear = [], blocksAt = {x: -1e9, y: 0}, crowd = 0; // crowd: how many people belong on the sidewalks around here
+const MOST_PEOPLE = 26, ELBOW = 110; // the most people around you at once, and how much room a new one needs
+function lookAround() { // which streets are close, and how many people they hold: one for every 400 of street, so a lone road is not as busy as downtown
+  if (dist(blocksAt, me) <= 250) return; blocksAt = {x: me.x, y: me.y}; blocksNear = STREETS.filter(s => segDist(me, s) < 1950); let long = 0;
+  for (const s of blocksNear) { const l = dist(s.a, s.b), n = Math.ceil(l / 100); s.near = 0; for (let i = 0; i < n; i++) { const t = (i + .5) / n; if (Math.hypot(s.a.x + (s.b.x - s.a.x) * t - me.x, s.a.y + (s.b.y - s.a.y) * t - me.y) < 1800) s.near += l / n; } long += s.near; }
+  crowd = Math.min(MOST_PEOPLE, Math.round(long / 400));
+}
+const full = (way, p) => people.filter(q => q.way === way).length >= Math.max(1, Math.round(way.pts.length / 10)) || people.some(q => dist(q, p) < ELBOW); // people stay on their own stretch of sidewalk, so a short one only gets a few
 const LOOKS = Array.from({length: 48}, () => ({shirt: pick(CAR_COLORS), skin: pick(SKIN), hair: pick(HAIR), cut: pick(Object.keys(CUTS)), common: true})); // how people in the street can look. people.js builds each one once
 function newPerson(near) { // people appear on a street just out of view, or null if this try missed
-  if (dist(blocksAt, me) > 250) { blocksAt = {x: me.x, y: me.y}; blocksNear = STREETS.filter(s => segDist(me, s) < 1950); } if (!blocksNear.length) return null;
-  const s = pick(blocksNear), t = rand(1), a = Math.atan2(s.b.y - s.a.y, s.b.x - s.a.x), side = pick([-1, 1]) * (s.w / 2 + WALK);
+  lookAround(); let at = rand(blocksNear.reduce((n, s) => n + s.near, 0)); const s = blocksNear.find(s => (at -= s.near) < 0); if (!s) return null; // a long street gets more people than a short one
+  const t = rand(1), a = Math.atan2(s.b.y - s.a.y, s.b.x - s.a.x), side = pick([-1, 1]) * (s.w / 2 + WALK);
   const spot = sidewalkNear({x: s.a.x + (s.b.x - s.a.x) * t - Math.sin(a) * side, y: s.a.y + (s.b.y - s.a.y) * t + Math.cos(a) * side}, 60); if (!spot) return null; const d = dist(spot.p, me);
-  if (d < near || d > 1700) return null; const {way, i} = spot, dir = pick([-1, 1]), {x, y} = stepTo({way, i, dir}), to = way.pts[i + dir] || way.pts[i - dir];
+  if (d < near || d > 1700 || full(spot.way, spot.p)) return null; const {way, i} = spot, dir = pick([-1, 1]), {x, y} = stepTo({way, i, dir}), to = way.pts[i + dir] || way.pts[i - dir];
   return {x, y, a: Math.atan2(to.y - y, to.x - x), way, i, dir, panic: 0, down: 0, step: rand(6), pace: 38 + rand(30), offer: Math.random() < .6 ? 38 + Math.floor(rand(34)) : 0, wants: 1 + Math.floor(rand(3)), cash: 5 + Math.floor(rand(30)), ...pick(LOOKS)};
 }
-const people = []; for (let i = 0; i < 3000 && people.length < 45; i++) { const p = newPerson(150); if (p) people.push(p); }
+const people = [];
+function populate(near) { people.length = 0; lookAround(); for (let i = 0; i < 3000 && people.length < crowd; i++) { const p = newPerson(near); if (p) people.push(p); } } // everybody at once, for wherever you just turned up
+populate(150);
 function knock(p, a, speed) { p.down = clock + 20; if (gore) return speed ? gore.struck(p, speed, a) : gore.shot(p, a); for (let i = 0; i < 5; i++) puff(p.x + rand(24) - 12, p.y + rand(24) - 12, '#fff', .35); }
 function updatePeople(dt) {
   const speed = Math.hypot(me.vx, me.vy), onRoad = inStreet(me, 0);
-  people.forEach((p, i) => {
+  lookAround(); const check = people[frame % (people.length || 1)], bunched = check && dist(check, me) > 1000 && people.filter(q => dist(q, check) < ELBOW).length > 3; // one person a frame: are they in a knot of people, out of sight?
+  for (let i = people.length - 1; i >= 0; i--) { const p = people[i], d = dist(p, me); if (!p.held && (d > 1800 || (p.down && clock > p.down) || (d > 1000 && !p.down && (people.length > crowd || (bunched && p === check))))) people.splice(i, 1); }
+  for (let n = 0; n < 12 && people.length < crowd; n++) { const q = newPerson(1000); if (q) people.push(q); }
+  people.forEach(p => {
     const d = dist(p, me);
-    if (d > 1800 || (p.down && clock > p.down)) { for (let n = 0; n < 12; n++) { const q = newPerson(1000); if (q) { people[i] = q; break; } } return; }
     if (!p.down && p.hurt && clock - p.hurt.at < .5) { const k = 1 - (clock - p.hurt.at) / .5; p.x += Math.cos(p.hurt.a) * 60 * k * k * dt; p.y += Math.sin(p.hurt.a) * 60 * k * k * dt; bump(p, 12, 26); p.loose = true; return; }
     if (!p.down && street?.with(p)) return; if (p.was !== undefined) { p.act = p.was; delete p.was; }
     if (p.down) { if (me.foot && d < 34 && p.cash) { save.cash += p.cash; say('Picked up $' + p.cash, '', 2); p.cash = 0; } return; }
