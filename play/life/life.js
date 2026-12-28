@@ -167,7 +167,7 @@ story = (() => {
   function happen(e) { const l = L(); l.events.last[e.id] = l.day; if (e.run) return e.run(l); text(e.from, typeof e.words === 'function' ? e.words(l) : e.words, e.id); }
 
   // ---------- What the rest of the game asks for ----------
-  const talking = () => !!lines || !!shut || ending, busy = () => on() && !!st, person3 = () => { const eye = inside || me; return around.filter(b => dist(b, eye) < (inside ? 64 : 70)).sort((a, b) => dist(a, eye) - dist(b, eye))[0]; };
+  const talking = () => !!lines || !!shut || ending, busy = () => on() && !!st, person3 = () => { const eye = inside || me; return around.filter(b => dist(b, eye) < (inside ? 64 : 70)).sort((a, b) => (b.life === st?.meet) - (a.life === st?.meet) || dist(a, eye) - dist(b, eye))[0]; };
   function action() { // E
     if (!on() || talking() || !me.foot || me.gun || me.swim || race || stars() || cozy?.busy() || campus?.busy() || boss?.busy() || street?.busy() || street?.talking() || torta?.talking() || football?.passing()) return null; const own = st && STEPS[st.kind].action?.(st, st.done, st.lose); if (own) return own; const b = person3(); if (b) return {label: 'Talk to ' + CAST[b.life].name, run: () => greet(b.life)}; for (const f of ACTS) { const a = f(L()); if (a) return a; } return null;
   }
