@@ -25,6 +25,7 @@ A 3D open-world driving game that runs in the browser. Plain HTML and JavaScript
 - `play/crash.js`: car crashes: how the cars you hit are shoved, rolled over or thrown, and what their drivers do next
 - `play/runover.js`: getting hit by a car while you are on foot: how far it throws you, how much it hurts and getting back up
 - `play/health.js`: your health: the bar at the top, what hurts you, and what happens when it runs out
+- `play/houses.js` and `play/houses3d.js`: the houses you can buy in every city. `houses.js` lists where each one stands, its price and its colours, and `houses3d.js` builds the ten house styles
 - `play/stores.js` and `play/stores3d.js`: the gun store, Bass Pro Shops, Twin Peaks, Valero and H-E-B: what they sell, their rooms and their buildings
 - `play/bars.js`: the bars that took over about half of the cantinas, and their beer: holding it, three sips to finish it, and walking slower for a minute afterward
 - `play/npcs.js`: how the city moves: the sidewalk paths people walk, and the lanes, turns and junctions of everyday traffic
