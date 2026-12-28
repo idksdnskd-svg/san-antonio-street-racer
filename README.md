@@ -9,6 +9,7 @@ A 3D open-world driving game that runs in the browser. Plain HTML and JavaScript
 - `play/boats.js` and `play/boats3d.js`: the boats you can drive, their docks, and the barges and kayaks
 - `play/parks.js` and `play/parks3d.js`: the paved city blocks, the real parks and their parking, and the street trees
 - `play/airport.js` and `play/airport3d.js`: the five airports: the terminal, gates, planes, control tower, hangar, drop-off road and parking
+- `play/schools.js`, `play/schoolrooms.js` and `play/schools3d.js`: SMU, TCU, the University of Houston, Judson and Harlingen High, and the bigger campuses of UT, Texas State and New Braunfels High. Every school is one entry in the `SCHOOLS` list at the top of `schools.js`, so that is where to add, move or rename one
 - `play/football.js` and `play/football3d.js`: the bigger Alamodome and the other football fields, playing catch with friends, and watching a game together from the stands
 - `play/festival.js` and `play/festival3d.js`: the Austin City Limits festival by Zilker Park, with its five stages, the bands and their original songs, the crowd, and watching a show
 - `play/gridiron.js`: the football game that plays itself: 11 on 11, with the same plays for everyone who watches

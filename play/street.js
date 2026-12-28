@@ -13,6 +13,7 @@ street = (() => {
 
   // ---------- Building doors ----------
   function doorOf(o, kind) { // where the door is, which way it faces and how big it is
+    const own = schools?.door(o); if (own) return own;
     if (campus?.doors.includes(o)) return {x: o.x, y: o.y + 4.8, a: Math.PI / 2, w: [8340, 8110, 7880, 8290].includes(o.y) ? 19 : 34, h: 39, pair: ![8340, 8110, 7880, 8290].includes(o.y), color: '#1c1b20', trim: '#e6b422'};
     const real = view3d?.doors?.(o) || [], one = real.reduce((a, d) => !a || dist(d, me) < dist(a, me) ? d : a, null); // the closest of the doors you can see
     if (one) return {...one, a: Math.PI / 2, ...(LANDMARKS.includes(o) ? {big: true, out: Math.abs(one.x - o.x) > 130 ? 40 : Math.max(40, o.y + 92 - one.y)} : {})};
@@ -96,7 +97,7 @@ street = (() => {
   let talk = null, tip = null; const met = p => p.who ||= {name: pick(NAMES), kind: pick(Object.keys(KINDS)), mood: 0, n: Math.floor(rand(3)), hz: 130 + rand(230)};
   const here = () => inside || me, free = () => me.foot && !me.swim && !me.fishing && !steps && !race && !campus?.busy() && !boss?.busy();
   function near(r = 48, facing = true) { // the person in front of you
-    if (!free() || inside) return null; const list = [...people, ...(campus?.near(me, 200) ? campus.folks() : [])].filter(p => !p.down && !p.held && !(p.jog != null) && dist(p, me) < r && (!facing || Math.abs(angle(Math.atan2(p.y - me.y, p.x - me.x) - me.a)) < 1.2)); return list.sort((a, b) => dist(a, me) - dist(b, me))[0] || null;
+    if (!free() || inside) return null; const list = [...people, ...(campus?.near(me, 200) ? campus.folks() : []), ...(schools?.folks() || [])].filter(p => !p.down && !p.held && !(p.jog != null) && dist(p, me) < r && (!facing || Math.abs(angle(Math.atan2(p.y - me.y, p.x - me.x) - me.a)) < 1.2)); return list.sort((a, b) => dist(a, me) - dist(b, me))[0] || null;
   }
   const greet = (r, facing) => { const p = near(r, facing); return !p ? null : me.gun ? {label: 'Rob them', run: () => mug(p)} : p.panic > clock ? null : {label: p.who ? 'Talk to ' + p.who.name : 'Talk', run: () => meet(p)}; };
   let poses = []; const pose = (p, name, secs) => { rest(p); poses.push({p, was: p.act, t: clock + secs}); p.act = name; p.actAt = clock; p.freeze = clock + secs; }, rest = p => { poses = poses.filter(q => { if (p ? q.p !== p : q.t > clock) return true; q.p.act = q.was; q.p.freeze = 0; }); }; // hold a pose for a moment, then go back to what they were doing
