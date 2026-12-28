@@ -18,7 +18,6 @@ const gridiron = (() => {
   const MOVES = {juke: [.42, .42], spin: [.5, .42], stiff: [.6, .46], hurdle: [.55, .42], dive: [.34, 1]}; // how long each takes, and how likely a tackler still brings you down
 
   // opt is for the story, and only for games you play alone. quarter: seconds on the clock. edge and help: how good the other team and your own team are, 1 is normal. burn: how fast the clock runs while the other team has the ball. aim: how far your throws stray, 1 is normal.
-  // start: begin in the middle of a game, {quarter, clock, score, spot: yards from your own goal line when you have the ball. Without it there is a kickoff}. last: the quarter it ends after. loud: the crowd is too loud to change the play at the line.
   // drill: practice from the same spot over and over, {spot, defense: 'none', 'cover' or 'rush', plays, over: () => true when it is finished, log: what happened on each play}
   function create(seed, names, you = -1, opt = {}) {
     const QUARTER = opt.quarter || FULL, {drill} = opt;
@@ -185,16 +184,16 @@ const gridiron = (() => {
       if (g.phase === 'play' || g.phase === 'line' && !/kickoff|xp/.test(g.kind) && !yours()) g.clock = Math.max(0, round(g.clock - STEP * RUSH * (g.away ? opt.burn || 1 : 1)));
     }
     function whistle() { // the end of a quarter. True when play does not simply go on
-      if (g.quarter === 4 && opt.last !== 4 && g.score[0] === g.score[1] && !g.extra) { g.extra = true; g.clock = QUARTER; g.quarter = 5; g.note = 'Tied up. Overtime!'; kickoff(g.receive); return true; }
-      if (g.quarter >= (opt.last || 4)) { g.over = true; g.phase = 'over'; g.won = g.score[0] === g.score[1] ? -1 : g.score[0] > g.score[1] ? 0 : 1; g.note = g.won < 0 ? 'It ends in a tie' : `${names[g.won]} win!`; for (const m of g.men) { m.down = false; m.act = ''; } cheer(g.won, 3); return true; }
+      if (g.quarter === 4 && g.score[0] === g.score[1] && !g.extra) { g.extra = true; g.clock = QUARTER; g.quarter = 5; g.note = 'Tied up. Overtime!'; kickoff(g.receive); return true; }
+      if (g.quarter >= 4) { g.over = true; g.phase = 'over'; g.won = g.score[0] === g.score[1] ? -1 : g.score[0] > g.score[1] ? 0 : 1; g.note = g.won < 0 ? 'It ends in a tie' : `${names[g.won]} win!`; for (const m of g.men) { m.down = false; m.act = ''; } cheer(g.won, 3); return true; }
       if (g.quarter === 2) { g.quarter = 3; g.clock = QUARTER; kickoff(g.receive); g.note = 'The second half'; return true; } g.quarter++; g.clock = QUARTER; return false;
     }
-    if (drill) { again(); for (const m of g.men) { m.x = m.tx; m.y = m.ty; } } else if (opt.start) { const {quarter = 1, clock = QUARTER, score, spot} = opt.start; Object.assign(g, {quarter, clock}); if (score) g.score = [...score]; if (spot == null) { kickoff(1 - g.receive); g.note = 'Kickoff is next'; } else { g.team = you; g.spot = (spot - HALF) * dir(you); firstDown(); next(); for (const m of g.men) { m.x = m.tx; m.y = m.ty; } } } else { kickoff(1 - g.receive); g.note = 'Kickoff is next'; }
+    if (drill) { again(); for (const m of g.men) { m.x = m.tx; m.y = m.ty; } } else { kickoff(1 - g.receive); g.note = 'Kickoff is next'; }
     const time = () => { const c = Math.ceil(g.clock); return `${Math.floor(c / 60)}:${String(c % 60).padStart(2, '0')}`; };
     // ---------- What quarterback.js can do ----------
-    g.call = play => { if (!g.huddle) return; g.huddle = false; g.pick = play; if (play.kick) lineUp(play.kick); else g.kind = play.routes ? 'pass' : 'run'; }; g.audible = () => { if (!opt.loud && yours() && g.phase === 'line' && !g.pick?.kick) { g.huddle = true; g.hike = false; } };
+    g.call = play => { if (!g.huddle) return; g.huddle = false; g.pick = play; if (play.kick) lineUp(play.kick); else g.kind = play.routes ? 'pass' : 'run'; }; g.audible = () => { if (yours() && g.phase === 'line' && !g.pick?.kick) { g.huddle = true; g.hike = false; } };
     g.throwTo = (to, power) => { g.fling = {to, power}; }; g.dump = () => { g.fling = {away: true}; }; g.dodge = dodge; g.moving = moving; g.far = () => Math.round(67 - g.spot * dir(g.team)); // how long a field goal would be
-    g.step = step; g.dir = dir; g.noisy = !!opt.loud; g.time = time; g.title = () => `${names[0]} ${g.score[0]}, ${names[1]} ${g.score[1]}`;
+    g.step = step; g.dir = dir; g.time = time; g.title = () => `${names[0]} ${g.score[0]}, ${names[1]} ${g.score[1]}`;
     g.text = () => g.over ? `Final. ${g.note}` : `${g.quarter > 4 ? 'OT' : 'Q' + g.quarter} ${time()}. ${g.phase === 'dead' || g.kind === 'kickoff' || g.kind === 'xp' ? g.note : `${names[g.team]} ball, ${ORD[g.down - 1]} and ${g.goal >= HALF - g.spot * dir(g.team) - .01 ? 'goal' : Math.max(1, Math.round(g.goal))} at ${where(g.spot)}`}`;
     return g;
   }

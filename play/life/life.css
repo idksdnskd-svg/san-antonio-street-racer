@@ -5,7 +5,7 @@
 #era dl{display:grid;grid-template-columns:auto 1fr;gap:7px 22px;margin:0 0 20px;font-size:18px} #era dt{color:#cdbbd6} #era dd{margin:0;font-weight:700}
 @media(prefers-reduced-motion:reduce){#era{animation:none}} @media(max-height:480px){#era canvas{display:none} #era h2{font-size:32px} #era p,#era dl{font-size:16px;margin-bottom:12px}}
 body:has(#era:not([hidden])) :is(#stick,#bar,#ring,#sack){display:none!important}
-#picks:has(.noted){grid-template-columns:1fr} #picks small{display:block;font-weight:500;font-size:14px;opacity:.85;margin-top:1px} #picks button:disabled{opacity:.55}
+#picks:has(.noted){grid-template-columns:1fr} #picks small{display:block;font-weight:500;font-size:14px;opacity:.85;margin-top:1px} #picks button:disabled{opacity:1;color:#d9cbe2}
 #phone .life .pair{display:flex;justify-content:space-between;gap:10px;padding:4px 0;border-top:1px solid #e7e9ee} #phone .life .pair:first-of-type{border-top:0} #phone .life .pair b{font-size:15px;text-align:right;white-space:nowrap} #phone .life .up b{color:#157a42} #phone .life .down b{color:#a3231a}
 #phone .life p{margin:8px 0 0;color:#555b66;font-size:14px} #phone .life .meter{margin:6px 0 4px} #phone .life .stat{display:grid;grid-template-columns:1fr auto} #phone .life .stat .meter{grid-column:1/3} #phone .life .stat b{font-size:15px}
 #phone .life .replies{display:grid;gap:6px;margin:-2px 0 12px 26px} #phone .life .bub.mine{background:#1c63d6;color:#fff;margin:0 0 12px 40px;border-radius:16px 16px 4px 16px} #phone .life .late{margin:-4px 0 10px;font-size:13px}
