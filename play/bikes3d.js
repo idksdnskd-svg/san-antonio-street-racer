@@ -65,7 +65,7 @@
     k.brake = mesh(q.stop, M.brake, body, false); k.brake.visible = false; k.wheels = []; k.all = []; [s.rear, s.front].forEach((x, i) => { const hub = new T.Group(), roll = new T.Group(), w = q.wheel[i]; roll.rotation.order = 'YZX'; mesh(w.tyre, M.tyre, roll, true); mesh(w.rim, q.style === 'sport' ? M.black : M.chrome, roll, false); mesh(w.disc, M.disc, roll, false); hub.add(roll); hub.position.set(x, s.r, 0); body.add(hub); k.all.push(roll);
       if (i) { if (q.style !== 'tall') mesh(front(s), double(q.paint), hub, false); k.wheels.push(hub); } });
     if (!far) for (const f of [1, -1]) { const t = mesh(plate1, GFX.badge(MODEL_OF[c.kind].brand), detail, false); t.position.set(q.tag[0], q.tag[1], f * q.tag[2]); t.rotation.y = f > 0 ? 0 : Math.PI; }
-    return Object.assign(k, {body, detail, driver, bike: true, far: !!far, roofY: q.top * Z, radius: s.r * Z, back: (s.rear - s.r) * Z});
+    return Object.assign(k, {body, detail, driver, saddle: s, bike: true, far: !!far, roofY: q.top * Z, radius: s.r * Z, back: (s.rear - s.r) * Z});
   }
   const plate1 = new T.PlaneGeometry(6.4, 1.1), doubles = new Map(), double = m => { if (!doubles.has(m)) doubles.set(m, Object.assign(m.clone(), {side: T.DoubleSide})); return doubles.get(m); }, guards = new Map();
   const front = s => { if (!guards.has(s)) guards.set(s, new T.CylinderGeometry(s.r + .8, s.r + .8, s.thin * 2 + .5, 14, 1, true, Math.PI * .84, Math.PI * .6).rotateX(Math.PI / 2)); return guards.get(s); };

@@ -36,6 +36,7 @@ A 3D open-world driving game that runs in the browser. Plain HTML and JavaScript
 - `play/roadside.js` and `play/roadside3d.js`: the countryside along the freeways: real exits with frontage roads, shops and shopping centers, billboards, wind pumps and pump jacks
 - `play/sports.js` and `play/sports3d.js`: seeing your friends play sports: their moves, the balls they throw, hit and kick, who they play against, and their fishing lines
 - `play/together.js`: the traffic and the car crashes that friends near each other share
+- `play/rides.js` and `play/rides3d.js`: getting into a friend's car or onto the back of their motorcycle, and how a passenger sits, holds on and leans
 - `play/net.js`: multiplayer. `play/p2p.js` connects players directly to each other through [PeerJS](https://peerjs.com) and its free public matchmaking server
 
 To run it on your own computer, start any web server in this folder, for example `python3 -m http.server`, and open the address it prints.

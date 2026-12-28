@@ -101,3 +101,5 @@
   :root{--tall:max(100%,min(100lvh,calc(100% + env(safe-area-inset-top))))}
   html{height:var(--tall)} :is(#gl,#game,#shade,#title,#finale){height:var(--tall);bottom:auto}
 }
+/* Riding with a friend: they have the pedals */
+.riding #bar :is(#up,#down,#left,#right,#run,#shoot,#jump,#gun,#aim,#sit){display:none!important}

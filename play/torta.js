@@ -80,7 +80,7 @@ torta = (() => {
   }
   const beside = c => ({x: c.x - Math.sin(c.a) * 34, y: c.y + Math.cos(c.a) * 34}); // the passenger's side
   function out(dt) {
-    const d = date, {her, p, spot} = d, riding = !me.foot || !!me.boat, v = Math.hypot(me.vx, me.vy); d.quiet -= dt;
+    const d = date, {her, p, spot} = d, riding = aboard() || !!me.boat, v = Math.hypot(me.vx, me.vy); d.quiet -= dt;
     if (d.stage === 'pickup') {
       if (clock > d.until) { const {r} = d; loved(r, -22); later(r, line(SWEET.stood)); date = null; return; } if (inside) return; const n = dist(me, d.at); if (n < 260) { her.act = 'wave'; her.a += angle(Math.atan2(me.y - her.y, me.x - her.x) - her.a) * Math.min(1, dt * 5); } else her.act = null;
       if (n > (me.foot ? 75 : 110) || v > 70 || me.gun || me.swim) return; if (stars()) { if (clock > msgUntil) say(p.name, 'Lose the police first. I will be right here.', 3); return; }

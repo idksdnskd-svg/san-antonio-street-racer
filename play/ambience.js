@@ -51,7 +51,7 @@ ambience = (() => {
   // ---------- Ten times a second: how loud everything is from where you stand ----------
   function mix(dt) {
     if (!au || au.ctx.state !== 'running') return; if (!kit) { build(); kit.close = v => { const g = au.ctx.createGain(), p = au.ctx.createStereoPanner?.(); g.gain.value = v; if (p) { p.pan.value = rand(1.6) - .8; g.connect(p); p.connect(kit.glass); } else g.connect(kit.glass); setTimeout(() => (p || g).disconnect(), 9000); return g; }; }
-    const riding = !me.foot, boat = !!me.boat, open = riding && isBike(me), muffled = inside || (riding && !open), quiet = off();
+    const riding = aboard(), boat = !!me.boat, open = riding && isBike(me.ride?.m || me), muffled = inside || (riding && !open), quiet = off();
     soft(kit.level.gain, quiet ? 0 : inside ? inside.room.arena ? 0 : ROOM : riding ? open ? BIKE : CAR : boat ? BIKE : LOUD * (festival?.on() ? .35 : 1), quiet ? .1 : .3); soft(kit.glass.frequency, muffled ? inside ? 600 : 900 : 18000, .2); if (quiet || inside?.room.arena) return;
     survey(); const day = .45 + .55 * (save.time > 6 && save.time < 21 ? 1 : 0), down = me.under ? .6 : 1; soft(kit.roll.gain, (.2 * city + .08 * town + .025 * wild) * day * down, 1.2);
     if ((kit.blow -= dt) < 0) { kit.blow = 1.8 + rand(3.5); kit.gust = .3 + rand(.7); } const wind = (wild + .4 * town + .1 * city) * down; // gusts come and go
