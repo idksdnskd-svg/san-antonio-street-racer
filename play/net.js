@@ -104,7 +104,7 @@ net = (() => {
     if (invite && now > invite.until) invite = null; if (asked && now > asked.until) { say('No answer', 'They did not take the race this time.', 4); asked = null; tell({rq: null}); }
     if (held && !race) { if (!held.over) tell({rg: {id: held.id, n: -1, t: 0}}); held = null; }
     const host = [mine, ...mates.keys()].sort()[0]; if (host && host !== mine) { const t = mates.get(host)?.time; if (t != null && Math.abs((t - save.time + 36) % 24 - 12) > .25) save.time = t; }
-    if (me.act === 'wave' && now > waveUntil) me.act = null; if (now - sentAt > (crash?.loose().some(b => !b.asleep) ? 50 : 80) || lastWhere !== myRoom()) push(); if (sayUntil && now > sayUntil) drawLog();
+    if (me.act === 'wave' && now > waveUntil && !campus?.busy()) me.act = null; /* on the podium campus.js decides when the waving ends */ if (now - sentAt > (crash?.loose().some(b => !b.asleep) ? 50 : 80) || lastWhere !== myRoom()) push(); if (sayUntil && now > sayUntil) drawLog();
   }
   function downed(by) { count++; tell({ko: {i: count, by: by.id}}); note2(`${by.name} took you down`); safe = clock + 5; caught('You are down', `${by.name} got you.`, .05); } // health.js calls this when another player landed the last hit
   const resting = () => !!title?.shown() || !$('menu').hidden || document.hidden || !!story?.talking(); // your game stands still
