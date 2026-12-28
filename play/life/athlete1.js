@@ -52,7 +52,7 @@
 
   // ---------- National Signing Day ----------
   const offers = l => { const c = career(), yes = qualifies(), short = [c.rating < UT.rating && `a rating of ${UT.rating}, and you are at ${Math.floor(c.rating)}`, c.interest < UT.interest && `interest of ${UT.interest}, and you are at ${Math.floor(c.interest)}`].filter(Boolean).join(', and '); return {yes, short}; };
-  const sign = (id, name) => l => { l.flags.college = id; l.school = `${name}, class of 2031`; career().school = id; };
+  const sign = (id, name) => l => { l.flags.college = id; l.school = `${name}, class of 2031`; career().school = id; story.athlete?.enroll(); };
   const missions = [
     {id: 'coach', title: 'Meet the coach', giver: 'coach', at: 'field', gain: {coach: 5, discipline: 2}, next: 'Tryouts are next',
       invite: 'This is Coach Garza at East Central. Your mom says you can throw. I say come show me. Hornet stadium.',
@@ -87,7 +87,7 @@
 
   story.chapter({path: 'athlete', n: 1, title: 'Friday Night Lights', missions, end: l => {
     const c = career(), q = c.season, where = l.flags.college === 'ut' ? 'the University of Texas' : 'Texas State University';
-    story.finale({count: 'Athlete, chapter 1 complete', name: 'Friday Night Lights', paint: caps, stay: 'Enjoy the summer', words: `${q.won} ${q.won === 1 ? 'win' : 'wins'} and ${q.lost} ${q.lost === 1 ? 'loss' : 'losses'}, ${q.yards} passing yards, ${q.scores} touchdown ${q.scores === 1 ? 'pass' : 'passes'} and ${percent(q)}% of your throws caught.${l.flags.champion ? ' State champions.' : ''} You signed with ${where} on a full scholarship, and you graduated from East Central High School. Freshman year is the next chapter, and it is still being made. Until then San Antonio is yours, and your save will carry on from here.`,
-      done: () => { story.text('mom', 'I am leaving your room exactly how it is. Even the smell.'); say('High school graduate', 'The whole city is open to you now. New chapters will show up in your Career app.', 9); }});
+    story.finale({count: 'Athlete, chapter 1 complete', name: 'Friday Night Lights', paint: caps, stay: 'Enjoy the summer', words: `${q.won} ${q.won === 1 ? 'win' : 'wins'} and ${q.lost} ${q.lost === 1 ? 'loss' : 'losses'}, ${q.yards} passing yards, ${q.scores} touchdown ${q.scores === 1 ? 'pass' : 'passes'} and ${percent(q)}% of your throws caught.${l.flags.champion ? ' State champions.' : ''} You signed with ${where} on a full scholarship, and you graduated from East Central High School. Freshman year is next. Until then, San Antonio is yours.`,
+      done: () => { story.text('mom', 'I am leaving your room exactly how it is. Even the smell.'); say('High school graduate', 'The whole city is open to you now. When you are ready for college, talk to Mom.', 9); }});
   }});
 }
