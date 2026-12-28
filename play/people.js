@@ -230,6 +230,7 @@
     if (p.down) { m.inner.rotation.z = Math.PI / 2; m.inner.position.set(16, 4, 0); m.arms[0].rotation.set(1.2, 0, 0); m.arms[1].rotation.set(-.8, 0, .5); m.knees[0].rotation.z = -.7; m.head.rotation.set(0, .5, 0); return; }
     if (p.swim) return swim(m, p, d, dt); if (m.wade || m.rise) p.sit || p.boat ? m.wade = m.rise = 0 : climb(m, dt);
     if (f) return fish(m, f, still);
+    if (p.bedding) return GFX.bedding(m, p);
     if (p.lie) { m.inner.rotation.z = Math.PI / 2; m.inner.position.set(16.5, p.lift + 2.9, 0); m.head.rotation.set(0, 0, .12); for (const i of [0, 1]) { const s = i ? 1 : -1; m.legs[i].rotation.set(0, 0, p.act === 'press' ? -.9 : .02); m.knees[i].rotation.z = p.act === 'press' ? -.62 : -.04; m.arms[i].rotation.set(s * .16, 0, .1 + breathe * .04); m.elbows[i].rotation.z = i ? .5 : .15; } if (p.act === 'press') benchPress(m, p, dt); return; }
     if (m.horn) m.horn.visible = false; if (p.sit) { m.inner.position.y = -7 + (p.lift || 0); for (const i of [0, 1]) { m.legs[i].rotation.set(0, 0, 1.34); m.knees[i].rotation.z = -1.34; m.arms[i].rotation.set(0, 0, .75 + Math.sin(still * 1.3 + i * 2) * .06); m.elbows[i].rotation.z = .8; } if (p.act) seated(m, p); return; }
     if (p.lift) m.inner.position.y += p.lift;

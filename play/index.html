@@ -787,6 +787,7 @@ function action() {
     if (!me.swim && castSpot()) return {label: 'Go fishing', run: startFishing};
     const door = near9(me).find(b => !b.solid && Math.hypot(me.x - clamp(me.x, b.x - b.w, b.x + b.w), me.y - clamp(me.y, b.y - b.d, b.y + b.d)) < 36);
     if (door) return {label: 'Go inside', run: () => goIn(door, door.kind, ROOMS[door.kind].name)};
+    const love = torta?.action(); if (love) return love;
     const any = street?.greet(66, false); if (any) return any; if (street?.reach()) return {label: street.label(), run: footKey};
     return {label: '', run: () => say('Nothing to do here', save.weed ? 'Walk up to someone with a green dot to sell weed.' : 'Walk up to any building, car or person. Stores, dealers, cars and houses are on the map.')};
   }
@@ -1298,6 +1299,7 @@ function hud() {
   { const alt = me.foot && !race ? cozy?.alt() : null; $('sit').hidden = !alt || !!alt.plain; if (alt) $('sit').textContent = W(alt.label + ' (X)'); if (cozy?.busy()) { $('foot').textContent = W('Get up (F)'); $('gun').hidden = true; } }
   if (market?.busy()) $('foot').textContent = W(market.off());
   if (runover?.busy()) $('foot').hidden = $('gun').hidden = true;
+  document.body.classList.toggle('scene', !!torta?.scene());
   $('arm').textContent = pack?.status() || ''; $('race').textContent = W(act.label + ' (E)'); controls?.round(); if (clock > msgUntil) $('msg').replaceChildren(); net?.hud();
 }
 
@@ -1378,6 +1380,7 @@ hud(); requestAnimationFrame(loop);
 <script src="bikes3d.js"></script>
 <script src="people.js"></script>
 <script src="clothes3d.js"></script>
+<script src="seat3d.js"></script>
 <script src="stores3d.js"></script>
 <script src="interiors3d.js"></script>
 <script src="world3d.js"></script>

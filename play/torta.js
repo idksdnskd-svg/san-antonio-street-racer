@@ -3,7 +3,7 @@
 // singles.js holds the people and their words. Everything you did is kept in save.torta, and time is counted in seconds played, so nothing happens while you are away
 torta = (() => {
   const DAY = 600, line = a => a[Math.floor(Math.random() * a.length)], who = id => SINGLES.find(p => p.id === id), now = () => save.played || 0, esc = s => String(s).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`), first = s => s[0].toUpperCase() + s.slice(1);
-  const S = () => save.torta ||= {rel: {}, out: {}, wait: {}, likes: 0}; // rel: everyone you matched with. out: who you passed on, and when they come back. wait: likes still being decided
+  const globalMe = () => me, S = () => save.torta ||= {rel: {}, out: {}, wait: {}, likes: 0}; // rel: everyone you matched with. out: who you passed on, and when they come back. wait: likes still being decided
   const rels = () => Object.entries(S().rel).map(([id, r]) => ({p: who(id), r})).filter(q => q.p), rel = id => S().rel[id], loved = (r, n) => { r.love = clamp(r.love + n, 0, 100); };
   const LIVE = ['match', 'dating', 'steady'], live = r => LIVE.includes(r.stage), steadies = () => rels().filter(q => q.r.stage === 'steady');
   let view = 'deck', open = '', date = null, panel = null, buzz = 0, flash = null; // view: the page of the app. open: whose chat. date: the one you are on. panel: what she is saying
@@ -24,12 +24,23 @@ torta = (() => {
     log(r, false, m.w); if (m.ask != null) r.ask = m.ask; if (m.stage) r.stage = m.stage; if (m.end) { r.q = []; r.ask = null; r.stage = 'over'; r.until = now() + DAY * 4; }
     chime([988, 1319], .09); if (reading(p.id)) return; r.fresh = (r.fresh || 0) + 1; if (clock > msgUntil && !panel) say(p.name, m.w, 4.5);
   }
-  const touch = r => { r.last = now(); r.nag = 0; }, chatsLeft = (p, r) => r.told < p.chats.length;
+  const touch = r => { r.last = now(); r.nag = r.sent = 0; }, chatsLeft = (p, r) => r.told < p.chats.length;
   function nextChat(p, r, wait) { if (!chatsLeft(p, r)) return false; const i = r.told++; later(r, p.chats[i][0], wait, {ask: i}); return true; }
-  const answers = (p, i) => { const all = p.chats[i].slice(1), n = p.id.length + p.age + i * 2; return [0, 1, 2].map(k => all[(n % 2 ? 2 * k + n : k + n) % 3]); }; // the best answer is not always the first one
-  function answer(p, r, k) { const [words, like, back] = answers(p, r.ask)[k]; r.ask = null; log(r, true, words); loved(r, [-9, 5, 13][like]); touch(r); later(r, back); if (r.love <= 0) { later(r, 'I do not think we are a match after all. Good luck out there.', 3, {end: 1}); } }
+  const topic = (p, i) => i[0] === 'h' ? SWEET.asks[+i.slice(1)] : p.chats[i]; // a number is one of her own chats, h and a number is something she asks about you once she is your girlfriend
+  const answers = (p, i) => { const all = topic(p, i).slice(1), n = p.id.length + p.age + (+String(i).replace('h', '')) * 2; return [0, 1, 2].map(k => all[(n % 2 ? 2 * k + n : k + n) % 3]); }; // the best answer is not always the first one
+  function answer(p, r, k) { const [words, like, back, after] = answers(p, r.ask)[k]; r.ask = null; if (after) r.recall = {at: now() + DAY * (1 + Math.random()), w: after}; log(r, true, words); loved(r, [-9, 5, 13][like]); touch(r); later(r, back); if (r.love <= 0) { later(r, 'I do not think we are a match after all. Good luck out there.', 3, {end: 1}); } }
   function small(p, r) { // a little text, once in a while. Too many in a row and she tells you
     const quick = now() - (r.sweet ?? -1e9) < DAY * .35, [mine, back] = line(SWEET.smalltalk); log(r, true, mine); touch(r); if (quick) return later(r, line(SWEET.busy)); r.sweet = now(); loved(r, r.stage === 'steady' ? 6 : 4); later(r, back);
+  }
+  // ---------- Your girlfriend texts you first. She asks about you, remembers what you said, and wants to come over ----------
+  const homes = () => SHOPS.filter(h => h.type === 'home' && save.houses.includes(h.id ?? h.tier)), nearHome = () => inside && homes().includes(inside.place) ? inside.place : closest(homes()), WISH = ['over', 'drive'];
+  function starts(p, r) { // one text, whichever fits best right now
+    const t = now(), send = (w, more = {}) => { buzz = t; r.sent = (r.sent || 0) + 1; r.next = t + DAY * (.4 + Math.random() * .35); r.q.push({at: t + .5, w, ...more}); }; if (r.recall && t > r.recall.at) { const {w} = r.recall; r.recall = null; return send(w); }
+    if (!date && t > (r.wish || 0)) { r.wish = t + DAY * 1.3; return homes().length ? send(line(SWEET.over2), {ask: 'over'}) : send(line(SWEET.drive), {ask: 'drive'}); }
+    let left = SWEET.asks.map((_, i) => i).filter(i => !(r.asked ||= []).includes(i)); if (!left.length) { r.asked = []; left = SWEET.asks.map((_, i) => i); } if (Math.random() < .25) return send(line(SWEET.news)); const i = line(left); r.asked.push(i); send(SWEET.asks[i][0], {ask: 'h' + i});
+  }
+  function wish(p, r, yes) { // you answer when she asks to come over, or to go for a drive
+    const over = r.ask === 'over'; r.ask = null; if (yes) return over ? invite(p, r, 'Come over!') : hang(p, r, 'I am on my way'); log(r, true, 'Not tonight, but soon'); touch(r); loved(r, -2); later(r, line(SWEET.another));
   }
   function flowers(p, r) { if (save.cash < 30) return; save.cash -= 30; log(r, true, 'I sent you something. Look outside.'); const soon = now() - (r.bloom ?? -1e9) < DAY; r.bloom = now(); touch(r); loved(r, soon ? 2 : 12); later(r, soon ? 'More flowers? My kitchen is a garden now.' : line(SWEET.flowers), 4); chime([659, 880]); }
 
@@ -56,9 +67,10 @@ torta = (() => {
     for (const {p, r} of rels()) {
       while (r.q.length && r.q[0].at <= t) { const m = r.q.shift(); arrive(p, r, m); if (m.end) break; }
       if (r.stage === 'ghosted') { haunt(p, r); continue; } if (r.stage === 'over') { if (t > r.until) delete s.rel[p.id]; continue; } if (date?.p === p || r.q.length) continue;
-      const steady = r.stage === 'steady', gap = (t - r.last) / DAY, calm = t - buzz > 100; // calm: never more than one worried text at a time
+      const steady = r.stage === 'steady'; if (steady && r.next == null) { r.next = t + 35; r.wish = t + 90; } const gap = (t - r.last) / DAY, calm = t - buzz > 100; // calm: never more than one worried text at a time
       if (gap > [steady ? 1.6 : 2.6, steady ? 3 : 4.5, steady ? 5 : 6.5][r.nag] && calm) { buzz = t; const n = r.nag++; if (n > 1) { breakup(p, r); continue; } loved(r, steady ? [-7, -14][n] : -5); r.q.push({at: t + .5, w: line(n ? SWEET.slower : SWEET.slow)}); }
       else if (steady && calm && (t - Math.max(r.lastDate, r.moan || 0)) / DAY > 3.5) { buzz = r.moan = t; loved(r, -9); r.q.push({at: t + .5, w: line(SWEET.restless)}); }
+      else if (steady && r.ask == null && t > r.next && (r.sent || 0) < 3 && calm) starts(p, r);
       else if (steady && !r.nag && r.love >= 60 && calm && (t - (r.gift || 0)) / DAY > 1.5) { r.gift = t; const id = line(['brisket', 'pandulce', 'fruitbowl', 'taquito']); if (pack?.add(id)) { buzz = t; r.q.push({at: t + .5, w: `${line(SWEET.gift)} (${pack.ITEMS[id].name})`}); } }
       if (r.stage !== 'match' && r.love <= 0 && !r.q.length) breakup(p, r);
     }
@@ -71,12 +83,67 @@ torta = (() => {
     const words = spot.kind === 'view' ? `Want to go see ${spot.name}?` : `Dinner tonight? I was thinking ${spot.name}.`; view = 'chat'; log(r, true, words); touch(r); if (r.love < 20) return later(r, line(SWEET.shy));
     later(r, line(spot.kind === 'view' ? SWEET.sure : SWEET.yes)); const at = curb(me, 500, 2300), her = Object.assign(body(p), {x: at.stand.x, y: at.stand.y, a: Math.PI / 2}); date = {p, r, spot, her, at, stage: 'pickup', until: clock + 420, fun: spot.kind === p.fav ? 2 : spot.kind === p.nope ? -2 : 1, path: [], quiet: 6, v: 0};
   }
-  function cancel(cost = 12) { if (!date) return; const {p, r} = date; loved(r, -cost); if (date.stage === 'pickup') { log(r, true, 'Something came up. Can we do it another day?'); later(r, 'Oh. Okay. Sure.'); } else later(r, 'I got a ride home. We should talk.'); shut(); date = null; }
-  function bail(title, words, cost) { const {p, r} = date; loved(r, -cost); say(title, words, 6); shut(); later(r, 'I got home safe. That was a LOT.', 8); r.lastDate = now(); touch(r); date = null; }
+  // Hanging out: no plan. She comes to your house, or you pick her up, and she stays with you until one of you says goodnight
+  function hang(p, r, words) { view = 'chat'; log(r, true, words); touch(r); later(r, line(SWEET.sure2)); const at = curb(me, 500, 2300); date = {p, r, spot: {kind: 'hang', name: 'Hang out'}, her: Object.assign(body(p), {girl: true, x: at.stand.x, y: at.stand.y, a: Math.PI / 2}), at, stage: 'pickup', until: clock + 420, fun: 1, path: [], quiet: 6, v: 0, did: {}}; }
+  function invite(p, r, words) {
+    const h = nearHome(); if (!h) return; view = 'chat'; log(r, true, words); touch(r); const here = inside?.place === h; later(r, line(here ? SWEET.near : SWEET.coming)); const at = h.road ? {x: h.x + 30, y: h.y + 26} : {x: h.x, y: h.y + 40};
+    date = {p, r, spot: {kind: 'home', name: h.name, place: h}, her: Object.assign(body(p), {girl: true, ...at, a: Math.PI / 2}), at, stage: 'porch', until: clock + 900, knock: here ? clock + 9 : 0, fun: 1, path: [], quiet: 6, v: 0, did: {}}; if (!here) say(`${p.name} is coming over`, `Meet her at ${h.name}. Follow the line.`, 6);
+  }
+  function porch() { // she is at your door
+    const d = date, {her, p, r, spot} = d; if (clock > d.until) { loved(r, -12); later(r, 'I waited on your porch for a while. I went home.'); date = null; return; }
+    if (inside?.place === spot.place) { if (!d.knock) d.knock = clock + .8; if (clock > d.knock && !street?.busy() && !stars()) { chime([196, 196, 196], .14); begin(line(SWEET.hello)); } return; } if (inside) return;
+    const n = dist(me, her); if (n < 330) { her.act = me.foot ? null : 'wave'; her.a += angle(Math.atan2(me.y - her.y, me.x - her.x) - her.a) * .1; if (!d.told) { d.told = true; say(p.name, line(SWEET.door), 4); } } else her.act = null;
+  }
+  function begin(words) { const d = date; d.stage = 'hang'; d.path = []; d.since = clock; d.quiet = 12; d.her.act = null; d.riding = !me.foot || !!me.boat; msgUntil = 0; say(d.p.name, words, 5); cheated(); }
+  function indoors(dt) { // she walks where you walk, sits down next to you, and dances when you dance
+    const d = date, {her} = d; if (d.room !== inside) { d.room = inside; d.path = []; Object.assign(her, {x: clamp(inside.x + (inside.y > roomH() - 60 ? 30 : 0), 24, roomW() - 24), y: inside.y > roomH() - 60 ? inside.y : roomH() - 34, a: -Math.PI / 2, sit: 0, lift: 0, set: null, auto: true, act: null}); if (dist(her, inside) > 60) d.path = [{x: her.x, y: her.y}]; if (!inside.people.includes(her)) inside.people.push(her); }
+    if (her.act === 'dance' || her.act === 'cook') { if (her.act === 'dance' && cozy.state()?.mode !== 'dance') her.act = null; return; } const seat = cozy.state();
+    if (seat && seat.mode === 'sit') { if (!her.sit && !her.tried) { her.tried = true; const s = cozy.seats().filter(s => s.item === seat.item && s.mode === 'sit' && dist(s, inside) > 12 && !inside.people.some(q => q !== her && !q.down && dist(q, s) < 18)).sort((a, b) => dist(a, inside) - dist(b, inside))[0]; if (s && dist(her, inside) < 170) Object.assign(her, {x: s.x, y: s.y, a: s.a, sit: 1, set: s, lift: (s.top / 1.45 - 8.1) * .8, back: {x: her.x, y: her.y}}); } return; }
+    her.tried = false; if (her.sit) { Object.assign(her, her.back, {sit: 0, set: null, lift: 0}); d.path = []; } follow(dt);
+  }
+  const spare = kind => inside?.room.items.some(i => i[0] === kind), ours = () => !!inside && homes().includes(inside.place), over = () => date?.stage === 'hang' && !!inside && inside.people.includes(date.her) && !date.her.down;
+  const credit = (what, n) => { if (!date.did[what]) { date.did[what] = true; date.fun += 1; loved(date.r, n); } touch(date.r); };
+  function together() { // what the two of you can do
+    if (!date) return {label: '', run: () => {}}; const {p, her} = date;
+    return {label: `Talk to ${p.name}`, run: () => {
+      her.a = Math.atan2((inside || me).y - her.y, (inside || me).x - her.x); const picks = [['Talk for a while', () => { const n = line(SWEET.asks.map((q, i) => i).filter(i => i !== date.lastTalk)); date.lastTalk = n; quiz(p, SWEET.asks[n], () => { shut(); credit('talk', 4); }); }]], stove = inside?.room.items.find(i => ['stove', 'cabinets', 'kitchen'].includes(i[0]));
+      if (inside && spare('sofa') && spare('tv')) picks.push(['Watch TV together', () => { shut(); const s = cozy.seats().filter(s => s.kind === 'sofa' && !inside.people.some(q => q !== her && dist(q, s) < 18))[0]; if (!s) return; if (her.sit) Object.assign(her, her.back, {sit: 0, lift: 0}); her.tried = false; Object.assign(her, {x: s.x + 60, y: s.y + 30}); cozy.settle(s); if (!cozy.channel()) cozy.action()?.run(); after(2.6, () => date && say(p.name, line(SWEET.tv), 4)); credit('tv', 5); }]);
+      if (ours() && stove) picks.push(['Cook together', () => { shut(); const [, x, y, w, h] = stove, u = clamp(x + w / 2, 60, roomW() - 60), v = y + h + 17; cozy.clear(); Object.assign(inside, {x: u - 14, y: v}); Object.assign(her, {x: u + 16, y: v, a: -Math.PI / 2, sit: 0, lift: 0, act: 'cook', actAt: clock}); Object.assign(me, {a: -Math.PI / 2, act: 'cook', actAt: clock}); date.path = []; date.still = date.rest = date.mine = clock + 4; after(4, () => { if (!date) return; health = 1; say(p.name, line(SWEET.cook), 4); }); credit('cook', 5); }]);
+      if (inside) picks.push(['Dance', () => { shut(); cozy.clear(); if (her.sit) Object.assign(her, her.back, {sit: 0, lift: 0}); cozy.settle({kind: 'dance', mode: 'dance', x: inside.x, y: inside.y, a: Math.PI / 2, top: 0}); Object.assign(her, {act: 'dance', actAt: clock, a: Math.PI / 2}); if (dist(her, inside) < 30) her.x += her.x > inside.x ? 22 : -22; date.rest = 0; say(p.name, line(SWEET.dance), 4); credit('dance', 5); }]); else picks.push(['Take a picture together', () => { shut(); me.act = 'selfie'; me.actAt = clock; date.still = date.mine = clock + 1.6; const n = 8 + Math.floor(rand(25)); save.followers += n; say(p.name, `Send me that one! (+${n} followers)`, 4); credit('photo', 4); }]);
+      picks.push(['Say goodnight', () => bye()], ['Never mind', shut]); tell(line(SWEET.hangs), picks); }};
+  }
+  function bye(words = line(SWEET.bye)) { // she goes home happy
+    const {p, r, her} = date, long = clock - date.since > 90; loved(r, long ? 8 : 3); r.lastDate = now(); r.moan = 0; r.wish = now() + DAY * 1.3; touch(r); shut(); cozy?.clear(); Object.assign(her, {sit: 0, lift: 0, set: null, act: 'wave', actAt: clock, girl: false}); leaving = {her, t: clock + 14, room: inside}; date = null; say(p.name, words, 5); chime([523, 659, 784]); later(r, line(SWEET.home), 40);
+  }
+  const rider = () => date && !inside && !me.foot && !me.boat && (date.stage === 'ride' || date.stage === 'hang') ? date.her : null; // who is in the seat next to you
+  const action = () => date?.stage === 'hang' && !inside && me.foot && !me.gun && dist(date.her, me) < 70 && !stars() ? together() : null;
+
+  // ---------- By the bed. You both sit down, lie back and pull the covers up, and the screen goes dark the moment you are lying down ----------
+  let scene = null; const E3 = v => { v = clamp(v, 0, 1); return v * v * (3 - 2 * v); }, STEPS = {walk: 1.5, sit: 2.4, scoot: 4.2, cover: 5.1, down: 8.3, dark: 9.1, wake: 10.6, end: 11.6};
+  const bedside = item => over() && ours() && date.r.stage === 'steady' && !panel && !cozy.busy() ? {label: 'Get freaky', run: () => freaky(item)} : null;
+  function freaky(item) {
+    if (stars()) return say('Not now', 'Lose the police first.', 3); const [, x, y, w, h] = inside.room.items[item], {her, p} = date, side = inside.x <= her.x ? -1 : 1, gap = Math.min(w / 4, 27), mid = x + w / 2, tight = inside.room.items.some(i => i[0] !== 'rug' && i[1] < x + w && i[1] + i[3] > x && i[2] > y + h - 5 && i[2] < y + h + 28); for (const k in keys) keys[k] = false; mouse.down = false; me.gun = false; me.vx = me.vy = 0; if (phone?.shown()) phone.close(); msgUntil = 0;
+    scene = {t: 0, bed: {x: mid, y: y + h / 2, w, h, rest: y + 48}, room: inside, who: [[me, inside, side], [her, her, -side]].map(([q, at, s]) => ({q, at, s, from: {x: at.x, y: at.y}, x: mid + s * gap, foot: y + h + (tight ? 9 : 17)}))}; Object.assign(her, {act: null, sit: 0, lift: 0, set: null}); me.act = null; date.path = []; say(p.name, line(SWEET.bed), 3);
+  }
+  function play(dt) {
+    const c = scene, was = c.t, S1 = STEPS; c.t += dt; const {t, bed} = c; if (inside !== c.room || !date || date.her.down) { stop(); return; }
+    if (t < S1.dark) for (const {q, at, s, from, x, foot} of c.who) {
+      const walk = E3(t / S1.walk), sit = E3((t - S1.walk) / (S1.sit - S1.walk)), scoot = E3((t - S1.sit) / (S1.scoot - S1.sit)), back = E3((t - S1.cover) / (S1.down - S1.cover)), way = Math.hypot(x - from.x, foot - from.y); at.x = from.x + (x - from.x) * walk; const edge = foot - 26 * sit; at.y = t < S1.walk ? from.y + (foot - from.y) * walk : edge + (bed.rest - edge) * scoot;
+      if (t < S1.walk) { q.a = walk < .8 && way > 12 ? Math.atan2(foot - from.y, x - from.x) : q.a + angle(Math.PI / 2 - q.a) * .25; if (way > 12) q.step += dt * way / S1.walk / 14; } else q.a += angle(Math.PI / 2 - q.a) * Math.min(1, dt * 9);
+      if (t >= S1.walk) { q.lie = scoot > .5 ? 1 : 0; q.lift = 11.9 + (25 / 1.45 - 11.9) * sit; q.bedding = {back: back * .84, thigh: sit, knee: 1 - scoot, look: s * .5 * (1 - back * .3)}; }
+    }
+    c.up = .42 * E3((t - S1.sit - .5) / (S1.cover - S1.sit - .5)) + .58 * E3((t - S1.cover) / (S1.down - S1.cover)); if (was < S1.dark && t >= S1.dark) { c.up = 0; sleep(); msgUntil = 0; $('msg').replaceChildren(); for (const {q, at, from} of c.who) { Object.assign(q, {bedding: null, lie: 0, sit: 0, lift: 0, a: Math.PI / 2}); Object.assign(at, from); } }
+    if (was < S1.wake && t >= S1.wake) { const {p, r} = date; credit('bed', 6); r.lastDate = now(); say(p.name, line(save.time < 12 ? SWEET.morning : SWEET.evening), 5); } if (t > S1.end) stop();
+  }
+  function stop() { if (!scene) return; for (const {q} of scene.who) Object.assign(q, {bedding: null, lie: 0, lift: 0}); scene = null; if (date) date.path = []; }
+  const covers = () => scene && scene.up > 0 ? {...scene.bed, top: 25.5, up: scene.up, color: inside.room.pal?.quilt || inside.room.pal?.accent || '#c2336d', folk: scene.who.map(w => w.at)} : null;
+  function draw() { if (!scene) return; const S1 = STEPS, a = clamp(Math.min((scene.t - S1.down) / (S1.dark - S1.down - .1), (S1.end - scene.t) / (S1.end - S1.wake)), 0, 1); if (a <= 0) return; g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = `rgba(6,4,8,${a})`; g.fillRect(0, 0, g.canvas.width, g.canvas.height); g.restore(); }
+  function cancel(cost = 12) { if (!date) return; if (date.stage === 'hang') return bye(); if (date.stage === 'porch') { const {p, r} = date; loved(r, -cost); log(r, true, 'Something came up. Can we do it another day?'); later(r, 'Oh. Okay. Sure.'); date = null; return; } const {p, r} = date; loved(r, -cost); if (date.stage === 'pickup') { log(r, true, 'Something came up. Can we do it another day?'); later(r, 'Oh. Okay. Sure.'); } else later(r, 'I got a ride home. We should talk.'); shut(); date = null; }
+  function bail(title, words, cost) { const {p, r, her} = date; loved(r, -cost); say(title, words, 6); shut(); stop(); if (inside && !her.down) inside.people = inside.people.filter(q => q !== her); later(r, 'I got home safe. That was a LOT.', 8); r.lastDate = now(); touch(r); date = null; }
   const speak = words => { if (clock < msgUntil && date.quiet > -8) return; say(date.p.name, words, 4); date.quiet = 13 + rand(12); };
   function follow(dt) { // on foot she walks where you walked, a few steps behind
-    const {her, path} = date; if (!me.swim && (!path.length || dist(path.at(-1), me) > 9)) path.push({x: me.x, y: me.y}); while (path.length > 90) path.shift(); if (dist(her, me) > 700 && path.length) Object.assign(her, path[0]);
-    const go = path[0], far = dist(her, me); if (!go || far < 34) { her.a += angle(Math.atan2(me.y - her.y, me.x - her.x) - her.a) * Math.min(1, dt * 5); return; } const d = dist(her, go), v = Math.min(d, clamp(far * 2.4, 90, 300) * dt); her.a += angle(Math.atan2(go.y - her.y, go.x - her.x) - her.a) * Math.min(1, dt * 9); if (d > .01) { her.x += (go.x - her.x) / d * v; her.y += (go.y - her.y) / d * v; her.step += v / 14; } if (d < 7) path.shift();
+    const {her, path} = date, me = inside || globalMe(), near = inside ? 46 : 34; if (!me.swim && (!path.length || dist(path.at(-1), me) > 9)) path.push({x: me.x, y: me.y}); while (path.length > 90) path.shift(); if (dist(her, me) > 700 && path.length) Object.assign(her, path[0]);
+    const go = path[0], far = dist(her, me); if (!go || far < near) { her.a += angle(Math.atan2(me.y - her.y, me.x - her.x) - her.a) * Math.min(1, dt * 5); return; } const d = dist(her, go), v = Math.min(d, clamp(far * 2.4, 90, inside ? 240 : 300) * dt); her.a += angle(Math.atan2(go.y - her.y, go.x - her.x) - her.a) * Math.min(1, dt * 9); if (d > .01) { her.x += (go.x - her.x) / d * v; her.y += (go.y - her.y) / d * v; her.step += v / 14; } if (d < 7) path.shift();
   }
   const beside = c => ({x: c.x - Math.sin(c.a) * 34, y: c.y + Math.cos(c.a) * 34}); // the passenger's side
   function out(dt) {
@@ -84,19 +151,20 @@ torta = (() => {
     if (d.stage === 'pickup') {
       if (clock > d.until) { const {r} = d; loved(r, -22); later(r, line(SWEET.stood)); date = null; return; } if (inside) return; const n = dist(me, d.at); if (n < 260) { her.act = 'wave'; her.a += angle(Math.atan2(me.y - her.y, me.x - her.x) - her.a) * Math.min(1, dt * 5); } else her.act = null;
       if (n > (me.foot ? 75 : 110) || v > 70 || me.gun || me.swim) return; if (stars()) { if (clock > msgUntil) say(p.name, 'Lose the police first. I will be right here.', 3); return; }
-      her.act = null; d.stage = 'ride'; d.riding = riding; d.path = []; d.quiet = 9; chime([659, 784, 988]); say(p.name, `Hi! You look nice. ${spot.kind === p.fav ? `${spot.name}! How did you know?` : spot.kind === p.nope ? `So, ${spot.name}. Okay. I will find something.` : `${spot.name}? Let us go.`}`, 5); return;
+      if (spot.kind === 'hang') return begin(line(SWEET.pick)); her.act = null; d.stage = 'ride'; d.riding = riding; d.path = []; d.quiet = 9; chime([659, 784, 988]); say(p.name, `Hi! You look nice. ${spot.kind === p.fav ? `${spot.name}! How did you know?` : spot.kind === p.nope ? `So, ${spot.name}. Okay. I will find something.` : `${spot.name}? Let us go.`}`, 5); return;
     }
     if (stars()) { d.heat = (d.heat || 0) + dt; if (!d.law) { d.law = true; const wild = p.vibe === 'racer'; d.fun += wild ? 1 : -2; msgUntil = 0; d.quiet = -9; speak(line(SWEET.law[wild ? 'racer' : 'calm'])); } if (d.heat > (p.vibe === 'racer' ? 90 : 40)) return bail(`${p.name} got out`, 'This is too much police for one evening.', 18); }
+    if (d.stage === 'hang') { if (clock - d.since > DAY * 1.5) return bye('I have work early. This was the best night. Text me!'); if (d.room && !inside) { d.room = null; d.riding = riding; d.path = []; Object.assign(her, {x: me.x - 20, y: me.y + 14, sit: 0, lift: 0, set: null, act: null, auto: false}); } if (inside) return inside.room.arena ? undefined : indoors(dt); }
     if (inside) { if (d.stage === 'ride' && inside.place === spot.place && spot.kind !== 'view' && !street?.busy()) sitDown(); return; }
     if (riding !== d.riding) { d.riding = riding; d.path = []; if (!riding && parked) Object.assign(her, beside(parked), {a: parked.a}); else if (!riding) Object.assign(her, {x: me.x - 20, y: me.y + 14}); }
     if (!riding) follow(dt);
     else { // how you drive matters
       if (d.v > 260 && v < d.v * .55 && d.quiet < 20) { d.fun -= .7; d.bumps = (d.bumps || 0) + 1; msgUntil = 0; d.quiet = -9; speak(line(SWEET.crash)); if (d.bumps > 7) return bail(`${p.name} got out`, 'She would rather walk than crash again.', 15); } else if (v > 640 && !d.zoom) { d.zoom = true; const wild = p.vibe === 'racer'; d.fun += wild ? 1.5 : -.5; speak(line(SWEET.quick[wild ? 'racer' : 'calm'])); } else if (d.quiet < 0 && clock > msgUntil) speak(line(SWEET.ride)); d.v += (v - d.v) * Math.min(1, dt * 9);
     }
-    const near = dist(me, goal()); if (near < 330 && !d.told) { d.told = true; say(spot.name, spot.kind === 'view' ? 'Park, get out and walk up to it together.' : 'Park, get out and go inside together.', 5); }
+    if (d.stage === 'hang') return; const near = dist(me, goal()); if (near < 330 && !d.told) { d.told = true; say(spot.name, spot.kind === 'view' ? 'Park, get out and walk up to it together.' : 'Park, get out and go inside together.', 5); }
     if (spot.kind === 'view' && !riding && (near < 150 || dist(me, spot) < 230) && dist(her, me) < 70 && v < 60 && !me.gun && !stars() && !street?.busy() && !street?.talking() && !story?.talking()) lookAround();
   }
-  const goal = () => { if (!date || race) return null; if (date.stage === 'pickup') return {x: date.at.x, y: date.at.y, r: 95}; if (date.stage !== 'ride') return null; const {place, kind} = date.spot; if (kind === 'view' || !place.road) return {x: place.x, y: place.y + 70, r: 120}; return me.foot ? {x: place.x, y: place.y + 25, r: 60} : {x: place.road.x, y: place.road.y, r: 95}; };
+  const goal = () => { if (!date || race) return null; if (date.stage === 'porch') { const {place} = date.spot; if (inside || dist(me, place) < 130) return null; return me.foot || !place.road ? {x: place.x, y: place.y + 25, r: 60} : {x: place.road.x, y: place.road.y, r: 95}; } if (date.stage === 'pickup') return {x: date.at.x, y: date.at.y, r: 95}; if (date.stage !== 'ride') return null; const {place, kind} = date.spot; if (kind === 'view' || !place.road) return {x: place.x, y: place.y + 70, r: 120}; return me.foot ? {x: place.x, y: place.y + 25, r: 60} : {x: place.road.x, y: place.road.y, r: 95}; };
 
   // ---------- What she says, and what you can answer. It uses the same panel as every other conversation ----------
   const shut = () => { if (!panel) return; panel = null; $('talk').hidden = true; document.activeElement?.blur?.(); };
@@ -107,7 +175,7 @@ torta = (() => {
   }
   const choose = i => { const run = panel?.picks[i]?.[1]; if (run && clock - panel.at > .12) run(); };
   function key(e) {
-    if (e.repeat) return; const n = /^(?:Digit|Numpad)([1-9])$/.exec(e.code); if (n) { e.preventDefault(); return choose(n[1] - 1); } if (panel.picks.length === 1 && ['KeyE', 'Enter', 'Space'].includes(e.code)) { e.preventDefault(); return choose(0); }
+    if (e.repeat || !panel) return; const n = /^(?:Digit|Numpad)([1-9])$/.exec(e.code); if (n) { e.preventDefault(); return choose(n[1] - 1); } if (panel.picks.length === 1 && ['KeyE', 'Enter', 'Space'].includes(e.code)) { e.preventDefault(); return choose(0); }
     const step = {ArrowDown: 2, KeyS: 2, ArrowUp: -2, KeyW: -2, ArrowRight: 1, KeyD: 1, ArrowLeft: -1, KeyA: -1}[e.code]; if (!step) return; e.preventDefault(); const all = [...$('picks').children], i = all.indexOf(document.activeElement); all[i < 0 ? 0 : clamp(i + step, 0, all.length - 1)]?.focus();
   }
   const mixed = list => list.map(q => [Math.random(), q]).sort((a, b) => a[0] - b[0]).map(q => q[1]);
@@ -157,16 +225,19 @@ torta = (() => {
   // ---------- Every frame ----------
   function tick(dt) {
     if (!dt) return; if ((slow += dt) > .5) { slow = 0; upkeep(); } if (soon.length) { const due = soon.filter(q => clock > q.t); soon = soon.filter(q => clock <= q.t); for (const q of due) q.run(); }
-    if (leaving) { const h = leaving.her; h.act = clock < leaving.t - 12 ? 'wave' : null; if (!h.act) { h.x += Math.cos(h.a) * 60 * dt; h.y += Math.sin(h.a) * 60 * dt; h.step += 60 * dt / 14; } if (clock > leaving.t || dist(h, me) > 900) leaving = null; }
-    if (!date) return; if (date.rest && clock > date.rest) { date.rest = 0; date.her.act = null; } if (date.mine && clock > date.mine) { date.mine = 0; me.act = null; }
+    if (scene) return play(dt);
+    if (leaving?.room) { const h = leaving.her, u = roomW() / 2, v = roomH() - 10; h.act = clock < leaving.t - 12 ? 'wave' : null; if (inside !== leaving.room) leaving = null; else if (!h.act) { const d = Math.hypot(u - h.x, v - h.y); h.a = Math.atan2(v - h.y, u - h.x); if (d < 10) { inside.people = inside.people.filter(q => q !== h); leaving = null; } else { h.x += (u - h.x) / d * 110 * dt; h.y += (v - h.y) / d * 110 * dt; h.step += 110 * dt / 14; } } }
+    else if (leaving) { const h = leaving.her; h.act = clock < leaving.t - 12 ? 'wave' : null; if (!h.act) { h.x += Math.cos(h.a) * 60 * dt; h.y += Math.sin(h.a) * 60 * dt; h.step += 60 * dt / 14; } if (clock > leaving.t || dist(h, me) > 900) leaving = null; }
+    if (!date) return; if (date.rest && clock > date.rest) { date.rest = 0; date.her.act = null; } if (date.mine && clock > date.mine) { date.mine = 0; me.act = null; } if (date.stage === 'porch') return porch(); if (date.stage === 'hang' && date.her.down) return bail('What did you do?', `${date.p.name} is hurt, and it is your fault.`, 100);
     if (date.stage === 'dinner' || date.stage === 'view') { const {p} = date; if (date.her.down) return bail('What did you do?', `${p.name} is hurt, and it is your fault.`, 100); if (date.stage === 'dinner' ? inside !== date.indoors : inside || !me.foot) return date.done ? (shut(), date = null) : bail(`${p.name} is still at the table`, 'You walked out in the middle of your date.', 25); if (stars()) return bail('Date over', `${p.name} saw the police and left.`, 20); return; } out(dt);
   }
-  const hold = () => !!panel;
-  const folks = () => [...(leaving ? [leaving.her] : []), ...(date && !inside && (date.stage === 'pickup' || date.stage === 'view' || (date.stage === 'ride' && !date.riding)) ? [date.her] : [])];
-  function shot(cx, cy, room) { // you and her, side on, with room left for the panel
-    const wide = innerWidth > 700, side = room && cy > 285 ? -1 : 1, far = (room ? 128 : 92) * (wide ? 1 : 1.25), look = wide ? (room ? 40 : 26) * side : 0; return [cx + look, room ? 74 : 50, cy + far * side, cx + look, wide ? room ? 36 : 22 : room ? 14 : 2, cy];
+  const hold = () => !!panel || !!scene || (date?.still || 0) > clock;
+  const folks = () => [...(leaving && !leaving.room ? [leaving.her] : []), ...(date && !inside && (date.stage === 'pickup' || date.stage === 'view' || date.stage === 'porch' || ((date.stage === 'ride' || date.stage === 'hang') && !date.riding)) ? [date.her] : [])];
+  function shot(cx, cy, room, home) { // you and her, side on, with room left for the panel
+    const wide = innerWidth > 700, side = room && cy > 285 ? -1 : 1, far = (room ? 128 : 92) * (wide ? 1 : 1.25), look = wide ? (room ? 40 : 26) * side : 0; return [cx + look, home ? side < 0 ? 122 : 88 : room ? 74 : 50, cy + far * side * (home && side < 0 ? .8 : 1), cx + look, wide ? room ? 36 : 22 : room ? 14 : 2, cy];
   }
-  const roomCam = () => panel && inside && date?.stage === 'dinner' ? shot((inside.x + date.her.x) / 2, (inside.y + date.her.y) / 2, true) : null;
+  const roomCam = () => scene ? bedCam() : panel && inside && (date?.stage === 'dinner' || date?.stage === 'hang') ? shot((inside.x + date.her.x) / 2, (inside.y + date.her.y) / 2, true, date.stage === 'hang') : null;
+  const bedCam = () => { const {bed} = scene, s = bed.x > 320 ? -1 : 1, k = innerWidth < innerHeight ? 1.3 : 1, near = 1 - .14 * E3(scene.t / STEPS.down); return Object.assign([bed.x + s * 104 * k * near, 112 * k * near, bed.y + 118 * k * near, bed.x, 24, bed.y + 34 - 34 * E3((scene.t - STEPS.sit) / 3)], {cut: scene.t < .15}); };
   const cam = () => { if (!panel || inside || date?.stage !== 'view') return null; const {her} = date, x = (me.x + her.x) / 2, y = (me.y + her.y) / 2, a = Math.atan2(her.y - me.y, her.x - me.x), s = Math.cos(a) >= 0 ? 1 : -1, wide = innerWidth > 700, far = wide ? 88 : 105, u = Math.cos(a) * s, v = Math.sin(a) * s, o = wide ? 26 : 0; return [x + u * o - v * far, 44, y + v * o + u * far, x + u * o, wide ? 24 : 6, y + v * o]; };
 
   // ---------- Pictures ----------
@@ -213,9 +284,9 @@ torta = (() => {
   const mood = r => ({match: 'New match', dating: r.dates > 1 ? `${r.dates} dates so far` : 'One date so far', steady: 'Your girlfriend', ghosted: 'You are ghosting her', over: 'It is over'})[r.stage], unread = () => rels().reduce((n, q) => n + (q.r.fresh || 0), 0);
   const avatar = (p, size = 116) => `<canvas class="mug" width="${size}" height="${size}" data-mug="${p.id}"></canvas>`;
   const go = (v, id) => { view = v; if (id) open = id; };
-  function status() { if (!date) return ''; const {p, spot, stage} = date; return `<div class="card datecard"><b>Date with ${p.name}</b>${stage === 'pickup' ? `She is waiting for you. Follow the line and stop beside her. ${Math.max(1, Math.ceil((date.until - clock) / 60))} min left.` : `Take her to ${esc(spot.name)}.`}`; }
+  function status() { if (!date) return ''; const {p, spot, stage} = date; if (stage === 'hang' || stage === 'porch') return `<div class="card datecard"><b>${stage === 'hang' ? `Hanging out with ${p.name}` : `${p.name} is at your house`}</b>${stage === 'hang' ? 'She goes where you go. Walk up to her to talk or do something together.' : `Meet her at ${esc(spot.name)}.`}`; return `<div class="card datecard"><b>${spot.kind === 'hang' ? 'Picking up' : 'Date with'} ${p.name}</b>${stage === 'pickup' ? `She is waiting for you. Follow the line and stop beside her. ${Math.max(1, Math.ceil((date.until - clock) / 60))} min left.` : `Take her to ${esc(spot.name)}.`}`; }
   function page({btn, close, draw}) {
-    const does = (v, id) => () => { go(v, id); draw(); }, banner = date ? `${status()}<div class="acts">${btn('Cancel the date', () => { cancel(); draw(); }, false, 'quiet')}</div></div>` : '';
+    const does = (v, id) => () => { go(v, id); draw(); }, banner = date ? `${status()}<div class="acts">${btn(date.stage === 'hang' ? 'Say goodnight' : 'Cancel the date', () => { cancel(); draw(); }, false, 'quiet')}</div></div>` : '';
     if (view === 'chat' && rel(open)) return chat(btn, close, draw, banner); if (view === 'eat' && rel(open)) return where(btn, draw, close); if (view === 'chat' || view === 'eat') view = 'list';
     const n = unread(), top = `<div class="tortahead">${svg(HEART)}<h3>Torta Finder</h3></div><div class="tabs">${btn('Meet', does('deck'), false, view === 'deck' ? '' : 'quiet')}${btn(`Chats${n ? ` (${n})` : ''}`, does('list'), false, view === 'list' ? '' : 'quiet')}</div>`;
     if (view === 'list') { const all = rels().sort((a, b) => (b.r.fresh || 0) - (a.r.fresh || 0) || LIVE.indexOf(b.r.stage) - LIVE.indexOf(a.r.stage) || b.r.last - a.r.last); return `${top}<div class="body">${banner}${all.map(({p, r}) => `<div class="card item date${r.fresh ? ' new' : ''}">${avatar(p)}<div><b>${p.name}, ${p.age}</b>${mood(r)}${live(r) ? meter(r) : ''}<div class="acts">${btn(r.fresh ? `Read (${r.fresh})` : 'Open chat', does('chat', p.id))}</div></div></div>`).join('') || '<div class="card"><b>No matches yet</b>Tap the heart on somebody you like under Meet. If she likes you too, you can text and take her out.</div>'}</div>`; }
@@ -229,18 +300,19 @@ torta = (() => {
     const p = who(open), r = rel(open), then = f => () => { f(); draw(); }, typing = r.q.length && r.q[0].at - now() < 4, idle = !r.q.length, no = busy(); r.fresh = 0; let picks = '';
     if (r.stage === 'ghosted') picks = btn('"My phone fell in the river"', then(() => sorry(p, r, false)), !idle) + btn('Say sorry with flowers, $60', then(() => sorry(p, r, true)), !idle || save.cash < 60) + btn('Stay quiet', () => { go('list'); draw(); }, false, 'quiet');
     else if (r.stage === 'over') picks = '<span class="hint">She is not reading your texts any more.</span>';
+    else if (WISH.includes(r.ask)) picks = btn(r.ask === 'over' ? 'Come over!' : 'I am on my way', then(() => wish(p, r, true)), !!no || (r.ask === 'over' && !homes().length)) + btn('Not tonight, but soon', then(() => wish(p, r, false)), false, 'quiet') + (no ? `<span class="hint">${no}</span>` : '');
     else if (r.ask != null) picks = answers(p, r.ask).map(([t], k) => btn(esc(t), then(() => answer(p, r, k)))).join('');
     else picks = (chatsLeft(p, r) ? btn('Keep talking', then(() => { log(r, true, line(['So, what else is going on?', 'Tell me something.', 'How is your day going?'])); touch(r); nextChat(p, r, 2.5); }), !idle) : btn('Text something nice', then(() => small(p, r)), !idle)) + btn('Ask her out', then(() => go('eat')), !idle || !!no) + (ready(r) ? btn('Ask her to be your girlfriend', then(() => { log(r, true, 'I do not want to see anybody else. Be my girlfriend?'); official(p, r); later(r, 'YES. I am telling everybody. I am telling my BOSS.'); }), !idle, 'love') : '') + (r.dates ? btn('Send flowers, $30', then(() => flowers(p, r)), !idle || save.cash < 30, 'quiet') : '') + btn(r.stage === 'steady' ? 'Break up and ghost her' : 'Ghost her', then(() => { ghost(p, r); go('list'); }), false, 'quiet') + (no && idle && !date ? `<span class="hint">${no}</span>` : '');
     return `<div class="chathead">${avatar(p, 84)}<div><b>${p.name}, ${p.age}</b>${mood(r)}${live(r) ? meter(r) : ''}</div></div><div class="body chat">${banner}${r.log.map(m => `<div class="bub${m.m ? ' mine' : ''}">${esc(m.w)}</div>`).join('')}${typing ? `<div class="bub typing">${p.name} is typing</div>` : ''}${r.stage === 'steady' && now() - r.last > DAY ? '<div class="hint">She has not heard from you in a while.</div>' : ''}</div><div class="answers">${picks}</div>`;
   }
   function where(btn, draw) {
-    const p = who(open), r = rel(open), pick2 = s => () => { ask(p, r, s); draw(); }; return `<h3>Take ${p.name} out</h3><div class="body"><div class="card">You drive, she picks the music. Dinner costs more at nicer places, and everybody has a favorite.</div>${eats().map(s => { const [name, price, info] = EATS[s.kind]; return `<div class="card"><b>${s.kind === 'tower' ? 'Dinner at ' : ''}${esc(s.name)}</b>${info}. About $${price * 2} for two, ${miles(dist(s, me))} away.<div class="acts">${btn('Ask her to dinner', pick2(s), save.cash < price)}</div></div>`; }).join('')}${r.dates ? `<div class="card"><b>See the sights, free</b>Walk around somewhere pretty and take a picture.<div class="acts">${views().map(s => btn(esc(s.name), pick2(s), false, 'quiet')).join('')}</div></div>` : ''}</div>`;
+    const p = who(open), r = rel(open), pick2 = s => () => { ask(p, r, s); draw(); }; return `<h3>Take ${p.name} out</h3><div class="body">${r.stage === 'steady' ? `${homes().length ? `<div class="card"><b>Invite her over</b>Watch TV, cook, dance or just talk at ${esc(nearHome().name)}.<div class="acts">${btn('Ask her to come over', () => { invite(p, r, 'Want to come over?'); draw(); })}</div></div>` : ''}<div class="card"><b>Just hang out</b>Pick her up and go anywhere. ${homes().length ? '' : 'Buy a house and she can come over, too.'}<div class="acts">${btn('Ask her to hang out', () => { hang(p, r, 'Want to hang out? I will come get you.'); draw(); })}</div></div>` : ''}<div class="card">You drive, she picks the music. Dinner costs more at nicer places, and everybody has a favorite.</div>${eats().map(s => { const [name, price, info] = EATS[s.kind]; return `<div class="card"><b>${s.kind === 'tower' ? 'Dinner at ' : ''}${esc(s.name)}</b>${info}. About $${price * 2} for two, ${miles(dist(s, me))} away.<div class="acts">${btn('Ask her to dinner', pick2(s), save.cash < price)}</div></div>`; }).join('')}${r.dates ? `<div class="card"><b>See the sights, free</b>Walk around somewhere pretty and take a picture.<div class="acts">${views().map(s => btn(esc(s.name), pick2(s), false, 'quiet')).join('')}</div></div>` : ''}</div>`;
   }
   let seen = ''; function paint(box) { // after the phone draws a page: the photos, and the newest message in view
     for (const c of box.querySelectorAll('[data-mug]')) portrait(c, who(c.dataset.mug), c.width, c.height, true); for (const c of box.querySelectorAll('[data-shot]')) portrait(c, who(c.dataset.shot), c.width, c.height);
     const r = view === 'chat' && rel(open), mark = r ? open + r.log.length + (r.log.at(-1)?.w || '') + r.q.length : ''; if (mark && mark !== seen) { const b = box.querySelector('.body'); if (b) b.scrollTop = b.scrollHeight; } seen = mark;
   }
   function back() { if (view === 'eat') { view = 'chat'; return true; } if (view === 'chat') { view = 'list'; return true; } flash = null; return false; } // true when there was a page to go back to
-  const fresh = () => { shut(); date = leaving = flash = null; soon = []; buzz = 0; view = 'deck'; open = seen = ''; }, caught = () => { if (date) { shut(); const {r} = date; loved(r, -15); later(r, 'So you got arrested. On our date. I took a cab.', 6); date = null; } leaving = null; };
-  return {page, paint, back, unread, tick, folks, goal, hold, talking: () => !!panel, key, cam, roomCam, fresh, caught, portrait, choose, state: () => ({view, open, date, panel}), rel, matched: id => matched(who(id)), ask: (id, spot) => ask(who(id), rel(id), spot), eats, views};
+  const fresh = () => { shut(); stop(); date = leaving = flash = null; soon = []; buzz = 0; view = 'deck'; open = seen = ''; }, caught = () => { if (date) { shut(); stop(); const {r} = date; loved(r, -15); later(r, 'So you got arrested. On our date. I took a cab.', 6); date = null; } leaving = null; };
+  return {page, paint, back, unread, tick, folks, goal, hold, talking: () => !!panel || !!scene, action, together, bedside, rider, covers, draw, invite: id => invite(who(id), rel(id), 'Come over!'), hang: id => hang(who(id), rel(id), 'Want to hang out?'), scene: () => scene, key, cam, roomCam, fresh, caught, portrait, choose, state: () => ({view, open, date, panel}), rel, matched: id => matched(who(id)), ask: (id, spot) => ask(who(id), rel(id), spot), eats, views};
 })();

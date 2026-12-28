@@ -79,7 +79,7 @@ cozy = (() => {
   Object.assign(THINGS, {cabinets: THINGS.stove, kitchen: THINGS.stove, stacks: THINGS.books});
   const wardrobe = () => clothes?.open();
   function dance() { settle({kind: 'dance', mode: 'dance', x: inside.x, y: inside.y, a: S, top: 0}); }
-  const person = () => me.gun || rob ? null : inside.people.filter(p => !p.down && dist(p, inside) < 46).sort((a, b) => dist(a, inside) - dist(b, inside))[0], chat = p => ({label: p.who ? 'Talk to ' + p.who.name : 'Talk', run: () => street.meet(p)});
+  const person = () => me.gun || rob ? null : inside.people.filter(p => !p.down && dist(p, inside) < 46).sort((a, b) => dist(a, inside) - dist(b, inside))[0], chat = p => p.girl ? torta.together() : ({label: p.who ? 'Talk to ' + p.who.name : 'Talk', run: () => street.meet(p)});
 
   // ---------- Pool: real balls on a real table ----------
   const RAIL = 11, BALLS = ['#ffffff', '#d42a2a', '#ffd23f', '#2458c9', '#7b2fc0', '#ff7a2f', '#1f8f4a', '#16141a'];
@@ -123,7 +123,7 @@ cozy = (() => {
   // ---------- What the game asks for ----------
   function action() {
     if (dream || task) return {label: '', run: () => {}}; if (pose) { const {s} = pose; if (s.mode === 'cue') return {label: table().rolling ? '' : 'Take the shot', run: () => shoot(table())}; return POSED[s.kind]?.() || relax; }
-    if (!inside || campus?.busy()) return null; const t = roomThing(); if (t && (t.act === 'sleep' || t.act === 'show' || t.act === 'piano' || (t.act === 'lift'))) { const s = seats(inside.room).filter(s => s.item === t.item && !taken(s)).sort((a, b) => dist(a, inside) - dist(b, inside))[0]; if (s) return {label: NAMES[s.kind], run: () => settle(s)}; } return null;
+    if (!inside || campus?.busy()) return null; const t = roomThing(); if (own() && inside.room.items[t?.item]?.[0] === 'bed') { const two = torta?.bedside(t.item); if (two) return two; } if (t && (t.act === 'sleep' || t.act === 'show' || t.act === 'piano' || (t.act === 'lift'))) { const s = seats(inside.room).filter(s => s.item === t.item && !taken(s)).sort((a, b) => dist(a, inside) - dist(b, inside))[0]; if (s) return {label: NAMES[s.kind], run: () => settle(s)}; } return null;
   }
   const room = () => { const t = roomThing(); if (THINGS[t?.act]) return THINGS[t.act](); const s = seatNear(), p = person(); if (p && (!s || dist(p, inside) < reach(s))) return chat(p); if (s) return {label: NAMES[s.kind] || 'Sit down', run: () => settle(s)}; return p ? chat(p) : null; };
   function alt() { if (runover?.busy()) return null; // the X button: sit when E is busy with something else, or change how you are sitting

@@ -375,6 +375,7 @@
     if (c.hike) { m.body.position.y = c.hike[0]; m.body.rotation.z = c.hike[1]; } // a lowrider on its hydraulics
     if (m.bike) { const now = clock; GFX.lean(m, c, clamp(now - (m.leant ?? now), 0, .1)); m.leant = now; }
     crash?.pose(m, c); if (c.tow) m.amber.visible = Math.floor(clock * 4) % 2 === 0;
+    if (c === me || m.guest) GFX.passenger?.(m, c === me && !me.fares?.some(e => e.seat === 0) ? torta?.rider() : null); // your girlfriend, unless a friend already has that seat
     if (c.cop) { const on = Math.floor(clock * 6) % 2 && stars() && !(c.wreck > clock); m.red.visible = !!on; m.blue.visible = !on; }
   }
   function posePerson(p) { const lo = farOff(p, pool.get(p)?.mesh.lo, 300) && !p.act && !p.leap && !p.fight && !p.hurt && !p.hero, m = show(p, lo ? q => Object.assign(GFX.people.makeFar(q), {lo}) : GFX.people.makeNear, lookKey(p) + lo); if (!m) return; m.position.set(p.x, settleTo(m, p) + (p.hop || 0), p.y); m.rotation.y = -p.a; if (p.big) m.scale.setScalar(p.big); if (p.boat && p.fishing) m.position.y += 4; pose(m, p); const near = p === me || dist(p, me) < 480; if (m.near !== near) { m.near = near; m.traverse(o => { if (o.isMesh) o.castShadow = near; }); } }

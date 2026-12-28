@@ -9,6 +9,8 @@
 #phone .chathead{display:flex;gap:10px;align-items:center;padding:6px 16px 8px;flex:none} #phone .chathead .mug{width:46px;height:46px} #phone .chathead b{display:block;font:700 18px/1.1 Barlow,sans-serif}
 #phone .chat{display:flex;flex-direction:column;align-items:flex-start} #phone .chat>:first-child{margin-top:auto} #phone .chat .bub{margin:0 34px 7px 0} #phone .chat .mine{align-self:flex-end;margin:0 0 7px 34px;background:#c22f55;color:#fff;border-radius:16px 16px 4px 16px} #phone .chat .typing{color:#5c616b;font-style:italic} #phone .chat .card{align-self:stretch}
 #phone .answers{display:flex;flex-wrap:wrap;gap:6px;padding:7px 14px 3px;flex:none;border-top:1px solid #dfe2e7} #phone .answers button{flex:1 1 40%;text-align:center;background:#c22f55} #phone .answers button.quiet{background:#e3e6eb} #phone .answers button.love{flex-basis:100%;background:#1f7a43} #phone .answers button:disabled{background:#c9cdd4} #phone .hint{flex-basis:100%;font-size:13px;color:#5c616b;text-align:center}
+/* Nothing to press while the two of you get into bed */
+.scene #bar,.scene #ring,.scene #sack,.scene #map,.scene #stick{visibility:hidden}
 #phone .apps{align-items:start}
 /* A phone held sideways has little height, so the photo, the buttons and the top shrink to leave room for the words */
 @media(max-height:520px){#phone .tortahead,#phone .chathead .hearts{display:none} #phone .shot{flex-basis:110px;min-height:110px} #phone .shot .name{padding:18px 12px 6px} #phone .swipe button{width:44px;height:44px;min-height:0} #phone .chathead{padding:2px 16px 4px} #phone .chathead .mug{width:32px;height:32px} #phone .answers{gap:4px;padding:4px 12px 2px} #phone .answers button{min-height:32px;padding:4px 8px;font-size:13px}}
