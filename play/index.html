@@ -563,7 +563,7 @@ function walkMe(dt) {
   if (me.fishing) { me.vx = me.vy = 0; return updateFishing(dt); } if (campus?.locks() || boss?.busy()) return; if (me.boat) return boats.drive(dt); // campus.js moves you while you play a sport
   const x = (+keys.right || 0) - (+keys.left || 0), y = (+keys.down || 0) - (+keys.up || 0);
   const wet = !me.hop && (me.under || !roadAt(me)) && inRiver(me), aimed = sights?.on(), v = (aimed ? 95 : keys.boost ? 270 : 150) * (wet ? .62 : 1); if (wet && !me.swim && !save.swam) { save.swam = true; say('You are swimming', 'Hold run to swim fast. Down is backstroke. Grab any gold coins you see.', 4); } me.swim = wet;
-  if (!aimed) me.a += x * 2.9 * dt; const go = -y * (y > 0 ? .6 : 1), over = aimed ? x * .8 : 0; me.vx = (Math.cos(me.a) * go - Math.sin(me.a) * over) * v; me.vy = (Math.sin(me.a) * go + Math.cos(me.a) * over) * v; me.step += v * (go || Math.abs(over)) * dt / 14; me.back = go < 0; // left and right turn you, up and down walk. While you aim, left and right step sideways
+  if (!aimed) { me.a += x * 2.9 * dt; controls?.steer(dt); } const go = -y * (y > 0 ? .6 : 1), over = aimed ? x * .8 : 0; me.vx = (Math.cos(me.a) * go - Math.sin(me.a) * over) * v; me.vy = (Math.sin(me.a) * go + Math.cos(me.a) * over) * v; me.step += v * (go || Math.abs(over)) * dt / 14; me.back = go < 0; // left and right turn you, up and down walk. While you aim, left and right step sideways
   if (boxing(dt)) { me.vx *= .3; me.vy *= .3; const s = me.fight.step; if (s && dt) { me.vx += s[0] / dt; me.vy += s[1] / dt; } }
   moveMe(dt); reload -= dt;
   if (me.swim) { me.gun = false; paddle(me, dt); return; }
@@ -865,7 +865,7 @@ function walkRoom(dt) {
   if (campus?.stuck() || (inside.ride && clock - inside.ride < 9)) return;
   const x = (+keys.right || 0) - (+keys.left || 0), y = (+keys.down || 0) - (+keys.up || 0), q = inside, aimed = sights?.on(); let v = (aimed ? 110 : keys.boost ? 260 : 170) * dt;
   const hitting = boxing(dt); if (hitting) { const s = me.fight.step; v *= .3; if (s) { q.x += s[0]; q.y += s[1]; } }
-  if (!aimed) me.a += x * 3.1 * dt; const over = aimed ? x * .8 : 0, dy = Math.cos(me.a) * over - Math.sin(me.a) * y; q.x -= (Math.cos(me.a) * y + Math.sin(me.a) * over) * v; q.y += dy * v; const out = dy > 0; if (y || over) me.step += (-y || Math.abs(over)) * v / 14;
+  if (!aimed) { me.a += x * 3.1 * dt; controls?.steer(dt); } const over = aimed ? x * .8 : 0, dy = Math.cos(me.a) * over - Math.sin(me.a) * y; q.x -= (Math.cos(me.a) * y + Math.sin(me.a) * over) * v; q.y += dy * v; const out = dy > 0; if (y || over) me.step += (-y || Math.abs(over)) * v / 14;
   if (out && q.y > ROOM_H - 8 && Math.abs(q.x - 320) < 42) return street ? street.leave() : leaveRoom();
   for (const [kind, bx, by, w, h] of q.room.items) { if (FLAT.has(kind)) continue;
     const cx = clamp(q.x, bx, bx + w), cy = clamp(q.y, by, by + h), dx = q.x - cx, dy = q.y - cy, d = Math.hypot(dx, dy); if (d > 0 && d < 15) { q.x = cx + dx / d * 15; q.y = cy + dy / d * 15; } else if (!d) q.y = by + h + 15; }
