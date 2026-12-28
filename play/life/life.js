@@ -8,8 +8,8 @@ story = (() => {
 
   // ---------- One life. Saved inside the game's own save as save.life, and only in story saves ----------
   const VERSION = 1, TOP = 100, KEEP = 40; // KEEP: how many lines of money history to remember
-  const NEW = () => ({v: VERSION, path: '', day: 0, cur: null, done: [], flags: {}, grad: false, school: '', home: 'home', bank: 0, ledger: [], totals: {}, bills: {}, people: {}, seen: {}, inbox: [], events: {next: 3, last: {}},
-    stats: {energy: 85, happiness: 60, intelligence: 40, fitness: 40, charisma: 40, discipline: 40, reputation: 0}, career: null, was: null});
+  const NEW = () => ({v: VERSION, path: '', day: 0, cur: null, done: [], flags: {}, grad: false, out: false, school: '', home: 'home', bank: 0, ledger: [], totals: {}, bills: {}, people: {}, seen: {}, inbox: [], events: {next: 3, last: {}},
+    stats: {energy: 85, happiness: 60, intelligence: 40, fitness: 40, charisma: 40, discipline: 40, reputation: 0}, career: null, street: null, was: null});
   const merge = old => { const base = NEW(), out = {...base, ...old}; for (const k of ['flags', 'totals', 'bills', 'people', 'seen', 'stats', 'events']) out[k] = {...base[k], ...old?.[k]}; return out; };
 
   // ---------- Days ----------
@@ -17,7 +17,7 @@ story = (() => {
   const dayOf = (year, month, date) => Math.round((Date.UTC(year, month - 1, date) - EPOCH) / 864e5);
   const dateOf = (day = L().day) => { const d = new Date(EPOCH + day * 864e5); return {y: d.getUTCFullYear(), m: d.getUTCMonth(), d: d.getUTCDate(), w: d.getUTCDay()}; };
   const short = day => { const d = dateOf(day); return `${WEEK[d.w]}, ${MONTHS[d.m].slice(0, 3)} ${d.d}`; }, long = day => { const d = dateOf(day); return `${MONTHS[d.m]} ${d.d}, ${d.y}`; };
-  const BIRTHDAY = dayOf(2027, 3, 14), adult = () => !on() || L().grad && L().day >= BIRTHDAY, minor = () => !adult(); // you turn 18 in March of your senior year. Dating, bars and dealers wait until you have graduated too
+  const BIRTHDAY = dayOf(2027, 3, 14), left = (l = L()) => l.grad || l.out, adult = () => !on() || left() && L().day >= BIRTHDAY, minor = () => !adult(); // you turn 18 in March of your senior year. Dating, bars and dealers wait until high school is behind you too: grad with a diploma, out without one
 
   // ---------- Money: what you carry (save.cash), your account (bank) and a list of where it all went ----------
   const cash = n => `${n < 0 ? '-' : ''}$${Math.abs(Math.round(n)).toLocaleString('en-US')}`, funds = () => save.cash + L().bank;
@@ -122,7 +122,7 @@ story = (() => {
   function drop() { if (st) STEPS[st.kind].stop?.(st); st = null; }
   function advance(to) { const cur = L().cur; if (!cur) return; drop(); const i = to ? list.findIndex(s => s?.label === to) : -1; cur.step = i >= 0 ? i : cur.step + 1; run(); }
   function finish() {
-    const m = mission(), l = L(), c = CHAPTERS.find(c => c.missions.includes(m)); drop(); l.cur = null; list = []; if (!m.side) l.done.push(m.id); const got = []; if (m.pay) { earn(m.pay, label(m)); got.push(`+${cash(m.pay)}`); } const words = gain(m.gain); if (words) got.push(words); idle = 7; told = ''; m.after?.(l); chime([523, 659, 784, 1047]); say(`${m.side ? 'Done' : 'Mission complete'}: ${label(m)}`, [got.join(', '), m.next].filter(Boolean).join('. '), 7);
+    const m = mission(), l = L(), c = CHAPTERS.find(c => c.missions.includes(m)); drop(); l.cur = null; list = []; if (!m.side) l.done.push(m.id); const got = []; const pay = typeof m.pay === 'function' ? m.pay(l) : m.pay; if (pay) { earn(pay, label(m)); got.push(`+${cash(pay)}`); } const words = gain(m.gain); if (words) got.push(words); idle = 7; told = ''; const more = m.after?.(l); if (typeof more === 'string' && more) got.push(more); chime([523, 659, 784, 1047]); say(`${m.side ? 'Done' : 'Mission complete'}: ${label(m)}`, [got.join(', '), m.next].filter(Boolean).join('. '), 7);
     if (c && c.missions.every(q => finished(q.id))) c.end?.(l); title?.keep();
   }
   function fail(why) { // you keep your place in the mission, and it costs you something
@@ -203,7 +203,7 @@ story = (() => {
 
   const api = {
     // for the rest of the game
-    on, talking, busy, face, next, key, tick, draw, action, goal, status, task, fresh, choose, chat: talk, adult, minor, title: () => mission() ? label(mission()) : '', roam: () => !on() || !st || st.calm, waiting: () => on() && (!!L().cur?.fail || !L().cur && !!upNext()), done: () => false, beast: () => false, landed() {}, beaten() {}, posted() { if (on()) gain({charisma: .5, happiness: 1}); },
+    on, talking, busy, panel: () => on() && !talking() && st && STEPS[st.kind].panel?.(st) || null, face, next, key, tick, draw, action, goal, status, task, fresh, choose, chat: talk, adult, minor, left, title: () => mission() ? label(mission()) : '', roam: () => !on() || !st || st.calm, waiting: () => on() && (!!L().cur?.fail || !L().cur && !!upNext()), done: () => false, beast: () => false, landed() {}, beaten() {}, posted() { if (on()) gain({charisma: .5, happiness: 1}); },
     ate(n = 8) { if (on()) gain({energy: n, happiness: .5}); }, owns: p => on() && p === PLACES[L().home]?.shop, won(name) { raced = clock; if (st?.kind === 'race' && name === st.foe.name) st.won = true; }, caught() { if (!on()) return; tag = ['Police fines', 'legal']; audit(); gain({reputation: -2, happiness: -6, discipline: -2, mom: -4}); if (st && !st.calm) fail('The police got you'); },
     cars: () => on() && st && STEPS[st.kind].cars?.(st) || [], folks: () => on() && !inside ? around : [], boxes: () => on() && st && STEPS[st.kind].boxes?.(st) || [], begin: () => { for (const f of begins) f(); }, tale: l => { const p = PATHS.get(l?.path); if (!p) return 'Story, just starting'; const all = CHAPTERS.filter(c => c.path === l.path).sort((a, b) => a.n - b.n), c = all.find(c => c.missions.some(m => !l.done.includes(m.id))) || all.at(-1); return `Story: ${p.name}${c ? `, chapter ${c.n}` : ''}`; },
     // for chapters
