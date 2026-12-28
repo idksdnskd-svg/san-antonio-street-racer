@@ -20,6 +20,10 @@ The player starts at Mom's house as a high school senior and picks a path: Athle
 | `athlete1.js` | Athlete, chapter 1: Friday Night Lights |
 | `crew.js` | The underground on the Gangbanger path: street name, police attention, the crew, Rico's jobs, buyers and the steps they use |
 | `street1.js` to `street5.js` | Gangbanger, chapters 1 to 5. `street4.js` also has the fronts and the Crew app, and `street5.js` the endings, the Business app and what you do afterwards |
+| `athlete.js` | What Athlete chapters 2 to 6 share: the campus, classes and GPA, sponsors, injuries, scouts, the draft projection, game weeks and four small games |
+| `athlete2.js` to `athlete4.js` | Athlete, chapters 2 to 4: freshman, sophomore and junior year |
+| `athlete5.js` | Athlete, chapter 5: agent, combine, interview, draft night and the contract |
+| `athlete6.js` | Athlete, chapter 6: the Dallas Lone Stars, and a new season for as long as you want |
 | `events.js` | Things that happen on every path |
 | `moments.js` | More of them for grown-up life, tuition, repair payments and the monthly money summary |
 | `life.css` | The full screen cards and the phone pages |
@@ -84,6 +88,24 @@ Emma, Sofia, Madison, Isabella and Natalie are in `people.js`. The stages are St
 - `l.flags.tuition = 400` charges that much on the 10th of each month while `l.flags.college` is set and `l.flags.alum` is not.
 - The steps `{bar: rounds, title, words, verb, act, at}`, `{to: point, text, secs, foot, crate}` and `{track: tier}` come from `work.js`.
 - A player with `l.out` can take the equivalency test in the Jobs app. It sets `l.grad`.
+
+## College and pro football
+
+`story.athlete` holds what the later Athlete chapters share. `story.enroll(id)` points the places `stadium`, `class`, `lounge`, `quad` and `rivals` at the college you picked, so each mission is written once and works at all six. Rivals and schedules are in `GAMES` in `athlete.js`.
+
+- `game({...})` is a whole game week as one mission: what you do before it, the GPA check, the kickoff card, the game, and what it did for you.
+- `lecture(questions)` is a class with a grade. Under a 2.0 there is a makeup exam before the game, as often as it takes.
+- Losing never stops the story. It changes your numbers, the draft projection (`stock()` and `TIERS`) and your contract. Only the signing bonus and the checks for games you play reach the bank.
+- After high school each rating point is harder to get than the one before.
+
+## Added for these chapters, for every path
+
+- `story.card` also takes `picks` (choices), `secs` (time runs out and gives -1), `quick` (no fade) and `input: {label, value, max}`.
+- The steps `{film: {...}, result}`, `{signals: rounds, result}` and `{steady: {title, words, button, rounds, wide}, result}` are small games on a full screen card. `result` gets how many you got right.
+- `story.awards({id: {name, words}})` adds achievements and `story.award(id)` gives one. They show in Statistics.
+- `story.deposit(n, what, category)` pays into the bank instead of cash.
+- `story.travel` gets you out of the car first when the place is indoors.
+- A `game` step takes `us` (your team), `start` (`{quarter, clock, score, spot}`, to begin mid-game), `last` (the quarter it ends after) and `loud` (no changing the play). They are passed to `gridiron.js`, and without them a game there plays out exactly as before, so watched and multiplayer games do not change.
 
 ## Rules every chapter keeps
 
