@@ -34,7 +34,8 @@ const HOUSES = [
   {id: 20, name: 'Courthouse Victorian', at: ['F1', 'F3', .5], price: 6200, tier: 2, half: 98, style: 'victorian', top: 190, info: 'Built when the railroad came through, and painted like it.', look: {wall: '#b9c39a', trim: '#fdf8ea', roof: '#6b4a42', door: '#7a2f4a', accent: '#a8605a'}, inside: {skin: 'panel', back: null, wall: '#d6dcc0', trim: '#7a5a3a'}},
   {id: 21, name: 'Peanut Farm Cottage', at: ['F2', 'F4', .5], price: 4200, tier: 1, half: 96, style: 'farmhouse', top: 146, info: 'A cheerful farmhouse on the quiet side of Floresville.', look: {wall: '#e8d9a8', trim: '#fbf7ee', roof: '#8a4a3a', door: '#3f6a4a', accent: '#8a5f3c'}, inside: {wall: '#f0e2b8', trim: '#8a4a3a'}}
 ];
-const ownsHouse = p => save.houses.includes(p.id);
+const ownsHouse = p => save.houses.includes(p.id) || !!story?.owns(p); // in story mode you live somewhere without owning it
+const housePrice = p => story?.price?.(p) ?? p.price; // story mode has prices of its own
 // Where you start again after being caught: the last house you bought if it is in this part of Texas, or else the closest one you own
 function houseNear(at) {
   const far = p => p.x > 32000 || p.y > SIZE, mine = SHOPS.filter(p => p.type === 'home' && ownsHouse(p) && far(p) === far(at) && (!far(at) || dist(p, at) < 9000)).sort((a, b) => dist(a, at) - dist(b, at));

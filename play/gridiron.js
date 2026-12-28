@@ -4,7 +4,7 @@
 // start together see the same plays. When you play quarterback (you: your team's number), quarterback.js calls the plays and moves the ball carrier.
 // For friends to see the same game, nothing in here may use Math.random, Math.sin (it can differ between phones), the clock or anything about the player
 const gridiron = (() => {
-  const STEP = 1 / 30, HALF = 50, SIDE = 26.67, QUARTER = 900, RUSH = 10; // RUSH: how much faster the game clock runs than a real one
+  const STEP = 1 / 30, HALF = 50, SIDE = 26.67, FULL = 900, RUSH = 10; // FULL: seconds in a quarter. RUSH: how much faster the game clock runs than a real one
   const G = 10.7, round = v => Math.round(v * 1e4) / 1e4, len = (a, b) => Math.sqrt((a.x - b.x) ** 2 + (a.y - b.y) ** 2), lim = (v, a, b) => Math.max(a, Math.min(b, v)); // rounding keeps different phones and computers in step
   // Who plays where, as [yards behind the ball, yards across]
   const OFF = [['QB', 5, 0, 6.6], ['RB', 5.4, 2.6, 8.3], ['C', .8, 0, 5], ['G', 1, -1.9, 5], ['G', 1, 1.9, 5], ['T', 1.3, -3.8, 5], ['T', 1.3, 3.8, 5], ['WR', 1, -19, 8.8], ['WR', 1.4, 19, 8.8], ['SL', 1.6, 11.5, 8.5], ['TE', 1.2, 5.9, 7.6]];
@@ -17,11 +17,16 @@ const gridiron = (() => {
   const path = (i, y, route) => { const side = i === 1 ? -1 : y > 0 ? -1 : 1; return ROUTES[route].map(([x, u]) => [x, y + side * u]); }; // where a route goes, from a receiver who starts y yards across from the ball
   const MOVES = {juke: [.42, .42], spin: [.5, .42], stiff: [.6, .46], hurdle: [.55, .42], dive: [.34, 1]}; // how long each takes, and how likely a tackler still brings you down
 
-  function create(seed, names, you = -1) {
+  // opt is for the story, and only for games you play alone. quarter: seconds on the clock. edge and help: how good the other team and your own team are, 1 is normal. burn: how fast the clock runs while the other team has the ball. aim: how far your throws stray, 1 is normal.
+  // start: begin in the middle of a game, {quarter, clock, score, spot: yards from your own goal line when you have the ball. Without it there is a kickoff}. last: the quarter it ends after. loud: the crowd is too loud to change the play at the line.
+  // drill: practice from the same spot over and over, {spot, defense: 'none', 'cover' or 'rush', plays, over: () => true when it is finished, log: what happened on each play}
+  function create(seed, names, you = -1, opt = {}) {
+    const QUARTER = opt.quarter || FULL, {drill} = opt;
     let s = seed >>> 0; const rnd = () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }, any = l => l[Math.floor(rnd() * l.length)], bell = () => rnd() + rnd() + rnd() - 1.5;
     const g = {t: 0, seed, quarter: 1, clock: QUARTER, score: [0, 0], team: 0, spot: 0, lane: 0, down: 1, goal: 10, phase: 'line', at: 0, note: 'Kickoff is next', plays: 0, cheer: 0, loud: 0, over: false, play: null, ball: {x: 0, y: 0, h: 0, a: 0, by: null, air: null}, men: [],
       you, pad: {x: 0, y: 0, sprint: false}, wind: 1, move: null, moved: -9, huddle: false, away: false, pick: null, hike: false, fling: null, grab: -9}; // the second line is only for playing quarterback. pad: where you push, in field directions. away: a play that is not yours to call
     for (const team of [0, 1]) for (let i = 0; i < 11; i++) g.men.push({team, i, x: (i - 5) * 3, y: team ? 24 : -24, vx: 0, vy: 0, a: 0, step: rnd() * 6, skill: .95 + rnd() * .1, act: '', actAt: 0, down: false, stun: 0, tx: 0, ty: 0});
+    if (opt.edge) for (const m of g.men) m.skill *= m.team === you ? opt.help || 1 : opt.edge; g.drill = drill;
     g.receive = rnd() < .5 ? 0 : 1; if (you >= 0) g.receive = you; // who gets the first kickoff
     const dir = team => (team ? -1 : 1) * (g.quarter < 3 ? 1 : -1), off = () => g.men.filter(m => m.team === g.team), def = () => g.men.filter(m => m.team !== g.team), P = () => g.play;
     const act = (m, a) => { m.act = a; m.actAt = g.t; }, cheer = (team, n) => { g.cheer = g.t; g.loud = n; g.fan = team; };
@@ -45,7 +50,9 @@ const gridiron = (() => {
       if (kind === 'fg' || kind === 'xp') { o.forEach((m, i) => i === 0 ? put(m, 7, .6) : i === 1 ? put(m, 10, -2) : put(m, .9 + Math.abs(i - 6) * .1, (i - 6) * 1.55)); d.forEach((m, i) => i < 8 ? put(m, -1.2, (i - 3.5) * 1.7) : put(m, -5, (i - 9) * 6)); return; }
       OFF.forEach(([, back, y], i) => put(o[i], back, y)); DEF.forEach(([, back, y], i) => put(d[i], back, y)); if (kind === 'punt') { put(o[0], 13, 0); put(o[1], 6, 2); d[10].tx = lim(g.spot + f * 41, -47, 47); d[10].ty = 0; }
       const wall = f * HALF; for (const m of d) if ((m.tx - wall) * f > 6) m.tx = wall + f * 6; // nobody lines up behind the end zone
+      if (drill) for (const m of g.men) { const sits = m.team !== g.team && (drill.defense === 'none' || drill.defense === 'cover' && m.i < 5); if (sits) { m.stun = 1e9; m.x = m.tx = g.spot + (m.i - 3) * 1.6; m.y = m.ty = 31; m.vx = m.vy = 0; } }
     }
+    function again() { g.team = you; g.spot = drill.spot || 0; g.lane = 0; g.clock = QUARTER; firstDown(); next(); } // the next try of a drill
     function choose() { // what the offense calls
       const f = dir(g.team), left = HALF - g.spot * f, late = (g.quarter === 4 || g.quarter === 2) && g.clock < 200, behind = g.score[g.team] < g.score[1 - g.team];
       if (g.down === 4 && !(g.quarter === 4 && g.clock < 260 && behind && g.score[1 - g.team] - g.score[g.team] > 3)) { if (left < 36) return 'fg'; if (!(g.goal < 2 && left < 60 && rnd() < .5)) return 'punt'; }
@@ -60,7 +67,7 @@ const gridiron = (() => {
     // ---------- The snap ----------
     function snap() {
       const f = dir(g.team), o = off(), d = def(); g.phase = 'play'; g.at = g.t; g.plays++; g.play = {kind: g.kind, f, t: 0, from: g.spot, carrier: null, thrown: false, blocks: new Map(), shed: new Map(), miss: new Map(), lane: g.lane, first: g.team};
-      const p = P(); for (const m of g.men) m.act = ''; p.mine = yours() && !!g.pick; g.fling = g.move = null; if (p.mine) { p.side = g.team; p.blitz = rnd() < .22; g.clock = Math.max(1, g.clock - 25); }
+      const p = P(); for (const m of g.men) m.act = ''; p.mine = yours() && !!g.pick; g.fling = g.move = null; if (p.mine) { p.side = g.team; p.blitz = drill ? drill.defense === 'rush' : rnd() < .22; g.clock = Math.max(1, g.clock - 25); }
       if (p.mine && g.kind === 'run') p.hole = g.lane + (g.pick.hole || 0); else if (g.kind === 'run') p.hole = g.lane + any([-8, -3, -1, 1, 3, 8]) + bell(); if (g.kind === 'pass' || g.kind === 'run') g.ball.by = o[0];
       if (g.kind === 'pass') { const wide = ['go', 'slant', 'out', 'post', 'curl', 'corner', 'cross'], deep = g.goal > 12; p.routes = new Map([[o[7], any(wide)], [o[8], any(wide)], [o[9], any(['slant', 'out', 'curl', 'cross', 'seam'])], [o[10], any(['seam', 'out', 'curl', 'cross'])], [o[1], 'flat']]); if (deep) p.routes.set(o[7], 'go'); if (p.mine) p.routes = new Map(Object.entries(g.pick.routes).map(([i, route]) => [o[i], route])); p.legs = new Map(); p.wait = 1.6 + rnd() * .7; p.start = new Map([...p.routes.keys()].map(m => [m, {x: m.x, y: m.y}])); }
       if (p.mine && g.pick.keeper) carry(o[0]);
@@ -140,7 +147,7 @@ const gridiron = (() => {
     function fling(p, qb) { // your throw. A bullet gets there sooner but stays low, and a lob goes over the defenders
       const {to, power, away} = g.fling, f = p.f, b = g.ball, c = g.pad; g.fling = null; act(qb, 'throw'); b.x = qb.x; b.y = qb.y; if (away) { p.toss = true; p.target = g.men[you * 11 + 7]; return throwTo(lim(qb.x + f * 12, -58, 58), (qb.y < p.lane ? -1 : 1) * (SIDE + 5), 1.3); }
       let x = to.x, y = to.y, T = 1; for (let i = 0; i < 4; i++) { const d = Math.sqrt((x - qb.x) ** 2 + (y - qb.y) ** 2); T = lim(d / 17 + .3, .85, 2.9) * (1 - power) + lim(d / 29, .3, 2.1) * power; x = to.x + to.vx * T; y = to.y + to.vy * T; } face(qb, x, y);
-      const quick = Math.sqrt(qb.vx * qb.vx + qb.vy * qb.vy), wild = .15 + T * .35 + (quick > 4 ? .5 : 0) + (p.near < 2 ? .5 : 0); p.target = to; throwTo(lim(x + c.x * 2.2 + bell() * wild, -59.5, 59.5), lim(y + c.y * 2.2 + bell() * wild, -26, 26), T);
+      const quick = Math.sqrt(qb.vx * qb.vx + qb.vy * qb.vy), wild = .15 + T * .35 + (quick > 4 ? .5 : 0) + (p.near < 2 ? .5 : 0), stray = wild * (opt.aim || 1); p.target = to; throwTo(lim(x + c.x * 2.2 + bell() * stray, -59.5, 59.5), lim(y + c.y * 2.2 + bell() * stray, -26, 26), T);
     }
     function pass(p, o, d) {
       const f = p.f, qb = o[0], b = g.ball, legs = m => { // the receivers run their routes
@@ -150,7 +157,7 @@ const gridiron = (() => {
         const there = flyBall(), to = p.target; for (const m of o) if (p.routes.has(m)) { if (m === to) { run(m, air.x, air.y, 9.2, true); if (air.T - air.t < .45) { m.act = 'catch'; face(m, air.x0, air.y0); } } else legs(m); } else if (m !== qb) block(m, d.slice(0, 4), qb); for (const q of d) if (q.i > 3) { const near = len(q, air) < (q.i > 6 ? 22 : 9); run(q, near ? air.x - f * .5 : q.x + (air.x - q.x) * .5, near ? air.y : q.y + (air.y - q.y) * .5, (near ? 9.2 : 6.5) * q.skill); } else run(q, qb.x, qb.y, 3); qb.vx = round(qb.vx * .9);
         if (p.mine && !there && !p.toss && b.h < 2.7 && air.t > .12 && air.T - air.t > .15) for (const q of d) if (!q.down && !p.miss.has(q) && len(q, b) < 1.05) { p.miss.set(q, 99); if (rnd() < .4) { act(q, 'catch'); cheer(1 - p.first, 1); return dropped(p, b, (b.x - p.from) * f > 2 ? 'Batted down' : 'Batted down at the line'); } }
         if (!there) return; const foe = d.filter(q => !q.down).sort((x, y) => len(x, air) - len(y, air))[0], gap = len(to, air), hug = len(foe, air), out = Math.abs(air.y) > SIDE || air.x * f > 60; const p1 = out || gap > 2 ? 0 : .95 - gap * .1 - air.T * .06 - (hug < 2.4 ? .36 * (1 - hug / 2.4) + .04 : 0) + (p.mine && g.t - g.grab < .4 ? .14 : 0); p.first === g.team && (p.side = p.first);
-        if (rnd() < p1) { p.catch = true; carry(to); if (hug < 1.1 && rnd() < .55) { to.down = foe.down = true; to.actAt = foe.actAt = g.t; if (to.x * f > HALF) return end(to.x, to.y, touchdown); return stopped(to); } if (to.x * f > HALF) return end(to.x, to.y, touchdown); return; }
+        if (rnd() < p1) { p.catch = true; carry(to); if (drill) return stopped(to); if (hug < 1.1 && rnd() < .55) { to.down = foe.down = true; to.actAt = foe.actAt = g.t; if (to.x * f > HALF) return end(to.x, to.y, touchdown); return stopped(to); } if (to.x * f > HALF) return end(to.x, to.y, touchdown); return; }
         if (!out && hug < 1.3 && rnd() < (p.mine ? .2 : .13)) { cheer(1 - p.first, 2); p.kind = 'pick'; g.note = 'Intercepted!'; carry(foe, 1 - p.first); if (foe.x * f > HALF) return end(foe.x, foe.y, q => { q.then = () => { g.team = q.side; g.spot = -25 * dir(q.side); firstDown(); next(); }; g.note = 'Intercepted in the end zone!'; }); return; }
         return dropped(p, air, p.toss ? 'Thrown away' : hug < 1.6 ? 'Broken up, incomplete' : 'Incomplete');
       }
@@ -174,20 +181,20 @@ const gridiron = (() => {
       g.t = round(g.t + STEP); const {phase} = g, age = g.t - g.at; if (g.over) { for (const m of g.men) if (m.team === g.won || g.won < 0) { if (m.act !== 'cheer') act(m, 'cheer'); } return; }
       if (phase === 'line') { for (const m of g.men) { const left = Math.max(.4, (yours() ? 2 : 3.1) - age), d = len({x: m.tx, y: m.ty}, m); run(m, m.tx, m.ty, lim(d / left * 1.3, 2.6, 12), true); if (d < .5) { const f = dir(g.team); m.a = m.team === g.team ? (f > 0 ? 0 : round(Math.PI)) : f > 0 ? round(Math.PI) : 0; if (g.kind !== 'kickoff' && m.i > 1 && m.i < 7 && m.team === g.team || (m.team !== g.team && m.i < 4)) m.act = 'set'; } } if (yours() && !/fg|punt/.test(g.kind)) { if (g.hike && !g.huddle && age > .8 && (age > 4 || g.men.every(m => len({x: m.tx, y: m.ty}, m) < .8))) snap(); } else if (age > 4.1 && (age > 7 || g.men.every(m => len({x: m.tx, y: m.ty}, m) < 1))) snap(); }
       else if (phase === 'play') { playOn(); if (g.ball.by) { const m = g.ball.by; Object.assign(g.ball, {x: m.x, y: m.y, h: 1.1, a: m.a}); } apart(); }
-      else if (phase === 'dead') { for (const m of g.men) if (m.act === 'cheer') run(m, m.x, m.y, 0, true); else if (!m.down) run(m, m.x + m.vx * .4, m.y + m.vy * .4, 1.5, true); if (g.ball.by) { const m = g.ball.by; Object.assign(g.ball, {x: m.x, y: m.y, h: m.down ? .3 : 1.1}); } if (age > (g.loud > 1 && g.cheer >= g.at - .1 ? 3.6 : 1.9)) { const then = g.play.then; if (g.clock <= 0 && !/^Touchdown/.test(g.note) && whistle()) return; then(); } }
-      if (g.phase === 'play' || g.phase === 'line' && !/kickoff|xp/.test(g.kind) && !yours()) g.clock = Math.max(0, round(g.clock - STEP * RUSH));
+      else if (phase === 'dead') { for (const m of g.men) if (m.act === 'cheer') run(m, m.x, m.y, 0, true); else if (!m.down) run(m, m.x + m.vx * .4, m.y + m.vy * .4, 1.5, true); if (g.ball.by) { const m = g.ball.by; Object.assign(g.ball, {x: m.x, y: m.y, h: m.down ? .3 : 1.1}); } if (drill) { if (age > .9) { if (drill.over()) { g.over = true; g.phase = 'over'; g.won = -1; for (const m of g.men) m.down = false; } else again(); } return; } if (age > (g.loud > 1 && g.cheer >= g.at - .1 ? 3.6 : 1.9)) { const then = g.play.then; if (g.clock <= 0 && !/^Touchdown/.test(g.note) && whistle()) return; then(); } }
+      if (g.phase === 'play' || g.phase === 'line' && !/kickoff|xp/.test(g.kind) && !yours()) g.clock = Math.max(0, round(g.clock - STEP * RUSH * (g.away ? opt.burn || 1 : 1)));
     }
     function whistle() { // the end of a quarter. True when play does not simply go on
-      if (g.quarter === 4 && g.score[0] === g.score[1] && !g.extra) { g.extra = true; g.clock = QUARTER; g.quarter = 5; g.note = 'Tied up. Overtime!'; kickoff(g.receive); return true; }
-      if (g.quarter >= 4) { g.over = true; g.phase = 'over'; g.won = g.score[0] === g.score[1] ? -1 : g.score[0] > g.score[1] ? 0 : 1; g.note = g.won < 0 ? 'It ends in a tie' : `${names[g.won]} win!`; for (const m of g.men) { m.down = false; m.act = ''; } cheer(g.won, 3); return true; }
+      if (g.quarter === 4 && opt.last !== 4 && g.score[0] === g.score[1] && !g.extra) { g.extra = true; g.clock = QUARTER; g.quarter = 5; g.note = 'Tied up. Overtime!'; kickoff(g.receive); return true; }
+      if (g.quarter >= (opt.last || 4)) { g.over = true; g.phase = 'over'; g.won = g.score[0] === g.score[1] ? -1 : g.score[0] > g.score[1] ? 0 : 1; g.note = g.won < 0 ? 'It ends in a tie' : `${names[g.won]} win!`; for (const m of g.men) { m.down = false; m.act = ''; } cheer(g.won, 3); return true; }
       if (g.quarter === 2) { g.quarter = 3; g.clock = QUARTER; kickoff(g.receive); g.note = 'The second half'; return true; } g.quarter++; g.clock = QUARTER; return false;
     }
-    kickoff(1 - g.receive); g.note = 'Kickoff is next';
+    if (drill) { again(); for (const m of g.men) { m.x = m.tx; m.y = m.ty; } } else if (opt.start) { const {quarter = 1, clock = QUARTER, score, spot} = opt.start; Object.assign(g, {quarter, clock}); if (score) g.score = [...score]; if (spot == null) { kickoff(1 - g.receive); g.note = 'Kickoff is next'; } else { g.team = you; g.spot = (spot - HALF) * dir(you); firstDown(); next(); for (const m of g.men) { m.x = m.tx; m.y = m.ty; } } } else { kickoff(1 - g.receive); g.note = 'Kickoff is next'; }
     const time = () => { const c = Math.ceil(g.clock); return `${Math.floor(c / 60)}:${String(c % 60).padStart(2, '0')}`; };
     // ---------- What quarterback.js can do ----------
-    g.call = play => { if (!g.huddle) return; g.huddle = false; g.pick = play; if (play.kick) lineUp(play.kick); else g.kind = play.routes ? 'pass' : 'run'; }; g.audible = () => { if (yours() && g.phase === 'line' && !g.pick?.kick) { g.huddle = true; g.hike = false; } };
+    g.call = play => { if (!g.huddle) return; g.huddle = false; g.pick = play; if (play.kick) lineUp(play.kick); else g.kind = play.routes ? 'pass' : 'run'; }; g.audible = () => { if (!opt.loud && yours() && g.phase === 'line' && !g.pick?.kick) { g.huddle = true; g.hike = false; } };
     g.throwTo = (to, power) => { g.fling = {to, power}; }; g.dump = () => { g.fling = {away: true}; }; g.dodge = dodge; g.moving = moving; g.far = () => Math.round(67 - g.spot * dir(g.team)); // how long a field goal would be
-    g.step = step; g.dir = dir; g.time = time; g.title = () => `${names[0]} ${g.score[0]}, ${names[1]} ${g.score[1]}`;
+    g.step = step; g.dir = dir; g.noisy = !!opt.loud; g.time = time; g.title = () => `${names[0]} ${g.score[0]}, ${names[1]} ${g.score[1]}`;
     g.text = () => g.over ? `Final. ${g.note}` : `${g.quarter > 4 ? 'OT' : 'Q' + g.quarter} ${time()}. ${g.phase === 'dead' || g.kind === 'kickoff' || g.kind === 'xp' ? g.note : `${names[g.team]} ball, ${ORD[g.down - 1]} and ${g.goal >= HALF - g.spot * dir(g.team) - .01 ? 'goal' : Math.max(1, Math.round(g.goal))} at ${where(g.spot)}`}`;
     return g;
   }

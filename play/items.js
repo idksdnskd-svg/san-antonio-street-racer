@@ -54,7 +54,7 @@ pack = (() => {
   function pickUp(i) { if (eating || !bar()[i]) return; sel = i === sel ? -1 : i; if (sel >= 0) { me.gun = false; chime([420]); } draw(); }
   function hold(id) { if (eating || !find(id)) return; let i = bar().findIndex(s => s.id === id); if (i < 0) { const s = find(id); bag().splice(bag().indexOf(s), 1); bag().unshift(s); i = 0; } sel = i; me.gun = false; draw(); } // puts it in your hand, and on the bar if it was not there
   function use() { if (!bar()[sel] || eating || air?.busy() || street?.busy() || me.swim) return; me.gun = false; eating = clock || .001; draw(); }
-  function eat(id) { const q = ITEMS[id]; if (!take(id)) return; health = Math.min(1, health + q.heal); me.boost = Math.min(1, me.boost + q.zip); chime([660, 880]); say(q.name, health >= 1 ? 'You are at full health.' : q.heal ? 'That helped. You feel better.' : 'Your boost is full.', 2.5); }
+  function eat(id) { const q = ITEMS[id]; if (!take(id)) return; story?.ate(6 + q.heal * 14 + q.zip * 10); health = Math.min(1, health + q.heal); me.boost = Math.min(1, me.boost + q.zip); chime([660, 880]); say(q.name, health >= 1 ? 'You are at full health.' : q.heal ? 'That helped. You feel better.' : 'Your boost is full.', 2.5); }
   function finish() { eating = 0; const s = bar()[sel]; if (!s) return; const q = ITEMS[s.id]; if (q.sips) { s.sips = (s.sips || 0) + 1; if (s.sips < q.sips) { chime([520]); return draw(); } take(s.id); q.empty?.(); } else eat(s.id); if (!find(s.id)) sel = -1; draw(); }
   function tick() { if (eating && clock - eating > .9) finish(); if (me.gun && sel >= 0) { sel = -1; eating = 0; } bars?.tick(); draw(); }
 

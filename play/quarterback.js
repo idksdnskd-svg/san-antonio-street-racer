@@ -26,11 +26,11 @@ quarterback = (() => {
     if (!g || g.away || g.over) return 'watch'; if (g.phase === 'line') return g.huddle ? 'huddle' : g.pick?.kick ? 'watch' : 'line'; const p = g.play; if (g.phase !== 'play' || !p?.mine) return 'watch'; if (p.carrier) return p.side === g.you ? 'run' : 'watch'; return p.kind !== 'pass' || p.toss ? 'watch' : g.ball.air ? 'air' : 'pocket';
   }
   const hand = g => { const s = stage(g); return s === 'run' ? g.play.carrier : s === 'pocket' ? g.men[g.you * 11] : s === 'air' ? g.play.target : null; }; // the player you are, or are about to be
-  const choices = g => page < 0 ? ['punt', g.far() <= 58 ? 'fg' : 'deep', 'go'] : PAGES[page];
+  const choices = g => g.drill ? g.drill.plays : page < 0 ? ['punt', g.far() <= 58 ? 'fg' : 'deep', 'go'] : PAGES[page];
 
   // ---------- What the buttons do. Every device ends up here ----------
   function pickPlay(i) { const g = game(); if (stage(g) !== 'huddle') return; const key = choices(g)[i]; if (!key) return; if (key === 'go') { page = 0; return; } g.call(PLAYS[key]); if (PLAYS[key].kick) return; tell('line', 'At the line', {pad: 'Press A to snap the ball. B changes the play.', keyboard: 'Press Space to snap the ball. X changes the play.', touch: 'Tap Snap to start the play. The teal button changes it.'}); }
-  const more = () => { page = page < 0 ? 0 : (page + 1) % PAGES.length; };
+  const more = () => { if (game().drill) return; page = page < 0 ? 0 : (page + 1) % PAGES.length; };
   const snap = () => { const g = game(); g.hike = true; };
   function wind(i, by) { const g = game(); if (stage(g) !== 'pocket' || aim || !slots[i]) return; aim = {i, by, t: 0}; } // the longer you hold, the harder the throw
   function loose(by) { if (!aim || aim.by !== by) return; const g = game(), {i, t} = aim; aim = null; if (g && stage(g) === 'pocket') g.throwTo(g.men[g.you * 11 + slots[i]], clamp((t - .12) / .3, 0, 1)); }
@@ -41,7 +41,7 @@ quarterback = (() => {
     const s = stage(), quiet = run => ({label: '', run}); if (mode() === 'pad') return quiet(() => {}); return s === 'run' ? {label: 'Dive', run: () => game().dodge('dive')} : quiet(s === 'line' || s === 'air' ? main : () => {});
   }
   function alt() { // X, or the teal button
-    const s = stage(), plain = mode() === 'pad'; return s === 'huddle' ? {label: 'More plays', run: more, plain} : s === 'line' ? {label: 'Change play', run: () => { page = Math.max(0, page); game().audible(); }, plain} : s === 'pocket' ? {label: 'Throw it away', run: () => { aim = null; game().dump(); }, plain} : null;
+    const s = stage(), plain = mode() === 'pad'; return s === 'huddle' ? {label: 'More plays', run: more, plain} : s === 'line' ? game().noisy ? {label: 'Too loud', run: () => say('They cannot hear you', 'The crowd is too loud to change the play. Run what you called.', 3), plain} : {label: 'Change play', run: () => { page = Math.max(0, page); game().audible(); }, plain} : s === 'pocket' ? {label: 'Throw it away', run: () => { aim = null; game().dump(); }, plain} : null;
   }
   function key(e) { // the number keys. True when the key was for us
     const n = /^(?:Digit|Numpad)([1-6])$/.exec(e.code); if (!on() || !n) return false; if (!e.repeat) { const i = n[1] - 1; if (stage() === 'huddle') pickPlay(i); else wind(i, e.code); } return true;
@@ -58,7 +58,7 @@ quarterback = (() => {
   }
 
   // ---------- The game goes on ----------
-  function start() { page = 0; late = 0; aim = null; cut = true; shown = ''; was = true; stats = {tries: 0, caught: 0, yards: 0, scores: 0, picks: 0}; tell('start', 'You are the quarterback', {pad: 'Pick a play with X, A or B. D-pad down lists every button.', keyboard: 'Pick a play with 1, 2 or 3. Your settings list every key.', touch: 'Tap a play to pick it.'}, 7); }
+  function start() { page = 0; late = 0; aim = null; cut = true; shown = ''; was = true; stats = {tries: 0, caught: 0, yards: 0, scores: 0, picks: 0, sacks: 0, runs: 0, ran: 0, dashes: 0, long: 0}; tell('start', 'You are the quarterback', {pad: 'Pick a play with X, A or B. D-pad down lists every button.', keyboard: 'Pick a play with 1, 2 or 3. Your settings list every key.', touch: 'Tap a play to pick it.'}, 7); }
   function skip(g) { // kickoffs, extra points and the other team's drives go by in a moment
     const [mine, theirs] = [g.score[g.you], g.score[1 - g.you]], first = !g.plays; let drive = false; for (let i = 0; g.away && !g.over && i < 60000; i++) { g.step(); if (g.team !== g.you && !/kickoff|xp/.test(g.kind)) drive = true; }
     cut = true; page = 0; if (g.over) return; for (const m of g.men) { m.x = m.tx; m.y = m.ty; m.vx = m.vy = 0; } const them = football.field().teams[1 - g.you][0], n = g.score[1 - g.you] - theirs, us = g.score[g.you] - mine, at = `Your ball${first ? '. Pick a play' : ''}.`; if (us > 1) say(us > 2 ? 'Your defense scored!' : 'Two points!', at, 4); else if (n > 5) say(`${them} touchdown`, at, 4); else if (n > 2) say(`${them} field goal`, at, 4); else if (drive) say(`You stopped the ${them}`, at, 4);
@@ -69,7 +69,10 @@ quarterback = (() => {
     if (s === 'pocket') tell('pocket', 'Find someone open', {pad: 'Each receiver has a button. Tap it for a lob, hold it for a bullet.', keyboard: 'Each receiver has a number. Tap it for a lob, hold it for a bullet.', touch: 'Tap a receiver for a lob, or hold for a bullet.'}); if (s === 'run') tell('run', 'You have the ball', {pad: 'RT sprints. A stiff arms, B spins, Y hurdles, X dives, and the right stick jukes.', keyboard: 'Shift sprints, Space dodges a tackler and E dives.', touch: 'Run sprints, Dodge gets past a tackler and Dive ends the run.'});
     late += dt; while (late >= gridiron.STEP) { late -= gridiron.STEP; const before = g.phase; for (const m of g.men) { m.px = m.x; m.py = m.y; } g.step(); if (before === 'play' && g.phase === 'dead') count(g); if (before === 'dead' && g.phase === 'line') { cut = g.away; page = !g.away && g.down === 4 ? -1 : g.plays % PAGES.length; break; } } return false;
   }
-  function count(g) { const p = g.play, gain = Math.round((p.x - p.from) * p.f); if (!p.mine || p.sack || p.toss || !p.target) return; stats.tries++; if (p.kind === 'pick') stats.picks++; if (!p.catch) return; stats.caught++; stats.yards += Math.min(gain, Math.round(50 - p.from * p.f)); if (Math.abs(p.x) >= 50) stats.scores++; }
+  function count(g) {
+    const p = g.play, gain = Math.round((p.x - p.from) * p.f), mine = p.mine && (p.scramble || g.pick?.keeper); if (p.mine && p.sack) stats.sacks++; if (mine && !p.sack) { stats.runs++; stats.ran += gain; if (/^Touchdown/.test(g.note)) stats.dashes++; }
+    if (p.mine) g.drill?.log({sack: !!p.sack, away: !!p.toss, caught: !!p.catch, pick: p.kind === 'pick', threw: !!p.target && !p.toss, ran: !!mine, gain}); if (!p.mine || p.sack || p.toss || !p.target) return; stats.tries++; if (p.kind === 'pick') stats.picks++; if (!p.catch) return; stats.caught++; const yards = Math.min(gain, Math.round(50 - p.from * p.f)); stats.yards += yards; stats.long = Math.max(stats.long, yards); if (Math.abs(p.x) >= 50) stats.scores++;
+  }
   const line = () => `You threw ${stats.caught} of ${stats.tries} for ${stats.yards} yards, ${stats.scores} touchdown${stats.scores === 1 ? '' : 's'} and ${stats.picks} interception${stats.picks === 1 ? '' : 's'}.`;
 
   // ---------- The camera: behind you, looking downfield ----------
@@ -104,5 +107,5 @@ quarterback = (() => {
     const text = m === 'touch' ? '' : {huddle: m === 'pad' ? 'RB  More plays     Y  Leave' : '', line: m === 'pad' ? 'A  Snap     B  Change play' : 'Space  Snap', pocket: m === 'pad' ? 'RT  Run     RS press  Throw it away' : 'Shift  Run     Space  Dodge', air: m === 'pad' ? 'A  Catch' : 'Space  Catch', run: m === 'pad' ? 'A  Stiff arm     B  Spin     Y  Hurdle     X  Dive     RS  Juke' : 'Shift  Sprint     Space  Dodge'}[s] || ''; if (tag.textContent !== text) tag.textContent = text; tag.hidden = !text;
   }
   const flat = () => g; // the flat canvas on top of the 3D picture
-  return {on, start, advance, between: () => clamp(late / gridiron.STEP, 0, 1), cam, draw, key, pad, action, alt, leave, stage, hand: () => { const g = game(); return g && hand(g); }, line, label: () => MAIN[stage()]?.[0] || '', controls: m => LIST[m] || LIST.keyboard, plays: PLAYS};
+  return {on, start, advance, between: () => clamp(late / gridiron.STEP, 0, 1), cam, draw, key, pad, action, alt, leave, stage, hand: () => { const g = game(); return g && hand(g); }, line, stats: () => stats && {...stats}, label: () => MAIN[stage()]?.[0] || '', controls: m => LIST[m] || LIST.keyboard, plays: PLAYS};
 })();

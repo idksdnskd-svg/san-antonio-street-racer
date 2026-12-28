@@ -37,7 +37,7 @@ boss = (() => {
   function defeat() { stage('lost'); HIM.act = 'champ'; HIM.actAt = clock; chime([262, 233, 196]); }
   function tick(dt) {
     if (!dt) return; fans = Math.max(0, fans - dt); const near = !inside && dist(me, HIM) < 900; if (near && !s) { const d = dist(me, HIM), to = d < 260 ? Math.atan2(me.y - HIM.y, me.x - HIM.x) : 0; HIM.a += angle(to - HIM.a) * Math.min(1, dt * 4); const seen = sports?.him(); if (seen) { HIM.act = seen.hisAct; HIM.actAt = seen.hisAt; HIM.a = seen.hisA; } else HIM.act = d > 120 && d < 420 && Math.floor(clock / 4) % 3 === 0 ? 'wave' : null; if (d < 420 && !won() && called !== 2) { called = 2; say('The final boss', `${NAME} is at the shot put rings. Walk up and press E.`, 6); } }
-    if (!s && !called && !won() && save.mode !== 'story' && clock > 150 && !race && !inside && !stars() && !phone?.ringing()) { called = 1; phone?.text(NAME, 'I hold the shot put record, 61.2 feet. You never threw against me. I am at Mike A. Myers Stadium in Austin. Come beat me.'); }
+    if (!s && !called && !won() && !story?.on() && clock > 150 && !race && !inside && !stars() && !phone?.ringing()) { called = 1; phone?.text(NAME, 'I hold the shot put record, 61.2 feet. You never threw against me. I am at Mike A. Myers Stadium in Austin. Come beat me.'); }
     const down = !!(keys.drift || mouse.down); if (s && down && !wave) press(); wave = down; if (!s) return; if (stars() || !me.foot || inside) return stop();
     s.t += dt; me.vx = me.vy = 0; if (s.stage !== 'won') { me.x = MINE.x; me.y = MINE.y; }
     if (s.stage === 'intro') { if (s.t > 2.4) { $('big').textContent = ''; stage('his'); } }
