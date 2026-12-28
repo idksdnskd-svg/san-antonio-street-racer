@@ -158,9 +158,9 @@
   }
 
   // ---------- Lifting: where the weight is, and arms that reach for it ----------
-  const TEMPO = {press: 1.9, curl: 1.6, ohp: 1.8}, E = v => v * v * (3 - 2 * v), stick = v => v + .13 * Math.sin(v * TAU); // stick: slow in the hard middle of the push
+  const TEMPO = {press: 1.9, curl: 1.6, ohp: 1.8, squat: 2.3, dead: 2.2}, E = v => v * v * (3 - 2 * v), stick = v => v + .13 * Math.sin(v * TAU); // stick: slow in the hard middle of the push
   function effort(p) { // k: 0 at rest, 1 at the far end of the rep. strain: how hard it is right now
-    const D = TEMPO[p.act] * (p.slow || 1), t = p.auto ? (clock + p.auto) % (D + .5) : clock - (p.actAt || -99), u = clamp(t / D, 0, 1); if (p.act === 'press') return u < .4 ? {k: E(u / .4), strain: 0} : u < .48 ? {k: 1, strain: .2} : {k: 1 - stick((u - .48) / .52), strain: u < 1 ? Math.sin((u - .48) / .52 * Math.PI) : 0};
+    const D = TEMPO[p.act] * (p.slow || 1), t = p.auto ? (clock + p.auto) % (D + .5) : clock - (p.actAt || -99), u = clamp(t / D, 0, 1); if (p.act === 'press' || p.act === 'squat') return u < .4 ? {k: E(u / .4), strain: 0} : u < .48 ? {k: 1, strain: .2} : {k: 1 - stick((u - .48) / .52), strain: u < 1 ? Math.sin((u - .48) / .52 * Math.PI) : 0};
     return u < .42 ? {k: stick(u / .42), strain: Math.sin(u / .42 * Math.PI)} : u < .52 ? {k: 1, strain: .3} : {k: 1 - E((u - .52) / .48), strain: 0};
   }
   const AX = [0, 1, 2, 3, 4, 5].map(() => new T.Vector3()), M1 = new T.Matrix4(), M2 = new T.Matrix4();
@@ -176,6 +176,19 @@
     const {k, strain} = effort(p), shake = Math.sin(clock * 39) * .03 * strain; if (!m.bells) m.bells = m.elbows.map(e => { const b = bake([[new T.CylinderGeometry(.36, .36, 4.6, 10).rotateX(Math.PI / 2), '#b9c2c8', 0, 0, 0], ...[-1, 1].flatMap(s => [[new T.CylinderGeometry(1.55, 1.55, 1.7, 12).rotateX(Math.PI / 2), '#1b1c21', 0, 0, s * 2.3], [new T.CylinderGeometry(1.1, 1.1, .3, 12).rotateX(Math.PI / 2), '#f2b51d', 0, 0, s * 3.2]])], hardMat); b.position.set(.3, -7.9, 0); e.add(b); return b; });
     for (const i of [0, 1]) { const q = i ? 1 : -1; m.legs[i].rotation.set(q * -.09, 0, .1 + strain * .06); m.knees[i].rotation.z = -.2 - strain * .12; if (p.act === 'curl') { m.arms[i].rotation.set(q * -.1, 0, .02 + k * .3 + shake); m.elbows[i].rotation.z = .2 + k * 2.05 + shake; } else reachTo(m, i, lerp(1.6, .3, k), lerp(1.5, 12.9, k) + shake * 5, q * lerp(3.1, .9, k), .25, -1, q * .8); }
     m.inner.rotation.z = strain * (p.act === 'curl' ? .07 : .04); m.inner.position.y -= .25 + strain * .2; m.chest.rotation.set(0, 0, strain * .05); m.head.rotation.set(0, 0, p.act === 'ohp' ? .1 + k * .12 : -.05 - strain * .1);
+  }
+  // Squats and deadlifts: the feet stay put, the hips go down and back, and the chest leans to keep the bar over the feet
+  const BAR = {squat: [-1.8, 27.9], dead: [3.3, 6.4]}; // where the bar waits, as [in front of you, how high]
+  function crouch(m, h, n, lean) { // h: how far the thighs come up, n: how far the knees bend, lean: how far the chest tips forward
+    const x = -8.74 * Math.sin(h) - 8.2 * Math.sin(h + n), y = 8.74 * Math.cos(h) + 8.2 * Math.cos(h + n) - 16.94; m.inner.rotation.set(0, 0, 0); m.inner.position.set(x, y, 0); m.chest.rotation.set(0, 0, -lean); for (const i of [0, 1]) { m.legs[i].rotation.set((i ? -1 : 1) * .16, 0, h); m.knees[i].rotation.set(0, 0, n); } return [x, y + 19.2];
+  }
+  function backSquat(m, p) {
+    const {k, strain} = effort(p), shake = Math.sin(clock * 37) * .012 * strain; m.grip = true; crouch(m, lerp(.05, 1.66, k), -lerp(.09, 1.88, k), lerp(.06, .86, k) + strain * .1 + shake); m.head.rotation.set(0, 0, lerp(.02, .6, k) + strain * .1);
+    for (const i of [0, 1]) { const q = i ? 1 : -1; reachTo(m, i, -1.6, 1.3, q * 3.9, -.7, -1, q * .35); }
+  }
+  function deadlift(m, p) {
+    const {k, strain} = effort(p), u = 1 - k, shake = Math.sin(clock * 37) * .012 * strain, lean = lerp(-.05, .84, u) + strain * .1 + shake; m.grip = true; const [x, y] = crouch(m, lerp(.03, .98, u), -lerp(.05, 1.16, u), lean), c = Math.cos(lean), s = Math.sin(lean), dx = lerp(BAR.dead[0], 3, k) - x, dy = lerp(BAR.dead[1], 11.7, k) - y; m.head.rotation.set(0, 0, lerp(.04, .5, u) + strain * .08);
+    for (const i of [0, 1]) { const q = i ? 1 : -1; reachTo(m, i, dx * c - dy * s, dx * s + dy * c - MIDDLE, q * 1.5, -1, -.1, q * .5); } // the arms stay long, like ropes
   }
   const METALS = ['', '#f0bb2e', '#ccd3d8', '#bd7a42'];
   function wearMedal(m, place) { // a ribbon and a medal on the chest
@@ -219,7 +232,7 @@
   function bleed(m, p) { if (!m.wound) { m.wound = new T.Group(); for (const [x, y, z, a, b, c] of p.wound === 'hit' ? [...SOAK, ...CUT] : SOAK) { const q = new T.Mesh(gash, bloodMat); q.position.set(x, y, z); q.scale.set(a, b, c); m.wound.add(q); } m.chest.add(m.wound); } m.wound.visible = true; }
   const ease = (v, to, rate, dt) => v + (to - v) * (1 - Math.exp(-rate * dt));
   function pose(m, p) {
-    const t = p.step || 0, d = Math.abs(t - m.last), dt = clamp(clock - (m.when ?? clock), 0, .1), moving = d > .002, still = clock + m.seed; m.last = t; m.when = clock; m.swing += ((moving ? 1 : 0) - m.swing) * .22; if (dt > .001) m.run = ease(m.run, clamp((d * 14 / dt - 170) / 80, 0, 1), 8, dt);
+    const t = p.step || 0, d = Math.abs(t - m.last), dt = clamp(clock - (m.when ?? clock), 0, .1), moving = d > .002, still = clock + m.seed; m.last = t; m.when = clock; m.swing += ((moving ? 1 : 0) - m.swing) * .22; if (dt > .001) m.run = ease(m.run, clamp((d / dt - 8.6) / 3, 0, 1), 8, dt);
     const q = m.swing, r = m.run, breathe = Math.sin(still * 1.8) * (1 - q), f = p.fishing, lean = (.05 + .17 * r) * q; m.aim = m.batting = false; if (m.bells) for (const b of m.bells) b.visible = p.act === 'curl' || p.act === 'ohp'; if (p.medal || m.medal) wearMedal(m, p.medal); if (m.rod) m.rod.visible = !!f;
     m.inner.rotation.set(0, 0, -lean); m.inner.position.set(0, Math.abs(Math.cos(t)) * (.8 + .7 * r) * q, 0); m.chest.rotation.set(0, Math.sin(t) * (.13 + .1 * r) * q, breathe * .012); m.head.rotation.set(0, -m.chest.rotation.y + (p.hero ? 0 : Math.sin(still * .45) * Math.sin(still * .17) * .7 * (1 - q)), lean * .7 - .02);
     for (const i of [0, 1]) { const phase = t + i * Math.PI, s = Math.sin(phase); m.legs[i].rotation.set(0, 0, (s * (.52 + .32 * r) + .1 * r) * q); m.knees[i].rotation.z = -Math.max(0, Math.cos(phase)) * (.95 + .75 * r) * q - .05; m.arms[i].rotation.set(i ? -.1 : .1, 0, -s * (.5 + .4 * r) * q + breathe * .03); m.elbows[i].rotation.set(0, 0, .2 + q * (.3 + 1.05 * r)); }
@@ -246,7 +259,7 @@
     const n = path.length; let i = n - 1; while (path[i][0] > u) i--; const a = path[(i + n - 1) % n], b = path[i], c = path[(i + 1) % n], d = path[(i + 2) % n], end = c[0] > b[0] ? c[0] : 1, t = (u - b[0]) / (end - b[0]), t2 = t * t, t3 = t2 * t; for (let k = 1; k < 7; k++) out[k - 1] = .5 * (2 * b[k] + (c[k] - a[k]) * t + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * t2 + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * t3); return out;
   }
   function swim(m, p, d, dt) {
-    const go = d > .002 ? 1 : 0; m.flat = ease(m.flat, go, go ? 3.2 : 2.4, dt); m.back = ease(m.back, go && p.back ? 1 : go ? 0 : m.back, 4, dt); m.wade = ease(m.wade ?? 0, 1, 4.5, dt); m.hard = ease(m.hard || 0, dt > .001 && d * 14 / dt > 130 ? 1 : 0, 4, dt); m.stroke = p.stroke ?? m.stroke + d * .58;
+    const go = d > .002 ? 1 : 0; m.flat = ease(m.flat, go, go ? 3.2 : 2.4, dt); m.back = ease(m.back, go && p.back ? 1 : go ? 0 : m.back, 4, dt); m.wade = ease(m.wade ?? 0, 1, 4.5, dt); m.hard = ease(m.hard || 0, dt > .001 && d / dt > 5.8 ? 1 : 0, 4, dt); m.stroke = p.stroke ?? m.stroke + d * .58;
     const w = m.flat * m.flat * (3 - 2 * m.flat), b = m.back, way = 1 - 2 * b, hard = m.hard, loop = m.stroke / TAU, at = i => ((loop + i * .5) % 1 + 1) % 1, u1 = at(1), up1 = Math.cos((u1 - .8) * TAU), roll = -up1 * lerp(.6 - .1 * hard, -.38, b), t = clock * 2.5 + m.seed, bob = Math.sin(clock * 2.1), surge = Math.sin(loop * 2 * TAU);
     if (dt > .001) m.lean = ease(m.lean || 0, clamp(angle((p.a || 0) - (m.way ?? p.a ?? 0)) / dt * .09, -.3, .3), 5, dt); m.way = p.a || 0;
     m.inner.rotation.set(0, roll * w, -(1.41 + .05 * hard) * w * way - .06 * (1 - w)); m.inner.position.set((-17 + surge * .5) * w * way, lerp(0, lerp(-26.6 + bob * .7, -4.7 + .5 * hard + surge * .35 + bob * .25, w), m.wade), 0); // the back just breaks the surface
@@ -273,7 +286,7 @@
     if (p.act === 'clap') { const w = Math.abs(Math.sin(clock * 12)) * .45; for (const i of [0, 1]) { m.arms[i].rotation.set((i ? 1 : -1) * (.45 - w), 0, 1.5); m.elbows[i].rotation.z = .8; } } if (p.act === 'shoes') { m.chest.rotation.z = -.75; for (const i of [0, 1]) { m.arms[i].rotation.set(0, 0, .9 + fast * .05); m.elbows[i].rotation.z = .2; } }
   }
   function sport(m, p, still) {
-    if (p.act === 'curl' || p.act === 'ohp') return dumbbells(m, p);
+    if (p.act === 'curl' || p.act === 'ohp') return dumbbells(m, p); if (p.act === 'squat') return backSquat(m, p); if (p.act === 'dead') return deadlift(m, p);
     if (p.act === 'champ') { const w = Math.abs(Math.sin(still * 4.2)); for (const i of [0, 1]) { m.arms[i].rotation.set(i ? .38 : -.38, 0, 2.62 + w * .2); m.elbows[i].rotation.z = .5 - w * .4; } m.head.rotation.set(0, Math.sin(still * .9) * .3, .16); m.inner.position.y += w * .5; return; }
     if (p.act === 'clap') { const w = Math.abs(Math.sin(clock * 11 + m.seed)) * .4; for (const i of [0, 1]) { m.arms[i].rotation.set((i ? 1 : -1) * (.4 - w), 0, 1.25); m.elbows[i].rotation.z = .95; } return; }
     { const [L, Rt] = m.arms, [l, e] = m.elbows, t = clock - (p.actAt || -9); // on the street
@@ -294,11 +307,11 @@
     if (p.act === 'carry') { Rt.rotation.set(-.1, 0, .35); e.rotation.set(-.4, 0, 1.75); }
   }
   // Something to eat in your right hand, lifted to your mouth while you eat it
-  const SNACK = {cup: (a, b) => [[new T.CylinderGeometry(1.35, .95, 3.6, 14), a, 0, 0, 0], [new T.SphereGeometry(1.3, 12, 8), b, 0, 1.9, 0], [new T.CylinderGeometry(.14, .14, 3.4, 6), '#ffffff', .5, 3.2, 0]], tray: (a, b) => [[new T.BoxGeometry(4.4, .9, 3), '#f4efe4', 0, 0, 0], ...[-1.4, 0, 1.4].flatMap((x, i) => [[new T.SphereGeometry(.95, 9, 7), a, x, .8, -.5], [new T.SphereGeometry(.7, 9, 7), b, x + .4, 1.1, .6]])], round: (a, b) => [[new T.SphereGeometry(1.9, 14, 10), a, 0, .5, 0, 1, .7, 1], [new T.CylinderGeometry(2, 2, .5, 16), b, 0, -.2, 0], [new T.CylinderGeometry(1.8, 1.7, .8, 16), a, 0, -.8, 0]]};
+  const SNACK = {cup: (a, b) => [[new T.CylinderGeometry(1.35, .95, 3.6, 14), a, 0, 0, 0], [new T.SphereGeometry(1.3, 12, 8), b, 0, 1.9, 0], [new T.CylinderGeometry(.14, .14, 3.4, 6), '#ffffff', .5, 3.2, 0]], tray: (a, b) => [[new T.BoxGeometry(4.4, .9, 3), '#f4efe4', 0, 0, 0], ...[-1.4, 0, 1.4].flatMap((x, i) => [[new T.SphereGeometry(.95, 9, 7), a, x, .8, -.5], [new T.SphereGeometry(.7, 9, 7), b, x + .4, 1.1, .6]])], bottle: (a, b) => [[new T.CylinderGeometry(1.05, 1.05, 3.4, 14), a, 0, -.2, 0], [new T.CylinderGeometry(.42, 1.05, 1, 14), a, 0, 2, 0], [new T.CylinderGeometry(.4, .42, 1.7, 10), a, 0, 3.3, 0], [new T.CylinderGeometry(.5, .5, .3, 10), a, 0, 4.1, 0], [new T.CylinderGeometry(1.1, 1.1, 1.7, 14), b, 0, -.1, 0]], round: (a, b) => [[new T.SphereGeometry(1.9, 14, 10), a, 0, .5, 0, 1, .7, 1], [new T.CylinderGeometry(2, 2, .5, 16), b, 0, -.2, 0], [new T.CylinderGeometry(1.8, 1.7, .8, 16), a, 0, -.8, 0]]};
   function lunch(m, p) {
-    const h = pack?.held(); if (m.snackId !== h?.id) { if (m.snack) { m.elbows[1].remove(m.snack); m.snack.traverse?.(o => o.geometry?.dispose()); m.snack = null; } m.snackId = h?.id; if (h) { m.snack = bake(SNACK[h.hand[0]](h.hand[1], h.hand[2]), hardMat); m.snack.position.set(.6, -7.4, 0); m.elbows[1].add(m.snack); } }
+    const h = p.hero ? pack?.held() : p.beer; if (m.snackId !== h?.id) { if (m.snack) { m.elbows[1].remove(m.snack); m.snack.traverse?.(o => o.geometry?.dispose()); m.snack = null; } m.snackId = h?.id; if (h) { m.snack = bake(SNACK[h.hand[0]](h.hand[1], h.hand[2]), hardMat); m.snack.position.set(.6, -7.4, 0); m.elbows[1].add(m.snack); } }
     if (!h || p.fishing || (p.act && p.act !== 'eat')) { if (m.snack) m.snack.visible = false; return; } m.snack.visible = true; const up = h.bite ? Math.sin(Math.min(1, h.bite * 1.6) * Math.PI / 2) * (.85 + .15 * Math.sin(h.bite * 26)) : 0, [, Rt] = m.arms, e = m.elbows[1]; Rt.rotation.set(-.12 - .12 * up, 0, .5 + .55 * up); e.rotation.set(-.15 - .35 * up, 0, 1.05 + .95 * up); m.snack.rotation.z = -(1.55 + 1.2 * up);
   }
-  const posed = (m, p) => { const was = m.when ?? clock, up = !!p.fight && clock < p.fight.until && !p.down && !p.swim && !p.sit && !p.lie && !p.fishing && !p.gun && !p.act; pose(m, p); if (p.leap && !p.down && !p.swim && !p.sit && !p.lie && !p.act) vault(m, p); if (up) brawl(m, p, clamp(clock - was, 0, .1)); else m.guard = 0; if (p.slant && p.foot !== false && !p.down && !p.swim && !p.sit && !p.lie && !p.fishing && !p.act) { const s = p.slant * m.swing; m.inner.rotation.y -= s; m.chest.rotation.y += s; } /* stepping sideways: the hips and legs turn, the chest does not */ fists(m, up); if (p.hurt && !p.down && !p.swim && !p.lie) reel(m, p); if (p.hero && !up && !m.aim) lunch(m, p); else if (m.snack) m.snack.visible = false; GFX.gear?.(m, p); hold(m, p); };
-  GFX.people = {TEMPO, makeFar, makeNear, makePerson, pose: posed, bake, reachTo, hardMat, kit: {WIDE, CHEST, BACK, bake, cloth, skinMat, hardMat}, lookKey: p => [p.shirt, p.hair, p.cut, p.skin, p.hero, p.pants, p.shoes, p.beard, p.fine, p.uniform, p.wear].join()};
+  const posed = (m, p) => { const was = m.when ?? clock, up = !!p.fight && clock < p.fight.until && !p.down && !p.swim && !p.sit && !p.lie && !p.fishing && !p.gun && !p.act; pose(m, p); if (p.leap && !p.down && !p.swim && !p.sit && !p.lie && !p.act) vault(m, p); if (up) brawl(m, p, clamp(clock - was, 0, .1)); else m.guard = 0; if (p.slant && p.foot !== false && !p.down && !p.swim && !p.sit && !p.lie && !p.fishing && !p.act) { const s = p.slant * m.swing; m.inner.rotation.y -= s; m.chest.rotation.y += s; } /* stepping sideways: the hips and legs turn, the chest does not */ fists(m, up || (!p.down && p.act in TEMPO)); if (p.hurt && !p.down && !p.swim && !p.lie) reel(m, p); if ((p.hero || p.beer) && !up && !m.aim) lunch(m, p); else if (m.snack) m.snack.visible = false; GFX.gear?.(m, p); hold(m, p); };
+  GFX.people = {TEMPO, BAR, makeFar, makeNear, makePerson, pose: posed, bake, reachTo, hardMat, kit: {WIDE, CHEST, BACK, bake, cloth, skinMat, hardMat}, lookKey: p => [p.shirt, p.hair, p.cut, p.skin, p.hero, p.pants, p.shoes, p.beard, p.fine, p.uniform, p.wear].join()};
 })();
