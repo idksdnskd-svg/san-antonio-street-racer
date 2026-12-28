@@ -9,7 +9,7 @@
   const hole = layer(3, across(BANK), new T.MeshBasicMaterial({colorWrite: false})); hole.receiveShadow = false;
   // The invisible floor that gives the ground its depth leaves the hole open, too
   const only = (m, how) => { m.material.stencilWrite = true; m.material.stencilFunc = how; m.onBeforeRender = () => { m.material.stencilRef = hole.userData.rank; }; return m; }; only(ground, T.NotEqualStencilFunc);
-  const deep = [], under = (geo, material) => { const m = only(new T.Mesh(geo, material), T.EqualStencilFunc); m.renderOrder = 260; deep.push(m); m.receiveShadow = true; m.frustumCulled = false; scene.add(m); return m; };
+  const deep = [], under = (geo, material) => { const m = only(new T.Mesh(geo, material), T.EqualStencilFunc); m.renderOrder = 281; deep.push(m); m.receiveShadow = true; m.frustumCulled = false; scene.add(m); return m; };
 
   // ---------- Banks ----------
   // Each bank is a row of steps going down: distance from the water, height, colour

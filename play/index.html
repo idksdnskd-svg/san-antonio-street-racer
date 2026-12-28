@@ -259,7 +259,7 @@ const SHOPS = [
 const SHOP_HALF = p => p.half ? p.half : p.type === 'cars' ? 118 : p.type === 'home' ? p.wide || [70, 84, 78, 112][p.tier] : 80;
 
 // ---------- Buildings and trees fill every block that is clear of roads, water and landmarks ----------
-let campus = null, airport = null, parks = null, rivers = null, boats = null; /* parks.js: paved blocks and parks. rivers.js: how far below the street the water is. boats.js: docks and boats */ const CAMPUS = {x0: 11500, x1: 15420, y0: 6400, y1: 9180}; // East Central High School, north of the lake. campus.js fills it in
+let campus = null, schools = null, airport = null, parks = null, rivers = null, boats = null; /* parks.js: paved blocks and parks. rivers.js: how far below the street the water is. boats.js: docks and boats. schools.js: every school apart from East Central */ const CAMPUS = {x0: 11500, x1: 15420, y0: 6400, y1: 9180}; // East Central High School, north of the lake. campus.js fills it in
 // The four newest places have grounds of their own: nothing else is built on YARDS, and WINGS are the solid parts beside each main building
 const TRACK = {x: 47850, y: 1270, S: 250, R0: 130, R1: 210}, YARDS = [[64140, 1000, 65460, 2020], [59240, 12700, 60560, 13730], [19140, 31500, 20460, 32530], [30150, 2230, 31120, 2470], [33480, 2200, 34320, 2450], [47330, 790, 48370, 1650], [23850, 1270, 24750, 1920]].map(([x0, y0, x1, y1]) => ({x0, y0, x1, y1})), inYard = (p, q = 0) => YARDS.some(k => p.x > k.x0 - q && p.x < k.x1 + q && p.y > k.y0 - q && p.y < k.y1 + q);
 const WINGS = [...[[30600, 2330, 270, 140, 46, '#8b5a3a'], [33900, 2300, 270, 91, 46, '#9c4632'], [24300, 1770, 255, 126, 45, '#a65a41'], [47850, 900, 240, 105, 44, '#c3bdb1', 1]].flatMap(([x, y, off, w, d, color, seats]) => [-1, 1].map(s => ({x: x + s * off, y, w, d, color, seats}))), {x: 47850, y: 1570, w: 300, d: 40, color: '#c3bdb1', seats: 1}, {x: 48344, y: 1270, w: 5, d: 58, color: '#1b1d22'}];
@@ -397,7 +397,7 @@ function routeTo(start, end, ban) { // shortest route over the road network
 
 // ---------- Racing ----------
 let race = null, msgUntil = 0, clock = 0, phone = null, story = null, title = null; // phone.js, story.js and menu.js fill in the last three
-const extras = kind => [...(kind === 'folks' ? [...(campus?.folks() || []), ...(candelas?.folks() || []), ...(towns?.folks() || []), ...(boss?.folks() || []), ...(airport?.folks() || []), ...(football?.folks() || []), ...(sports?.folks() || []), ...(police?.all() || [])] : []), ...(phone?.[kind]() || []), ...(kind === 'folks' && torta?.folks() || []), ...(story?.[kind]() || []), ...(kind === 'cars' ? [...(street?.still() || []), ...(crash?.cars() || []), ...(together?.cars() || [])] : []), ...(net?.[kind]?.() || [])]; // cars, people and boxes they add to the world
+const extras = kind => [...(kind === 'folks' ? [...(campus?.folks() || []), ...(schools?.folks() || []), ...(candelas?.folks() || []), ...(towns?.folks() || []), ...(boss?.folks() || []), ...(airport?.folks() || []), ...(football?.folks() || []), ...(sports?.folks() || []), ...(police?.all() || [])] : []), ...(phone?.[kind]() || []), ...(kind === 'folks' && torta?.folks() || []), ...(story?.[kind]() || []), ...(kind === 'cars' ? [...(street?.still() || []), ...(crash?.cars() || []), ...(together?.cars() || [])] : []), ...(net?.[kind]?.() || [])]; // cars, people and boxes they add to the world
 function say(title, text = '', secs = 5) { $('msg').replaceChildren(Object.assign(document.createElement('b'), {textContent: title}), controls?.words(text) ?? text); msgUntil = clock + secs; }
 const nearby = () => [...RIVALS, ...traffic].filter(c => dist(c, me) < 230 && !c.crash && !(c.wreck > clock)).sort((a, b) => dist(a, me) - dist(b, me))[0];
 function raceKey(who) {
@@ -441,7 +441,7 @@ function updateRace(dt) {
 // ---------- Input ----------
 const keys = {}, KEYMAP = {ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', Space: 'drift', ShiftLeft: 'boost', ShiftRight: 'boost', KeyB: 'jump'};
 const tuneCost = () => 300 * (save.engine + 1), bigMap = () => atlas.toggle();
-addEventListener('keydown', e => { if (e.target.matches?.('input:not([type=file])')) return; if (title?.shown()) return title.key(e); if (torta?.talking()) return torta.key(e); if (street?.talking()) return street.key(e); if (story?.talking()) return story.key(e); if (e.code === 'Escape' && phone?.shown()) return phone.close(); if (!$('menu').hidden) { if (settings?.key(e) || pack?.menuKey(e) || clothes?.menuKey(e)) return; if (e.code === 'Escape' || (e.code === 'KeyE' && !e.repeat)) closeMenu(); return; } if (e.code === 'Escape' && !e.repeat) return atlas.isBig() ? bigMap() : title?.show(); if (e.target === $('map') && (e.code === 'Enter' || e.code === 'Space') && !e.repeat) { e.preventDefault(); return bigMap(); } if (atlas?.key(e) || wheel?.key(e)) return; if (!e.repeat && (market?.key(e) || pack?.key(e))) return; if (KEYMAP[e.code]) { keys[KEYMAP[e.code]] = true; e.preventDefault(); } else if (!e.repeat && e.code === 'KeyE') { keys.reel = true; action().run(); } else if (!e.repeat && e.code === 'KeyM') bigMap(); else if (!e.repeat && e.code === 'KeyF') footKey(); else if (!e.repeat && e.code === 'KeyC') wheel?.down(); else if (!e.repeat && e.code === 'KeyX') cozy?.key(); else if (!e.repeat && e.code === 'KeyV') toggleAudio('sound'); else if (!e.repeat && e.code === 'KeyR') radioKey.down(); else if (!e.repeat && e.code === 'KeyJ') jobKey(); else if (!e.repeat && e.code === 'KeyZ') settings?.camera(); else if (!e.repeat && e.code === 'KeyG') settings?.show(); else if (!e.repeat && e.code === 'KeyP') phone?.toggle(); else if (!e.repeat && e.code === 'KeyO') net?.panel(); else if (!e.repeat && e.code === 'KeyT') { e.preventDefault(); net?.openChat(); } });
+addEventListener('keydown', e => { if (e.target.matches?.('input:not([type=file])')) return; if (title?.shown()) return title.key(e); if (torta?.talking()) return torta.key(e); if (street?.talking()) return street.key(e); if (story?.talking()) return story.key(e); if (e.code === 'Escape' && phone?.shown()) return phone.close(); if (!$('menu').hidden) { if (settings?.key(e) || pack?.menuKey(e) || clothes?.menuKey(e)) return; if (e.code === 'Escape' || (e.code === 'KeyE' && !e.repeat)) closeMenu(); return; } if (e.code === 'Escape' && !e.repeat) return atlas.isBig() ? bigMap() : title?.show(); if (e.target === $('map') && (e.code === 'Enter' || e.code === 'Space') && !e.repeat) { e.preventDefault(); return bigMap(); } if (quarterback?.key(e)) return; if (atlas?.key(e) || wheel?.key(e)) return; if (!e.repeat && (market?.key(e) || pack?.key(e))) return; if (KEYMAP[e.code]) { keys[KEYMAP[e.code]] = true; e.preventDefault(); } else if (!e.repeat && e.code === 'KeyE') { keys.reel = true; action().run(); } else if (!e.repeat && e.code === 'KeyM') bigMap(); else if (!e.repeat && e.code === 'KeyF') footKey(); else if (!e.repeat && e.code === 'KeyC') wheel?.down(); else if (!e.repeat && e.code === 'KeyX') cozy?.key(); else if (!e.repeat && e.code === 'KeyV') toggleAudio('sound'); else if (!e.repeat && e.code === 'KeyR') radioKey.down(); else if (!e.repeat && e.code === 'KeyJ') jobKey(); else if (!e.repeat && e.code === 'KeyZ') settings?.camera(); else if (!e.repeat && e.code === 'KeyG') settings?.show(); else if (!e.repeat && e.code === 'KeyP') phone?.toggle(); else if (!e.repeat && e.code === 'KeyO') net?.panel(); else if (!e.repeat && e.code === 'KeyT') { e.preventDefault(); net?.openChat(); } });
 addEventListener('keyup', e => { if (e.code === 'KeyE') keys.reel = false; if (e.code === 'KeyC') wheel?.up(); if (e.code === 'KeyR') radioKey.up(); if (KEYMAP[e.code]) keys[KEYMAP[e.code]] = false; });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; mouse.down = false; });
 document.querySelectorAll('[data-k]').forEach(b => { const set = on => e => { if (e.pointerType !== 'touch' || !controls?.touch()) keys[b.dataset.k] = on; }; b.onpointerdown = set(true); b.onpointerup = b.onpointerleave = b.onpointercancel = set(false); /* on a phone, controls.js follows each finger */ });
@@ -536,6 +536,7 @@ let sports = null; // sports.js fills this in: seeing your friends play sports
 let compete = null; // compete.js fills this in: competing with friends in shot put, discus and the track races
 let ambience = null; // ambience.js fills this in: the city and the wind around you, and your footsteps
 let festival = null; // festival.js fills this in: the Austin City Limits festival, its bands and its crowd
+let quarterback = null; // quarterback.js: playing quarterback on any football field
 let football = null; // football.js fills this in: playing catch and watching games, in the Alamodome, on every football field and at the Frost Bank Center
 let cozy = null; // cozy.js fills this in: sitting, lying down and using things
 const XBOX = /xbox/i.test(navigator.userAgent), frugal = { // 0 full graphics, 1 light: no film effects, for consoles and after the graphics failed
@@ -550,7 +551,7 @@ const STREETS = segs.filter(s => s.w < 150 && s.name !== 'FM 1628'), SKIN = ['#f
 const aboard = () => !me.foot || !!me.ride; // in a car or on a motorcycle, whoever is driving it
 function footKey() {
   if (air?.busy()) return air.skip(); if (rides?.leave()) return; if (street?.busy() || runover?.busy() || torta?.talking()) return; if (market?.putAway()) return;
-  if (me.fishing) return stopFishing(); if (festival?.leave()) return; if (campus?.busy()) return campus.quit(); if (boss?.busy()) return boss.quit(); if (cozy?.leave()) return; if (me.boat) return boats.leave(); if (boats?.board()) return;
+  if (quarterback?.leave()) return; if (me.fishing) return stopFishing(); if (festival?.leave()) return; if (campus?.busy()) return campus.quit(); if (boss?.busy()) return boss.quit(); if (cozy?.leave()) return; if (me.boat) return boats.leave(); if (boats?.board()) return;
   if (inside) return street ? street.leave() : leaveRoom();
   if (race) return say('Not mid-race', 'Finish or quit the race before you get out.');
   if (!me.foot) {
@@ -778,7 +779,7 @@ const MAX_WEED = 20, close = (p, reach) => Math.hypot(p.x - me.x, p.y + (p.type 
 const weedPrice = p => p.base + Math.round(7 * Math.sin(clock / 35 + p.base));
 function action() {
   if (air?.busy()) return {label: 'Skip the flight', run: air.skip}; if (me.ride) return {label: '', run: () => {}}; if (runover?.busy()) return {label: '', run: () => {}};
-  if (race) return {label: 'Quit race', run: raceKey}; const meet = compete?.invited(); if (meet) return meet; if (me.boat) return boats.action(); const ball = football?.action(); if (ball) return ball; const pal = !street?.busy() && !street?.talking() && !campus?.busy() && !boss?.busy() && !cozy?.busy() && net?.action(); if (pal) return pal; if (street?.busy() || street?.talking() || torta?.talking()) return {label: '', run: () => {}}; const play = cozy?.action() || campus?.action() || boss?.action() || cozy?.outside() || festival?.action(); if (play) return play;
+  if (race) return {label: 'Quit race', run: raceKey}; const meet = compete?.invited(); if (meet) return meet; if (me.boat) return boats.action(); const ball = football?.action(); if (ball) return ball; const pal = !street?.busy() && !street?.talking() && !campus?.busy() && !boss?.busy() && !cozy?.busy() && net?.action(); if (pal) return pal; if (street?.busy() || street?.talking() || torta?.talking()) return {label: '', run: () => {}}; const play = cozy?.action() || schools?.action() || campus?.action() || boss?.action() || cozy?.outside() || festival?.action(); if (play) return play;
   const gear = market?.action(); if (gear) return gear;
   if (inside) return roomAction();
   if (boats?.handy()) return {label: 'Get in the ' + boats.KINDS[boats.handy().kind].name.replace('fishing ', ''), run: boats.board};
@@ -1295,7 +1296,7 @@ function renderMap() {
   if (waypoint()) { line(mc, race ? guide() : [me, ...guide()], '#fff', 190 * u); }
   const dot = (p, c, r) => { mc.fillStyle = c; mc.beginPath(); mc.arc(p.x, p.y, r * 1.3 * u, 0, TAU); mc.fill(); }, big = $('map').classList.contains('big');
   mc.fillStyle = '#6f8f4a'; mc.fillRect(CAMPUS.x0, CAMPUS.y0, CAMPUS.x1 - CAMPUS.x0, CAMPUS.y1 - CAMPUS.y0 - 120); if (campus) { mc.strokeStyle = '#a8483a'; mc.lineWidth = 90; mc.beginPath(); mc.ellipse(campus.ST.x, campus.ST.y, 760, 370, 0, 0, TAU); mc.stroke(); mc.fillStyle = '#b98a63'; for (const b of campus.solids) mc.fillRect(b.x - b.w, b.y - b.d, b.w * 2, b.d * 2); dot({x: 13350, y: 8900}, '#17161a', 200); dot({x: 13350, y: 8900}, '#f2b51d', 150); }
-  mc.strokeStyle = '#b4532f'; mc.lineWidth = 80; mc.beginPath(); mc.ellipse(TRACK.x, TRACK.y, 420, 170, 0, 0, TAU); mc.stroke();
+  schools?.map(mc); mc.strokeStyle = '#b4532f'; mc.lineWidth = 80; mc.beginPath(); mc.ellipse(TRACK.x, TRACK.y, 420, 170, 0, 0, TAU); mc.stroke();
   for (const l of LANDMARKS) { dot(l, save.found.includes(l.name) ? '#fff' : '#a8623a', 165); }
   if (festival) { dot(festival.spot, '#fff', 200); dot(festival.spot, '#c2272d', 155); }
   for (const d of boats?.docks || []) { dot(d.foot, '#fff', 165); dot(d.foot, '#0f8f9a', 125); }
@@ -1306,7 +1307,7 @@ function renderMap() {
 const afoot = () => me.foot && !me.ride && (!me.boat || !!me.fishing); // in a boat you get the pedals of a car, until you start fishing
 function hud() {
   const W = t => controls?.words(t) ?? t; $('shiftrow').hidden = !save.job && !job; $('shift').textContent = job ? 'Clock off' : 'Clock on';
-  document.body.classList.toggle('indoors', !!inside); document.body.classList.toggle('riding', !!me.ride); document.body.classList.toggle('onfoot', afoot()); $('boost').firstElementChild.style.width = me.boost * 100 + '%'; const h = Math.floor(save.time), m = Math.floor(save.time % 1 * 6) * 10; $('road').textContent = `${inside ? inside.name : me.boat ? boats.where() : (!me.under && roadAt(me)?.name) || (rivers?.onDock(me)?.name || (onPier(me) ? 'Calaveras Lake pier' : inLake(me) ? 'In Calaveras Lake!' : inRiver(me) ? 'In the river!' : campus?.zone(me) ? 'East Central High School' : festival?.inArea(me) ? 'Austin City Limits' : dist(me, N.EM) < 1100 ? 'Elmendorf' : TOWNS.find(t => dist(me, t) < t.r)?.name || (dist(me, N.CB) < 800 ? 'Brooks City Base' : roadside.at(me)?.name || parks?.at(me)?.name || cityAt(me)?.name || (parks?.onPaving(me) ? 'San Antonio' : 'Off road'))))}, ${h % 12 || 12}:${m || '00'} ${h < 12 ? 'am' : 'pm'}`;
+  document.body.classList.toggle('indoors', !!inside); document.body.classList.toggle('riding', !!me.ride); document.body.classList.toggle('onfoot', afoot()); $('boost').firstElementChild.style.width = me.boost * 100 + '%'; const h = Math.floor(save.time), m = Math.floor(save.time % 1 * 6) * 10; $('road').textContent = `${inside ? inside.name : me.boat ? boats.where() : (!me.under && roadAt(me)?.name) || (rivers?.onDock(me)?.name || (onPier(me) ? 'Calaveras Lake pier' : inLake(me) ? 'In Calaveras Lake!' : inRiver(me) ? 'In the river!' : schools?.at(me) ? schools.at(me).name : campus?.zone(me) ? 'East Central High School' : festival?.inArea(me) ? 'Austin City Limits' : dist(me, N.EM) < 1100 ? 'Elmendorf' : TOWNS.find(t => dist(me, t) < t.r)?.name || (dist(me, N.CB) < 800 ? 'Brooks City Base' : roadside.at(me)?.name || parks?.at(me)?.name || cityAt(me)?.name || (parks?.onPaving(me) ? 'San Antonio' : 'Off road'))))}, ${h % 12 || 12}:${m || '00'} ${h < 12 ? 'am' : 'pm'}`;
   $('score').textContent = !settings?.full() && !race && !job && !story?.busy() ? settings?.off() ? '' : '$' + save.cash : race ? `${left(me, race.mine) <= left(race.foe, race.theirs) ? '1st' : '2nd'}, checkpoint ${race.mine + 1} of ${race.route.length}` : job ? `$${save.cash}, ${JOBS[job.kind].name}\n${job.kind === 'river' ? `${job.items.length} pieces left` : job.stage ? (job.time > 0 ? `Tip runs out in ${Math.ceil(job.time)}s` : 'Late, no tip') : 'Go to the pickup'}` : story?.busy() ? `$${save.cash}, ${story.title()}\n${story.task()}` : `$${save.cash}, ${save.weed} bags of weed${save.fish.length ? `, ${save.fish.length} fish` : ''}${save.game.length ? `, ${save.game.length} game` : ''}\n${save.found.length}/${LANDMARKS.length} sights, ${save.beaten.length}/${RIVALS.length} rivals`;
   $('snd').textContent = save.sound ? 'On' : 'Off'; $('mus').textContent = festival?.on() ? 'Live band' : !aboard() ? 'Not driving' : save.music ? STATIONS[save.radio].name : 'Off'; $('mus').disabled = !aboard(); $('radio').hidden = !aboard() || !!air?.busy();
   $('tune').textContent = save.engine < 5 ? `Tune, $${tuneCost()}` : 'Maxed out'; $('tune').disabled = save.engine >= 5 || save.cash < tuneCost();
@@ -1317,6 +1318,7 @@ function hud() {
   $('shoot').textContent = me.fishing ? 'Reel' : football?.holding() ? 'Throw' : afoot() ? me.gun ? 'Shoot' : 'Punch' : 'Drift'; if (me.fishing) { $('gun').hidden = true; $('foot').textContent = W('Stop fishing (F)'); } if (campus?.busy() || boss?.busy()) { $('gun').hidden = true; $('foot').textContent = W('Leave (F)'); $('shoot').textContent = act.label || 'Wait'; } else if (inside?.room.calm || calm(me)) $('gun').hidden = true; if (festival?.busy()) $('foot').textContent = W('Stop watching (F)'); $('run').textContent = afoot() ? 'Run' : 'Boost'; $('up').textContent = afoot() ? 'Up' : 'Gas'; $('down').textContent = afoot() ? 'Down' : 'Brake';
   { const alt = me.foot && !race ? cozy?.alt() : null; $('sit').hidden = !alt || !!alt.plain; if (alt) $('sit').textContent = W(alt.label + ' (X)'); if (cozy?.busy()) { $('foot').textContent = W(['squat', 'dead', 'curl', 'run'].includes(cozy.state()?.mode) ? 'Stop (F)' : 'Get up (F)'); $('gun').hidden = true; } }
   if (market?.busy()) $('foot').textContent = W(market.off());
+  if (quarterback?.on()) { $('foot').textContent = W('Leave game (F)'); $('shoot').textContent = quarterback.label(); }
   if (runover?.busy()) $('foot').hidden = $('gun').hidden = true;
   document.body.classList.toggle('scene', !!torta?.scene());
   $('arm').textContent = pack?.status() || ''; $('race').textContent = W(act.label + ' (E)'); controls?.round(); if (clock > msgUntil) $('msg').replaceChildren(); net?.hud();
@@ -1329,8 +1331,8 @@ function loop(now) {
   if (wheel?.open() && !net?.on()) dt *= .25; // time slows down while you pick a gun
   then = now; controls?.tick(now); wheel?.tick(now); sights?.tick(now); clock += dt; frame++; save.played = (save.played || 0) + dt; if (title?.shown()) for (const c of traffic) drive(c, .016); // the city stays busy behind the main menu
   no3d(); if (!in3d()) { net?.tick(); last = now; if (frame % 6 === 0) hud(); return requestAnimationFrame(loop); } // still loading, or nothing to draw with
-  net?.tick(); together?.tick(dt); updateMe(dt); wheelie?.tick(dt); for (const c of traffic) if (c !== race?.foe) drive(c, dt); if (race) updateRace(dt); crash?.tick(dt); runover?.tick(dt); updatePeople(dt); hunting?.tick(dt); updateBullets(dt); updatePolice(dt); vitals?.tick(); updateRob(dt); updateJob(dt); boss?.tick(dt); cities?.tick(dt); football?.tick(dt); festival?.tick(dt); campus?.tick(dt); cozy?.tick(dt); phone?.tick(dt); market?.tick(dt); torta?.tick(dt); story?.tick(dt); street?.tick(dt); boats?.tick(dt); gore?.tick(dt); air?.tick(dt); pack?.tick(); towns?.tick(dt); sports?.tick(); compete?.tick(dt); engineSound(); updateRadio(); ambience?.tick(dt); save.time = (save.time + dt / 25) % 24; // one game hour takes 25 seconds
-  if (inside) view3d.room(dt); else view3d.render(dt); phone?.frame($('gl')); view3d.watch(); steady(now - last); last = now;
+  net?.tick(); together?.tick(dt); updateMe(dt); wheelie?.tick(dt); for (const c of traffic) if (c !== race?.foe) drive(c, dt); if (race) updateRace(dt); crash?.tick(dt); runover?.tick(dt); updatePeople(dt); hunting?.tick(dt); updateBullets(dt); updatePolice(dt); vitals?.tick(); updateRob(dt); updateJob(dt); boss?.tick(dt); cities?.tick(dt); football?.tick(dt); festival?.tick(dt); campus?.tick(dt); schools?.tick(dt); cozy?.tick(dt); phone?.tick(dt); market?.tick(dt); torta?.tick(dt); story?.tick(dt); street?.tick(dt); boats?.tick(dt); gore?.tick(dt); air?.tick(dt); pack?.tick(); towns?.tick(dt); sports?.tick(); compete?.tick(dt); engineSound(); updateRadio(); ambience?.tick(dt); save.time = (save.time + dt / 25) % 24; // one game hour takes 25 seconds
+  if (inside) view3d.room(dt); else view3d.render(dt); quarterback?.draw(); phone?.frame($('gl')); view3d.watch(); steady(now - last); last = now;
   { const f = me.fishing?.stage === 'reel' && me.fishing; $('reel').hidden = !f; if (f) { $('load').style.width = f.load * 100 + '%'; $('load').className = f.load > .7 ? 'hot' : ''; $('won').style.width = f.won * 100 + '%'; } }
   if (frame % 12 === 0) renderMap(); if (frame % 6 === 0) hud();
   if (frame % 120 === 0) title?.keep();
@@ -1350,9 +1352,11 @@ hud(); requestAnimationFrame(loop);
 <script src="rivers.js"></script>
 <script src="boats.js"></script>
 <script src="airport.js"></script>
+<script src="schools.js"></script>
 <script src="gridiron.js"></script>
 <script src="basketball.js"></script>
 <script src="football.js"></script>
+<script src="quarterback.js"></script>
 <script src="festival.js"></script>
 <script src="parks.js"></script>
 <script src="cozy.js"></script>
@@ -1371,6 +1375,7 @@ hud(); requestAnimationFrame(loop);
 <script src="stores.js"></script>
 <script src="towns.js"></script>
 <script src="interiors.js"></script>
+<script src="schoolrooms.js"></script>
 <script src="clothes.js"></script>
 <script src="gym.js"></script>
 <script src="boss.js"></script>
@@ -1421,6 +1426,7 @@ hud(); requestAnimationFrame(loop);
 <script src="roadside3d.js"></script>
 <script src="austin3d.js"></script>
 <script src="airport3d.js"></script>
+<script src="schools3d.js"></script>
 <script src="football3d.js"></script>
 <script src="festival3d.js"></script>
 <script src="basketball3d.js"></script>
