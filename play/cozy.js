@@ -119,7 +119,7 @@ cozy = (() => {
     if (!inside || campus?.busy()) return null; const t = roomThing(); if (t && (t.act === 'sleep' || t.act === 'show' || t.act === 'piano' || (t.act === 'lift'))) { const s = seats(inside.room).filter(s => s.item === t.item && !taken(s)).sort((a, b) => dist(a, inside) - dist(b, inside))[0]; if (s) return {label: NAMES[s.kind], run: () => settle(s)}; } return null;
   }
   const room = () => { const t = roomThing(); if (THINGS[t?.act]) return THINGS[t.act](); const s = seatNear(), p = person(); if (p && (!s || dist(p, inside) < reach(s))) return chat(p); if (s) return {label: NAMES[s.kind] || 'Sit down', run: () => settle(s)}; return p ? chat(p) : null; };
-  function alt() { // the X button: sit when E is busy with something else, or change how you are sitting
+  function alt() { if (runover?.busy()) return null; // the X button: sit when E is busy with something else, or change how you are sitting
     if (dream || task || campus?.busy() || boss?.busy()) return null; if (pose) return pose.s.kind === 'sofa' ? {label: pose.s.mode === 'lie' ? 'Sit up' : 'Lie down', run: flop} : {label: 'Get up', run: up, plain: true}; if (!inside) { const o = outside(); return o ? {...o, plain: true} : save.weed && !street?.busy() ? street?.greet() : null; }
     const s = seatNear(); if (s) return {label: NAMES[s.kind] || 'Sit down', run: () => settle(s), plain: action()?.label === (NAMES[s.kind] || 'Sit down') || (!roomThing() && !inside.room.gym && !person())}; if (roomThing()?.act === 'juke') return {label: 'Dance', run: dance}; const p = roomThing() && person(); return p ? chat(p) : null;
   }

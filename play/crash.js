@@ -127,5 +127,5 @@ crash = (() => {
     }
   }
   const busy = c => !!c.crash && !(c.crash.asleep && upright(c.crash)); // nobody can get into it like this
-  return {ram, tick, pose, busy, above, list: () => bodies.map(b => b.c), cars: () => bodies.filter(b => b.lot && b.c.gone).map(b => b.c), size: sizeOf};
+  return {ram, tick, pose, busy, above, list: () => bodies.map(b => b.c), cars: () => bodies.filter(b => b.lot && b.c.gone).map(b => b.c), size: sizeOf, movers, speedOf};
 })();
