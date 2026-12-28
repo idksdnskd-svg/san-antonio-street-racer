@@ -17,7 +17,7 @@ story = (() => {
   const dayOf = (year, month, date) => Math.round((Date.UTC(year, month - 1, date) - EPOCH) / 864e5);
   const dateOf = (day = L().day) => { const d = new Date(EPOCH + day * 864e5); return {y: d.getUTCFullYear(), m: d.getUTCMonth(), d: d.getUTCDate(), w: d.getUTCDay()}; };
   const short = day => { const d = dateOf(day); return `${WEEK[d.w]}, ${MONTHS[d.m].slice(0, 3)} ${d.d}`; }, long = day => { const d = dateOf(day); return `${MONTHS[d.m]} ${d.d}, ${d.y}`; };
-  const BIRTHDAY = dayOf(2027, 3, 14), left = (l = L()) => l.grad || l.out, adult = () => !on() || left() && L().day >= BIRTHDAY, minor = () => !adult(); // you turn 18 in March of your senior year. Dating, bars and dealers wait until high school is behind you too: grad with a diploma, out without one
+  const BIRTHDAY = dayOf(2027, 3, 14), left = (l = L()) => l.grad || l.out, adult = () => !on() || L().grad && L().day >= BIRTHDAY, minor = () => !adult(); // you turn 18 in March of your senior year. Dating, bars and dealers wait until high school is behind you too: grad with a diploma, out without one
 
   // ---------- Money: what you carry (save.cash), your account (bank) and a list of where it all went ----------
   const cash = n => `${n < 0 ? '-' : ''}$${Math.abs(Math.round(n)).toLocaleString('en-US')}`, funds = () => save.cash + L().bank;

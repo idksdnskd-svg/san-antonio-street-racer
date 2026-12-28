@@ -3,6 +3,7 @@
 // The goods are all made up (a banned glow-in-the-dark soda, bootleg tapes, fake boots and buckles), and nothing here says how a real crime is done
 {
   const {step, L, gain, earn, spend, cash, funds, near, placeOf, goalAt, talk, line, bar, loveOf, love, finished, side, talkTo} = story;
+  const any = a => a[Math.floor(Math.random() * a.length)];
   const named = (label, f) => Object.assign(f, {label}), wanted = () => { if (!stars()) return false; if (clock > msgUntil) say('Too much heat', 'Lose the police first.', 3); return true; }, slow = () => Math.hypot(me.vx, me.vy) < 80;
 
   // ---------- Your place in the underground. Saved in life.street ----------
@@ -72,6 +73,10 @@
     const d = s.deal, l = L(), rounds = s.rounds || 3, moods = Object.keys(MOODS).sort(() => Math.random() - .5), hint = l.stats.charisma >= 55; let won = 0;
     const lines = [...(d.open || []), ['do', () => l.flags.dealt ? [] : (l.flags.dealt = true, [['note', 'This is a negotiation. Listen to how they say it, then pick the answer that fits their mood. High charisma helps you read them.']])], ...Array.from({length: rounds}, (_, i) => { const m = MOODS[moods[i % 4]]; return [[d.who, m.cues[Math.floor(Math.random() * m.cues.length)]], ['pick', ...Object.values(MOODS).map(q => ({t: q.how, note: hint && q === m && i === 0 ? 'You have a good feeling about this' : '', run: () => { if (q === m) { won++; return [[d.who, ['Hm. Fair.', 'Alright. I hear you.', 'Now you are talking.'][i % 3]]]; } return [[d.who, ['That is not what I asked.', 'You are not listening.', 'No. Try that on somebody else.'][i % 3]]]; }}))]]; }).flat(), ['do', () => { l.flags.deal = won; return won < (s.need ?? 1) ? [] : won === rounds ? d.win : d.ok || d.win; }]];
     talk(lines, () => won < (s.need ?? 1) ? lose(d.bad || 'They walked away from the table') : done()); }});
+  // {listen: [[what they say, the answer that shows you heard it, other, other], ...], who, need: 2, bad}: win somebody over by paying attention
+  step('listen', {start(s, done, lose) {
+    let right = 0; const lines = s.listen.flatMap(([words, yes, ...no]) => [[s.who, words], ['pick', ...[yes, ...no].map(t => [Math.random(), t]).sort((a, b) => a[0] - b[0]).map(([, t]) => ({t, run: () => { if (t === yes) right++; return [[s.who, t === yes ? any(['...Yeah. Exactly.', 'Okay. You were listening.', 'Huh.']) : any(['Wow. Okay.', 'That is what you got from that?', 'Mm. No.'])]]; }}))]]);
+    talk(lines, () => right >= (s.need ?? 2) ? done() : lose(s.bad || 'They could tell you were not listening')); }});
   // {ledger: {who, open: [lines]}, need: 1, rounds: 2}: one line of the count is wrong. Which one?
   step('ledger', {start(s, done, lose) {
     let right = 0; const rounds = s.rounds || 2, lines = [...(s.ledger.open || [])]; for (let r = 0; r < rounds; r++) { const wrong = Math.floor(Math.random() * 4), rows = Array.from({length: 4}, (_, i) => { const n = 3 + Math.floor(Math.random() * 9), each = [5, 10, 15, 20, 25][Math.floor(Math.random() * 5)]; return {t: `${['Monday', 'Wednesday', 'Friday', 'Saturday'][i]}: ${n} crates at $${each}, $${n * each + (i === wrong ? [-20, 10, 30][Math.floor(Math.random() * 3)] || 10 : 0)}`, bad: i === wrong}; }); lines.push([s.ledger.who, r ? 'Again. Which line does not add up?' : 'Four lines. One of them does not add up. Which one?'], ['pick', ...rows.map(q => ({t: q.t, run: () => { if (q.bad) right++; return [[s.ledger.who, q.bad ? ['Good eyes.', 'Yes. That one.'][r % 2] : `No. That one is fine. It was ${rows[wrong].t.split(':')[0]}.`]]; }}))]); }
@@ -82,7 +87,7 @@
   const SA = [['DW', 'Puro Motors'], ['Culebra', 'Culebra Drive-In Grocery'], ['Rosa', "Rosa's Taqueria"], ['Military', 'Military Food Mart'], ['Commerce', 'Commerce Quick Stop'], ['Broadway', 'Broadway Corner Store'], ['East', 'East Side Grocery'], ['Beto', "Beto's Towing"], ['Brooks', 'City Base Market']].map(([id, name]) => ['sa-' + id, name, shop(name), 'San Antonio']);
   const AWAY = [['au-lamar', 'Lamar Fuel', 'Austin'], ['au-berg', 'Bergstrom Gas', 'Austin'], ['ho-bayou', 'Bayou City Gas', 'Houston'], ['ho-gulf', 'Gulf Coast Cycles', 'Houston'], ['da-big', 'Big D Fuel', 'Dallas'], ['da-trin', 'Trinity Exotics', 'Dallas']].map(([id, name, city]) => [id, name, shop(name), city]);
   const SPOTS = [...SA, ...AWAY].filter(s => s[2]); for (const [id, name, p] of SPOTS) kerb(id, name, p);
-  const CITY = {'San Antonio': {x: 1}, Austin: {x: 2.2, after: 'st-austin'}, Houston: {x: 2.8, after: 'st-houston'}, Dallas: {x: 3.4, after: 'st-dallas'}}, any = a => a[Math.floor(Math.random() * a.length)];
+  const CITY = {'San Antonio': {x: 1}, Austin: {x: 2.2, after: 'st-austin'}, Houston: {x: 2.8, after: 'st-houston'}, Dallas: {x: 3.4, after: 'st-dallas'}};
   const TWISTS = {
     haul: r => [{go: r.a, text: `Pick up the ${r.good} at ${placeOf(r.a).name}`}, {haul: r.b, text: `Take it to ${placeOf(r.b).name}`, heat: .12}, null],
     rush: r => [{go: r.a, text: `Pick up the ${r.good} at ${placeOf(r.a).name}`}, {haul: r.b, text: `Get it to ${placeOf(r.b).name} in time`, pace: 300, heat: .05}, null],
@@ -122,5 +127,8 @@
   story.careerCards.push(l => { if (l.path !== 'street' || !l.street) return ''; const u = U(), s = u.school; return (u.name || u.crew.length ? card('Your street name', `${line(rank(), Math.round(u.name))}${bar(u.name, '#7a3aa8')}${u.crew.length ? `${line('Crew loyalty', Math.round(loyalty()))}${bar(loyalty(), '#1f9d55')}` : ''}${line('Police attention', HEAT(u.risk))}${bar(u.risk, '#c4182a')}`) : '') + (!story.left(l) && s.of ? card('Senior year', `${line('Days you showed up', `${s.days} of ${s.of}`)}${line('Answers you got right', `${s.right} of ${s.asked}`)}<p>You need two days and 60% of the answers to graduate.</p>`) : ''); });
   story.statCards.push(l => l.path === 'street' && l.street ? card('Underground', `${line('Jobs for the crew', U().runs)}${line('Earned', cash(U().earned))}${line('Biggest payday', cash(U().best))}${line('Known as', rank())}`) : '');
 
-  story.under = {U, mark, paid, rank, soft, loyalty, join, leave, named, shop, kerb, lot, any, EXTRA, GOODS, card, wanted};
+  const way = (name, s) => l => l.flags.way !== name ? null : typeof s === 'function' ? s(l) : s, take = (name, more) => ({run: l => { l.flags.way = name; return more?.(l); }}); // missions with more than one way through: take() on the option, way() on its steps
+  const sight = (id, i, name, more = {}) => story.place(id, {name, where: 'at ' + name, x: LANDMARKS[i].x + 70, y: LANDMARKS[i].y + 110, ...more}); // out in front of a landmark
+  const open = id => l => l.path === 'street' && l.cur?.id === id;
+  story.under = {way, take, sight, U, mark, paid, rank, soft, loyalty, join, leave, named, shop, kerb, lot, any, EXTRA, GOODS, card, wanted};
 }
