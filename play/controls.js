@@ -25,7 +25,7 @@ controls = (() => {
 
   // ---------- The list of controls ----------
   const LIST = {
-    pad: [['LS', 'Steer, walk'], ['RT', 'Gas. On foot, punch or shoot'], ['RS', 'Look around'], ['LT', 'Brake and reverse. Hold to aim when your gun is drawn'], ['A', 'Race, talk, go in, select'], ['B', 'Drift. On foot, jump, or sit down by a seat. In menus, back'], ['X', 'Hold to boost or run'], ['Y', 'Get in or out'], ['LB', 'Draw gun. Hold for the weapon wheel'], ['RB', 'Radio, while you drive. Hold for the stations'], ['↑', 'Phone'], ['↓', 'This list'], ['←', 'Pick an item. Hold for inventory'], ['→', 'Use the item'], ['View', 'Map and travel. Hold to clock on or off work'], ['RT, LT', 'On the map, zoom in and out. The right stick moves it'], ['Menu', 'Pause and settings'], ['LS press', 'Players online'], ['RS press', 'Camera close, middle or far']],
+    pad: [['LS', 'Steer, walk. Pull back on a motorcycle for a wheelie'], ['RT', 'Gas. On foot, punch or shoot'], ['RS', 'Look around'], ['LT', 'Brake and reverse. Hold to aim when your gun is drawn'], ['A', 'Race, talk, go in, select'], ['B', 'Drift. On foot, jump, or sit down by a seat. In menus, back'], ['X', 'Hold to boost or run'], ['Y', 'Get in or out'], ['LB', 'Draw gun. Hold for the weapon wheel'], ['RB', 'Radio, while you drive. Hold for the stations'], ['↑', 'Phone'], ['↓', 'This list'], ['←', 'Pick an item. Hold for inventory'], ['→', 'Use the item'], ['View', 'Map and travel. Hold to clock on or off work'], ['RT, LT', 'On the map, zoom in and out. The right stick moves it'], ['Menu', 'Pause and settings'], ['LS press', 'Players online'], ['RS press', 'Camera close, middle or far']],
     keyboard: [['W A S D', 'Drive. On foot, walk forward, back or sideways'], ['Shift', 'Boost or run'], ['Space', 'Drift. On foot, punch or shoot'], ['B', 'Jump'], ['E', 'Race, talk, go in'], ['F', 'Get in or out'], ['C', 'Draw gun. Hold for the weapon wheel'], ['Right mouse', 'Hold to look around. When your gun is drawn it aims, and the left button shoots'], ['Z', 'Camera close, middle or far'], ['X', 'Sit down'], ['1 to 6', 'Pick an item'], ['U', 'Use the item'], ['I', 'Inventory and guns'], ['M', 'Map and travel'], ['+ and −', 'Zoom the map. Scrolling works too, and dragging moves it'], ['P', 'Phone'], ['G', 'Pause and settings'], ['R', 'Radio, while you drive. Hold for the stations'], ['V', 'Sound on or off'], ['J', 'Clock on or off work'], ['O', 'Players online'], ['T', 'Chat online'], ['Esc', 'Main menu']],
     touch: [['Thumbstick', 'Steer, walk'], ['Drag', 'Look around'], ['Gas', 'Drive'], ['Brake', 'Slow down, then reverse'], ['Boost', 'Go faster. Slide your thumb here from Gas to use both. On foot, run'], ['Drift', 'Slide. On foot, punch or shoot'], ['Radio', 'Next station, while you drive. Hold for the list'], ['Jump', 'Jump, on foot'], ['Pink button', 'Race, talk, go in'], ['Purple button', 'Get in or out'], ['Draw gun', 'Tap to draw. Hold for the weapon wheel'], ['Aim', 'Zoom in when your gun is drawn. Tap again to stop'], ['Camera', 'Close, middle or far'], ['Teal button', 'Sit down'], ['Map', 'Tap to travel. Pinch to zoom, drag to move it'], ['Phone', 'Calls, story, shops'], ['Bag', 'Inventory and guns'], ['Gear', 'Pause and settings']]};
   const guiding = () => !$('menu').hidden && !$('guide').hidden;
@@ -49,6 +49,7 @@ controls = (() => {
   function lean(x, y) { // a stick as keys, from 0 to 1. In a car the pedals do up and down
     const out = {left: Math.max(0, -x), right: Math.max(0, x)}; return afoot() ? {...out, up: Math.max(0, -y), down: Math.max(0, y)} : out;
   }
+  const tug = (x, y) => !afoot() && y > Math.abs(x) * .8 ? y : 0; // pulling back on the stick while you ride. wheelie.js
   const dead = (x, y, edge) => { const d = Math.hypot(x, y); if (d < edge) return [0, 0]; const m = Math.min(1, (d - edge) / (1 - edge)) / d; return [x * m, y * m]; };
 
   // ---------- Controller ----------
@@ -87,7 +88,7 @@ controls = (() => {
     if (big && !menuing) { const squeeze = i => v(i) > .1 ? v(i) : 0; aim(x, y, dt, hit(B.A), rx, ry, eager ? 0 : squeeze(B.RT) - squeeze(B.LT)); if (hit(B.B) || hit(B.VIEW)) bigMap(); return release(); }
     if (wheel?.open()) { // the right stick points at a gun, and letting go of LB takes it. You can keep walking
       wheel.point(rx, ry, .5); if (step === 'left' || step === 'right') wheel.step(step === 'right' ? 1 : -1); if (hit(B.B)) wheel.close();
-      const go = lean(x, y); if (!afoot()) { go.up = v(B.RT); go.down = v(B.LT); } return hold(go);
+      const go = lean(x, y); if (!afoot()) { go.up = v(B.RT); go.down = v(B.LT); go.wheelie = tug(x, y); } return hold(go);
     }
     if ((rx || ry) && !campus?.busy() && !boss?.busy() && !cozy?.busy()) { // the right stick looks around, slowly at first and faster the further you push it
       const quick = Math.hypot(rx, ry); if (sights?.on()) sights.turn(rx * quick * 2.8 * dt, -ry * quick * 1.7 * dt); else { gaze.yaw = angle(gaze.yaw + rx * quick * 3.2 * dt); gaze.pitch = clamp(gaze.pitch + ry * quick * 1.8 * dt, -.55, .8); gaze.idle = 0; }
@@ -97,7 +98,7 @@ controls = (() => {
     }
     if (reeling && !down(B.A)) { reeling = false; lift('KeyE'); }
     if (hit(B.Y)) press('KeyF'); if (hit(B.LB)) { armed = true; press('KeyC'); } if (hit(B.RB)) press('KeyR'); if (was[B.RB] && !down(B.RB)) lift('KeyR'); if (hit(B.VIEW)) viewAt = now; if (viewAt && !down(B.VIEW)) { viewAt = 0; press('KeyM'); } else if (viewAt && now - viewAt > 500) { viewAt = 0; press('KeyJ'); } if (hit(B.L3)) press('KeyO'); if (hit(B.R3)) press('KeyZ'); if (hit(B.MENU)) return settings.show(); if (layer()) return release();
-    const now2 = lean(x, y), gas = v(B.RT), stop = v(B.LT); if (afoot()) now2.drift = gas > .35; else { now2.up = gas > .06 ? gas : 0; now2.down = stop > .06 ? stop : 0; now2.drift = down(B.B) && !menuing; } now2.boost = down(B.X); if (!down(B.B)) hopped = false; now2.jump = hopped && afoot(); sights?.hold('pad', afoot() && stop > .3); hold(now2);
+    const now2 = lean(x, y), gas = v(B.RT), stop = v(B.LT); if (afoot()) now2.drift = gas > .35; else { now2.up = gas > .06 ? gas : 0; now2.down = stop > .06 ? stop : 0; now2.drift = down(B.B) && !menuing; now2.wheelie = tug(x, y); } now2.boost = down(B.X); if (!down(B.B)) hopped = false; now2.jump = hopped && afoot(); sights?.hold('pad', afoot() && stop > .3); hold(now2);
   }
   addEventListener('gamepadconnected', () => { if (title?.shown()) title.refresh(); else if (mode === 'pad') say('Controller connected', 'Press D-pad down for the controls list.', 4); });
   addEventListener('gamepaddisconnected', () => { release(); sights?.hold('pad', false); was = []; armed = false; bagAt = viewAt = 0; wheel?.close(); if (mode !== 'pad' || find()) return; if (title?.shown()) title.refresh(); else if ($('menu').hidden && !story?.talking()) guide('Your controller disconnected, so the game is paused. Turn it back on and press any button.'); });
