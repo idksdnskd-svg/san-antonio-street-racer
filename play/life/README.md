@@ -101,7 +101,7 @@ Emma, Sofia, Madison, Isabella and Natalie are in `people.js`. The stages are St
 ## Added for these chapters, for every path
 
 - `story.card` also takes `picks` (choices), `secs` (time runs out and gives -1), `quick` (no fade) and `input: {label, value, max}`.
-- The steps `{film: {...}, result}`, `{signals: rounds, result}` and `{steady: {title, words, button, rounds, wide}, result}` are small games on a full screen card. `result` gets how many you got right.
+- The steps `{film: {...}, result}`, `{signals: rounds, result}` and `{needle: {title, words, button, rounds, wide}, result}` are small games on a full screen card. `result` gets how many you got right.
 - `story.awards({id: {name, words}})` adds achievements and `story.award(id)` gives one. They show in Statistics.
 - `story.deposit(n, what, category)` pays into the bank instead of cash.
 - `story.travel` gets you out of the car first when the place is indoors.
