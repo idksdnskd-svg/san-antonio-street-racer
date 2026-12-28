@@ -318,12 +318,17 @@ for (let i = buildings.length - 1; i >= 0; i--) if (DOWN.some(s => within(buildi
 seedCity(1904); layLots(PLACES().filter(o => o.y > SIZE)); for (const c of CITIES) if (c.main) shopfronts(c.main); const brick = buildings.filter(b => b.old);
 settle(DOWN); for (let cx = SOUTH.x0 + 65; cx < SOUTH.x1; cx += 130) { const near = column(cx, DOWN, DOWN); for (let cy = SIZE + 65; cy < DEEP; cy += 130) fill(cx, cy, near); } // Harlingen comes last and has its own seed, so the rest of the map stays as it was
 { // The gun store, Bass Pro Shops, Twin Peaks, Valero and H-E-B are placed after everything else, on clear roadside, and only the houses and trees in their way make room. stores.js runs them
-  const HEB = {room: 'heb', brand: 'H-E-B', half: 170, high: 165, dot: '#dc1f26', look: ['#e6d6b8', '#dc1f26', '#fff']}, BASS = {room: 'basspro', brand: 'Bass Pro Shops', half: 170, high: 190, dot: '#2f5a3a', look: ['#a5764a', '#23462d', '#ffe9b0']}, PEAKS = {room: 'twinpeaks', brand: 'Twin Peaks', half: 100, high: 135, dot: '#7a3b1e', look: ['#7d5233', '#3b2417', '#ffd9a0']}, GUNS = {room: 'guns', brand: 'Lone Star Guns', half: 88, high: 125, dot: '#4a4f3a', look: ['#c9b48c', '#3a3f2e', '#ffe9b0']}, VAL = {room: 'valero', brand: 'Valero', gas: true, half: 104, high: 125, dot: '#00708a', sign: '#00708a', wall: '#f3efe6'}, first = SHOPS.length;
-  for (const [k, from, to] of [[GUNS, 'DE', 'NB'], [GUNS, 'EJ', 'CN'], [HEB, 'H1', 'H2'], [HEB, 'M2', 'M3'], [HEB, 'SE', 'EC'], [VAL, 'H2', 'H3'], [VAL, 'M1', 'M2'], [VAL, 'HW', 'H1'], [BASS, 'N1', 'N2'], [PEAKS, 'N2', 'N3'],
+  const HEB = {room: 'heb', brand: 'H-E-B', half: 170, high: 165, dot: '#dc1f26', look: ['#e6d6b8', '#dc1f26', '#fff']}, BASS = {room: 'basspro', brand: 'Bass Pro Shops', half: 170, high: 190, dot: '#2f5a3a', look: ['#a5764a', '#23462d', '#ffe9b0']}, PEAKS = {room: 'twinpeaks', brand: 'Twin Peaks', half: 100, high: 135, dot: '#7a3b1e', look: ['#7d5233', '#3b2417', '#ffd9a0']}, GUNS = {room: 'guns', brand: 'Lone Star Guns', half: 88, high: 125, dot: '#4a4f3a', look: ['#c9b48c', '#3a3f2e', '#ffe9b0']}, VAL = {room: 'valero', brand: 'Valero', gas: true, half: 104, high: 125, dot: '#00708a', sign: '#00708a', wall: '#f3efe6'};
+  const THREADS = {room: 'threads', brand: 'Thread District', half: 104, high: 130, dot: '#e4572e', look: ['#e9e7e2', '#23252b', '#e4572e']}, CROCKETT = {room: 'crockett', brand: 'Crockett & Main', half: 104, high: 130, dot: '#1f3a34', look: ['#7a5233', '#1f3a34', '#c9a04a']}; // clothes.js runs these two
+  const build = (seed, list) => {
+    const first = SHOPS.length; for (const [k, from, to] of list) if (!fit(from, to, .5, k.brand, {...k, late: true})) console.error('No room for', k.brand, from, to);
+    const fresh = SHOPS.slice(first), lots = LOTS.length; PUMPS.push(...fresh.filter(p => p.gas).flatMap(p => [-62, 62].map(x => ({x: p.x + x, y: p.y + 88, shop: p})))); seedCity(seed); layLots(fresh); const paved = LOTS.slice(lots);
+    for (let i = buildings.length - 1; i >= 0; i--) { const b = buildings[i], w = b.tree ? 20 : b.w, d = b.tree ? 20 : b.d; if (fresh.some(p => Math.abs(b.x - p.x) < p.half + w + 30 && b.y > p.y - 100 - d && b.y < p.y + (p.gas ? 190 : 110) + d) || paved.some(l => (Math.abs(b.x - l.x) < l.w + w + 14 && Math.abs(b.y - l.y) < l.h + d + 14) || (l.way && segDist(b, l.way) < 30 + Math.max(w, d)))) buildings.splice(i, 1); }
+  };
+  build(1977, [[GUNS, 'DE', 'NB'], [GUNS, 'EJ', 'CN'], [HEB, 'H1', 'H2'], [HEB, 'M2', 'M3'], [HEB, 'SE', 'EC'], [VAL, 'H2', 'H3'], [VAL, 'M1', 'M2'], [VAL, 'HW', 'H1'], [BASS, 'N1', 'N2'], [PEAKS, 'N2', 'N3'],
     [HEB, 'd6', 'n3'], [VAL, 'q5', 'm3'], [BASS, 't2', 'ap'], [PEAKS, 'l1', 'g1'], [GUNS, 'q4', 'e3'], [HEB, 'D22', 'D23'], [VAL, 'D41', 'D42'], [BASS, 'D40', 'D41'], [PEAKS, 'D13', 'D14'], [GUNS, 'D30', 'D31'],
-    [HEB, 'Q43', 'Q44'], [VAL, 'Q12', 'Q13'], [BASS, 'Q03', 'Q04'], [PEAKS, 'Q11', 'Q12'], [GUNS, 'Q30', 'Q31'], [HEB, 'R11', 'R12'], [VAL, 'R31', 'R32'], [BASS, 'R01', 'R02'], [PEAKS, 'R42', 'R43'], [GUNS, 'R33', 'R34']]) if (!fit(from, to, .5, k.brand, {...k, late: true})) console.error('No room for', k.brand, from, to);
-  const fresh = SHOPS.slice(first), lots = LOTS.length; PUMPS.push(...fresh.filter(p => p.gas).flatMap(p => [-62, 62].map(x => ({x: p.x + x, y: p.y + 88, shop: p})))); seedCity(1977); layLots(fresh); const paved = LOTS.slice(lots);
-  for (let i = buildings.length - 1; i >= 0; i--) { const b = buildings[i], w = b.tree ? 20 : b.w, d = b.tree ? 20 : b.d; if (fresh.some(p => Math.abs(b.x - p.x) < p.half + w + 30 && b.y > p.y - 100 - d && b.y < p.y + (p.gas ? 190 : 110) + d) || paved.some(l => (Math.abs(b.x - l.x) < l.w + w + 14 && Math.abs(b.y - l.y) < l.h + d + 14) || (l.way && segDist(b, l.way) < 30 + Math.max(w, d)))) buildings.splice(i, 1); }
+    [HEB, 'Q43', 'Q44'], [VAL, 'Q12', 'Q13'], [BASS, 'Q03', 'Q04'], [PEAKS, 'Q11', 'Q12'], [GUNS, 'Q30', 'Q31'], [HEB, 'R11', 'R12'], [VAL, 'R31', 'R32'], [BASS, 'R01', 'R02'], [PEAKS, 'R42', 'R43'], [GUNS, 'R33', 'R34']]);
+  build(2026, [[THREADS, 'H3', 'H4'], [THREADS, 'ZM', 'DW'], [THREADS, 'M3', 'M4'], [CROCKETT, 'H1', 'H2'], [CROCKETT, 'DE', 'NB'], [CROCKETT, 'W1', 'M1'], [THREADS, 'd3', 'g3'], [CROCKETT, 'g4', 'q4'], [THREADS, 'D21', 'D22'], [CROCKETT, 'D12', 'D13'], [THREADS, 'Q21', 'Q22'], [CROCKETT, 'Q11', 'Q12'], [THREADS, 'R21', 'R22'], [CROCKETT, 'R12', 'R13']]);
 }
 
 const cells = new Map(), cellKey = (x, y) => Math.floor(x / 200) * 1000 + Math.floor(y / 200); // quick lookup for collisions
@@ -424,7 +429,7 @@ function updateRace(dt) {
 // ---------- Input ----------
 const keys = {}, KEYMAP = {ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', Space: 'drift', ShiftLeft: 'boost', ShiftRight: 'boost', KeyB: 'jump'};
 const tuneCost = () => 300 * (save.engine + 1), bigMap = () => atlas.toggle();
-addEventListener('keydown', e => { if (e.target.matches?.('input:not([type=file])')) return; if (title?.shown()) return title.key(e); if (torta?.talking()) return torta.key(e); if (street?.talking()) return street.key(e); if (story?.talking()) return story.key(e); if (e.code === 'Escape' && phone?.shown()) return phone.close(); if (!$('menu').hidden) { if (settings?.key(e) || pack?.menuKey(e)) return; if (e.code === 'Escape' || (e.code === 'KeyE' && !e.repeat)) closeMenu(); return; } if (e.code === 'Escape' && !e.repeat) return atlas.isBig() ? bigMap() : title?.show(); if (e.target === $('map') && (e.code === 'Enter' || e.code === 'Space') && !e.repeat) { e.preventDefault(); return bigMap(); } if (atlas?.key(e) || wheel?.key(e)) return; if (!e.repeat && (market?.key(e) || pack?.key(e))) return; if (KEYMAP[e.code]) { keys[KEYMAP[e.code]] = true; e.preventDefault(); } else if (!e.repeat && e.code === 'KeyE') { keys.reel = true; action().run(); } else if (!e.repeat && e.code === 'KeyM') bigMap(); else if (!e.repeat && e.code === 'KeyF') footKey(); else if (!e.repeat && e.code === 'KeyC') wheel?.down(); else if (!e.repeat && e.code === 'KeyX') cozy?.key(); else if (!e.repeat && e.code === 'KeyV') toggleAudio('sound'); else if (!e.repeat && e.code === 'KeyR') radioKey.down(); else if (!e.repeat && e.code === 'KeyJ') jobKey(); else if (!e.repeat && e.code === 'KeyZ') settings?.camera(); else if (!e.repeat && e.code === 'KeyG') settings?.show(); else if (!e.repeat && e.code === 'KeyP') phone?.toggle(); else if (!e.repeat && e.code === 'KeyO') net?.panel(); else if (!e.repeat && e.code === 'KeyT') { e.preventDefault(); net?.openChat(); } });
+addEventListener('keydown', e => { if (e.target.matches?.('input:not([type=file])')) return; if (title?.shown()) return title.key(e); if (torta?.talking()) return torta.key(e); if (street?.talking()) return street.key(e); if (story?.talking()) return story.key(e); if (e.code === 'Escape' && phone?.shown()) return phone.close(); if (!$('menu').hidden) { if (settings?.key(e) || pack?.menuKey(e) || clothes?.menuKey(e)) return; if (e.code === 'Escape' || (e.code === 'KeyE' && !e.repeat)) closeMenu(); return; } if (e.code === 'Escape' && !e.repeat) return atlas.isBig() ? bigMap() : title?.show(); if (e.target === $('map') && (e.code === 'Enter' || e.code === 'Space') && !e.repeat) { e.preventDefault(); return bigMap(); } if (atlas?.key(e) || wheel?.key(e)) return; if (!e.repeat && (market?.key(e) || pack?.key(e))) return; if (KEYMAP[e.code]) { keys[KEYMAP[e.code]] = true; e.preventDefault(); } else if (!e.repeat && e.code === 'KeyE') { keys.reel = true; action().run(); } else if (!e.repeat && e.code === 'KeyM') bigMap(); else if (!e.repeat && e.code === 'KeyF') footKey(); else if (!e.repeat && e.code === 'KeyC') wheel?.down(); else if (!e.repeat && e.code === 'KeyX') cozy?.key(); else if (!e.repeat && e.code === 'KeyV') toggleAudio('sound'); else if (!e.repeat && e.code === 'KeyR') radioKey.down(); else if (!e.repeat && e.code === 'KeyJ') jobKey(); else if (!e.repeat && e.code === 'KeyZ') settings?.camera(); else if (!e.repeat && e.code === 'KeyG') settings?.show(); else if (!e.repeat && e.code === 'KeyP') phone?.toggle(); else if (!e.repeat && e.code === 'KeyO') net?.panel(); else if (!e.repeat && e.code === 'KeyT') { e.preventDefault(); net?.openChat(); } });
 addEventListener('keyup', e => { if (e.code === 'KeyE') keys.reel = false; if (e.code === 'KeyC') wheel?.up(); if (e.code === 'KeyR') radioKey.up(); if (KEYMAP[e.code]) keys[KEYMAP[e.code]] = false; });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; mouse.down = false; });
 document.querySelectorAll('[data-k]').forEach(b => { const set = on => e => { if (e.pointerType !== 'touch' || !controls?.touch()) keys[b.dataset.k] = on; }; b.onpointerdown = set(true); b.onpointerup = b.onpointerleave = b.onpointercancel = set(false); /* on a phone, controls.js follows each finger */ });
@@ -503,6 +508,7 @@ let crash = null; // crash.js fills this in: what happens to a car when you hit 
 let runover = null; // runover.js fills this in: getting hit by a car while you are on foot
 let police = null; // police.js fills this in: officers who get out of their cars and chase you on foot
 let wheel = null, sights = null, vitals = null; // wheel.js, sights.js and health.js fill these in: the weapon wheel, aiming your gun, and your health
+let clothes = null; // clothes.js: everything you can wear, and the clothing stores
 let pack = null, stores = null; // items.js: what you carry and your guns. stores.js: the gun store, Bass Pro Shops, Twin Peaks, Valero and H-E-B
 let torta = null; // torta.js fills this in: the Torta Finder app, and the dates it leads to
 let street = null; // street.js fills this in: doors, taking cars and talking to strangers
@@ -529,7 +535,7 @@ function footKey() {
   if (!me.foot) {
     if (Math.hypot(me.vx, me.vy) > 150) return say('Too fast', 'Slow down before you get out.');
     parked = {x: me.x, y: me.y, a: me.a, color: me.color, stripe: me.stripe, kind: me.kind, flooded: me.flooded, towed: me.towed, hot: me.hot, cop: me.cop};
-    Object.assign(me, {foot: true, flooded: false, towed: false, gun: false, vx: 0, vy: 0, x: me.x + Math.sin(me.a) * 36, y: me.y - Math.cos(me.a) * 36, shirt: save.look.shirt || '#d81e6a', skin: SKIN[1], hair: save.look.color, cut: save.look.cut, pants: save.look.pants, shoes: save.look.shoes, step: 0});
+    Object.assign(me, {foot: true, flooded: false, towed: false, gun: false, vx: 0, vy: 0, x: me.x + Math.sin(me.a) * 36, y: me.y - Math.cos(me.a) * 36, shirt: save.look.shirt || '#d81e6a', skin: SKIN[1], hair: save.look.color, cut: save.look.cut, pants: save.look.pants, shoes: save.look.shoes, step: 0}); clothes?.fresh();
     say('On foot', controls?.touch() ? '\u200bThe thumbstick walks. Jump and Punch are on the right. Draw your gun to shoot.' : controls?.pad() ? '\u200bLeft stick walks, X runs, B jumps, RT punches, LB draws your gun.' : 'WASD walks, Shift runs, B jumps, Space punches, C draws your gun.', 4); street?.getOut();
   } else if (street) { if (!street.board()) say('No car close enough', 'Walk up to any car and press F to get in. Yours is marked on the map.'); }
   else if (dist(me, parked) < 95) { Object.assign(me, {foot: false, gun: false, swim: false, vx: 0, vy: 0, x: parked.x, y: parked.y, a: parked.a, flooded: parked.flooded, towed: parked.towed}); parked = null; }
@@ -788,7 +794,7 @@ function startRob(shop) {
 }
 function updateRob(dt) {
   if (!rob) return;
-  if (inside?.place !== rob.shop || !(roomThing()?.act in {snack: 1, tacos: 1, drink: 1, shop: 1, food: 1, guns: 1, bass: 1, peaks: 1, valero: 1, heb: 1})) { rob = null; return say('You ran without the cash', 'Stay close to the register next time.'); }
+  if (inside?.place !== rob.shop || !(roomThing()?.act in {snack: 1, tacos: 1, drink: 1, shop: 1, food: 1, guns: 1, bass: 1, peaks: 1, valero: 1, heb: 1, wear: 1})) { rob = null; return say('You ran without the cash', 'Stay close to the register next time.'); }
   if ((rob.t += dt / 4) < 1) return;
   const take = 180 + Math.floor(rand(270)); save.cash += take; rob.shop.empty = clock + 120; rob = null; crime(1); say('You got $' + take, 'The police are coming, and they will wait for you outside.');
 }
@@ -937,18 +943,17 @@ function roomAction() {
     bait: () => ({label: 'Bait shop', run: openBait}), learn: () => ({label: 'Look closer', run: () => say(inside.name, FACTS[LANDMARKS.indexOf(place)], 7)}), cut: () => ({label: 'Get a haircut', run: openBarber}), outlet: () => ({label: 'Shop the outlets', run: towns.shop}), jobs: () => ({label: 'See jobs', run: openJobs}),
     hoop: () => ({label: 'Shoot a hoop', run: () => { const hit = Math.random() < .55; inside.toss = {t: clock, x: inside.x, y: inside.y, hit}; if (hit) { inside.streak = (inside.streak || 0) + 1; say('Swish!', inside.streak > 1 ? inside.streak + ' in a row.' : 'Nothing but net.', 2); } else { inside.streak = 0; say('Off the rim', 'Try again.', 2); } }}),
     ride: () => ({label: 'Ride the coaster $10', run: () => { if (save.cash < 10) return say('Not enough cash', 'A ride costs $10.', 3); save.cash -= 10; health = 1; inside.ride = clock; say('Hands up!', 'What a ride. You feel great.', 4); }}),
-    sleep: () => ({label: 'Sleep', run: sleep}), stash: () => ({label: 'Open stash', run: openStash}), garage: () => ({label: 'Garage', run: () => openGarage(place)})}[act]?.() || stores?.act(act, place) || cozy?.room() || idle;
+    sleep: () => ({label: 'Sleep', run: sleep}), stash: () => ({label: 'Open stash', run: openStash}), garage: () => ({label: 'Garage', run: () => openGarage(place)})}[act]?.() || clothes?.action(act, place) || stores?.act(act, place) || cozy?.room() || idle;
 }
 function fillUp() { // premium gas: the boost bar fills up three times faster for a while
   if (Math.hypot(me.vx, me.vy) > 60) return say('Pull up to the pump', 'Stop the car first.', 3); if (save.cash < 12) return say('Not enough cash', 'A tank costs $12.', 3);
   save.cash -= 12; me.boost = 1; me.premium = clock + 240; chime([523, 659, 880]); say('Full tank of premium', 'Your boost is full, and it comes back three times faster for the next four minutes.', 5);
 }
-const SHIRTS = [['Red tee', '#cc1f2d'], ['Royal blue hoodie', '#1c4fa3'], ['Black jacket', '#1c1c22'], ['Sunny yellow polo', '#ffd23f'], ['Forest flannel', '#2b7a5b'], ['Lavender tee', '#a98fd8']];
 function openAisles() { // Walmart, Target, Dollar General and the gas stations all sell a bit of everything
   const place = inside?.place || {}, cheap = place.brand === 'Dollar General' ? .5 : place.brand === 'Walmart' ? .8 : 1, cost = n => Math.max(1, Math.round(n * cheap)), can = n => save.cash >= n, buy = (n, f) => () => { save.cash -= n; f(); chime([660, 880]); };
   const list = [{disc: '#e7906a', name: 'Frozen shrimp, 5 casts', info: `Bait for fishing. You have ${save.bait}.`, price: cost(18), run: () => { save.bait += 5; }}];
-  if (['Walmart', 'Target'].includes(place.brand)) for (const [name, color] of SHIRTS) list.push({pic: () => { g.scale(1.5, 1.5); C(color, 0, 0, 11); C(SKIN[1], 2, 0, 6); hairTop({cut: save.look.cut, hair: save.look.color}); }, name, info: save.look.shirt === color ? 'You are wearing it' : 'Put it on right away', worn: save.look.shirt === color, price: cost(20), run: () => { save.look.shirt = me.shirt = color; }});
-  openMenu(place.name || 'Store', `You have $${save.cash}. Food and drinks go into your inventory.`, ['snack', 'aid', 'energy'].map(id => pack.row(id, cost(pack.ITEMS[id].price))).concat(list.map(q => ({...q, button: q.worn ? 'Wearing' : 'Buy $' + q.price, off: q.worn || !can(q.price), run: buy(q.price, q.run)}))), openAisles);
+  const racks = ['Walmart', 'Target'].includes(place.brand) ? clothes?.rows('w') || [] : [];
+  openMenu(place.name || 'Store', `You have $${save.cash}. Food and drinks go into your inventory.`, ['snack', 'aid', 'energy'].map(id => pack.row(id, cost(pack.ITEMS[id].price))).concat(list.map(q => ({...q, button: 'Buy $' + q.price, off: !can(q.price), run: buy(q.price, q.run)})), racks), openAisles);
 }
 function loot(place) {
   if (place.looted) return say('Nothing left', 'You already went through these drawers.', 3);
@@ -1338,6 +1343,7 @@ hud(); requestAnimationFrame(loop);
 <script src="stores.js"></script>
 <script src="towns.js"></script>
 <script src="interiors.js"></script>
+<script src="clothes.js"></script>
 <script src="boss.js"></script>
 <script src="cities.js"></script>
 <script src="peerjs.min.js"></script>
@@ -1364,6 +1370,7 @@ hud(); requestAnimationFrame(loop);
 <script src="cars.js"></script>
 <script src="bikes3d.js"></script>
 <script src="people.js"></script>
+<script src="clothes3d.js"></script>
 <script src="stores3d.js"></script>
 <script src="interiors3d.js"></script>
 <script src="world3d.js"></script>

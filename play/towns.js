@@ -32,11 +32,6 @@ towns = (() => {
   function action() { if (inside || !me.foot) return null; if (run) return {label: 'Quit the race', run: () => { stop(); say('You stepped off the track', 'Come back to the start line any time.', 3); }}; const w = where(me); return dist(me, TRACK) < 520 && w.r > R0 - 10 && w.r < R1 + 14 && Math.abs(me.x - START.x) < 75 && me.y < cy && !stars() ? {label: 'Race the 800 m', run: begin} : null; }
 
   // ---------- Outlet shopping ----------
-  const RACK = [['Jacket', 'shirt', 35, [['Maroon', '#6b1a24'], ['Burnt orange', '#bf5700'], ['Unicorn blue', '#1f4fa3'], ['White', '#eeeae2'], ['Black', '#1d1d22']]], ['Pants', 'pants', 25, [['Khaki', '#b59a6d'], ['Black jeans', '#24252b'], ['Light wash', '#7f9cc0'], ['Olive', '#5a6240'], ['Dark denim', '#33435f']]], ['Sneakers', 'shoes', 30, [['Red', '#c2272d'], ['Black', '#1f2025'], ['Royal blue', '#2458c9'], ['Gold', '#d9a92e'], ['White', '#ecebe6']]]];
-  const NOW = {shirt: '#d81e6a', pants: '#33435f', shoes: '#ecebe6'}, slab = (c, x, y, w, h, q) => { g.fillStyle = c; g.beginPath(); g.roundRect(x, y, w, h, q); g.fill(); };
-  const ICON = {shirt: c => { slab(c, -11, -12, 22, 25, 4); slab(c, -19, -11, 9, 19, 4); slab(c, 10, -11, 9, 19, 4); R('#ffffffb0', -1, -11, 2, 23); }, pants: c => { slab(c, -10, -13, 20, 9, 2); slab(c, -10, -8, 9, 23, 2); slab(c, 1, -8, 9, 23, 2); }, shoes: c => { slab(c, -16, -4, 14, 11, 4); slab(c, -8, 0, 25, 7, 4); slab('#fff', -17, 7, 35, 4, 2); R('#fff', -5, 0, 7, 1.6); }};
-  function shop() {
-    openMenu('Tanger Outlets', `You have $${save.cash}. You put on what you buy right away.`, RACK.flatMap(([what, key, price, colors]) => colors.map(([name, c]) => { const on = (save.look[key] || NOW[key]) === c; return {pic: () => ICON[key](c), name: `${name} ${name.includes('jeans') ? '' : what.toLowerCase()}`.trim(), info: on ? 'You are wearing it' : `Outlet price $${price}`, button: on ? 'Wearing' : 'Buy $' + price, off: on || save.cash < price, run: () => { save.cash -= price; save.look[key] = me[key] = c; chime([660, 880]); }}; })), shop);
-  }
+  const shop = () => openMenu('Tanger Outlets', `You have $${save.cash}. You put on what you buy right away.`, clothes?.rows('o') || [], shop);
   return {paint, at, where, START, ALL, tick, action, begin, stop, shop, folks: () => inside || dist(me, TRACK) > 1300 ? [] : crew, running: () => !!run, time: clockOf, state: () => run};
 })();
