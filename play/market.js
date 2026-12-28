@@ -65,7 +65,7 @@ market = (() => {
 
   // ---------- Using what you own. me.tool is what you hold or ride, out is what you have set down ----------
   let using = null, out = [], busy = 0, after = null, buried = null, beep = 0, dry = 0, was = {};
-  const RIDE = {bike: [330, 470], skateboard: [240, 370]}, rolling = () => !!RIDE[me.tool], here = () => inside || me;
+  const RIDE = {bike: [170, 240], skateboard: [150, 215]} /* a little faster than you can ever walk and run */, rolling = () => !!RIDE[me.tool], here = () => inside || me;
   const cannot = kind => !me.foot || me.boat ? 'Get out first.' : me.swim ? 'Not in the water.' : race || me.fishing || street?.busy() || campus?.busy() || boss?.busy() || cozy?.busy() || air?.busy() ? 'Finish what you are doing first.' : inside && GOODS[kind].does !== 'play' ? 'You need to be outside for that.' : inside && stars() ? 'Lose the police first.' : '';
   function putAway() { if (!me.tool) return false; stop(); me.tool = null; using = null; buried = null; busy = 0; after = null; me.act = me.act === 'cook' ? null : me.act; hush(); return true; }
   function shed(item) { if (using === item) putAway(); out = out.filter(o => o.item !== item); if (item.kind === 'boots' && item.on) boots(item); }

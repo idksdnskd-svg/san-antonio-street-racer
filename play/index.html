@@ -18,8 +18,9 @@
   b,h1,button{font-family:"Lilita One",Barlow,sans-serif;font-weight:400}
   #stats{left:16px;top:16px;min-width:132px;max-width:210px;padding:7px 8px 8px 12px;font-size:14px;line-height:1.25;background:#3a1d4ae0;box-shadow:none}
   #dial{display:flex;align-items:center;justify-content:space-between;gap:10px} #speed{font-size:26px;line-height:1} #unit{font-size:13px} #boost{height:5px;border-radius:3px;background:#1f0d2b;margin:4px 4px 4px 0;overflow:hidden}
-  #gear{position:relative;flex:none;display:grid;place-items:center;width:44px;height:34px;min-height:0;padding:0 14px 0 0;border-radius:10px;background:#54405c} #gear svg{width:20px;height:20px;fill:currentColor} #gear i{position:absolute;right:6px;bottom:3px;font:700 13px Barlow,sans-serif} #gear::after{content:'';position:absolute;inset:-7px -8px -5px}
-  #stats[data-dial=off] :is(#pace,#boost),#stats:not([data-dial=full]) #road,:is(#score,#arm):empty,.indoors #boost{display:none} #stats[data-dial=off]:not(:has(:is(#score,#arm):not(:empty),#hunt:not([hidden]))){min-width:0;padding:6px} .nomap #map:not(.big){display:none}
+  #gear{position:relative;margin-left:auto;flex:none;display:grid;place-items:center;width:44px;height:34px;min-height:0;padding:0 14px 0 0;border-radius:10px;background:#54405c} #gear svg{width:20px;height:20px;fill:currentColor} #gear i{position:absolute;right:6px;bottom:3px;font:700 13px Barlow,sans-serif} #gear::after{content:'';position:absolute;inset:-7px -8px -5px}
+  .strolling #dial{float:right;margin-left:12px} .strolling #score::first-line{line-height:34px}
+  .strolling :is(#pace,#boost),#stats[data-dial=off] :is(#pace,#boost),#stats:not([data-dial=full]) #road,:is(#score,#arm):empty,.indoors #boost{display:none} #stats[data-dial=off]:not(:has(:is(#score,#arm):not(:empty),#hunt:not([hidden]))){min-width:0;padding:6px} .nomap #map:not(.big){display:none}
   @media(min-width:481px){.nomap #ring{top:16px} .nomap #online{top:72px} .nomap #chatlog{top:182px}}
   #stars{font-size:19px;line-height:1.1;letter-spacing:2px;color:#ffd23f} #stars i{font-style:normal;color:#6b5277} #stars.lost{opacity:.6}
   #boost i{display:block;height:100%;background:#2fd0c5}
@@ -589,10 +590,10 @@ function land(p, n, big) { // a punch connects
   const front = Math.cos(angle(a - p.a)) < 0, force = gym?.power() || 1; p.hurt = {at: clock, n, back: !front, a, force}; p.blows = (p.blowsAt > clock - 12 ? p.blows || 0 : 0) + force; p.blowsAt = clock; if (n) gore?.spray(p.x, p.y, 27, a, n * 3, 80, .8); if (police?.has(p)) return police.punched(p, n, a, force); crime(BLOWS[n].crime);
   if (p.blows > 2.99) { p.blows = 0; if (inside) p.down = 1; else p.down = clock + 20; crime(.3); if (gore) gore.floor(p, a); } else if (!inside) scare(p, 6); if (!inside) for (const q of people) if (q !== p && dist(q, me) < 260) scare(q, 4);
 }
-// How fast people get about on foot. 5 units a second is 1 mph, so you walk at 10 and sprint at 20. Lifting weights makes you a little quicker (gym.js)
-const FEET = {walk: 50, run: 100, aim: 40, flee: 80 /* somebody running from trouble */}, INDOORS = 1.45, taller = () => inside && !inside.room.arena ? INDOORS : 1; // rooms are built bigger than the street, and so are the people in them
-const footSpeed = quick => ((quick ? FEET.run : FEET.walk) + (gym?.speed() || 0) * (quick ? 1 : .5)) * (bars?.pace() || 1), aimSpeed = () => FEET.aim * (bars?.pace() || 1); // a beer slows you down
-const strideOf = v => 8 + Math.max(0, v - 100) * .05; // how far you go for one count of step, which swings the legs: longer strides the faster you run
+// How fast people get about on foot. 5 units a second is 1 mph, so you walk at 20 and sprint at 30. Lifting weights makes you a little quicker (gym.js)
+const FEET = {walk: 100, run: 150, aim: 70, flee: 115 /* somebody running from trouble */, wade: 50 /* what the water takes off */}, INDOORS = 1.45, taller = () => inside && !inside.room.arena ? INDOORS : 1; // rooms are built bigger than the street, and so are the people in them
+const footSpeed = (quick, wet) => ((quick ? FEET.run : FEET.walk) - (wet ? FEET.wade : 0) + (gym?.speed() || 0) * (quick ? 1 : .5)) * (bars?.pace() || 1), aimSpeed = () => FEET.aim * (bars?.pace() || 1); // a beer slows you down
+const strideOf = v => 8 + Math.max(0, v - 50) * .042; // how far you go for one count of step, which swings the legs: longer strides the faster you run
 // Jumping: a quick crouch, up, down, and a bend of the knees as you land. people.js draws it from hop, how high off the ground you are, and leap
 const LEAP = {crouch: .07, up: 142, pull: 480, land: .24}; let sprung = false, wantJump = -9;
 const canJump = () => me.foot && !runover?.busy() && !me.boat && !me.swim && !me.fishing && !me.hidden && !me.act && !race && !street?.busy() && !campus?.busy() && !boss?.busy() && !cozy?.busy() && !air?.busy();
@@ -626,7 +627,7 @@ function walkMe(dt) {
   jumping(dt);
   if (street?.hold() || torta?.hold()) return; if (cozy?.hold(dt)) return; if (inside) return walkRoom(dt);
   if (me.fishing) { me.vx = me.vy = 0; return updateFishing(dt); } if (campus?.locks() || boss?.busy()) return; if (me.boat) return boats.drive(dt); // campus.js moves you while you play a sport
-  const wet = !me.hop && (me.under || !roadAt(me)) && inRiver(me), aimed = sights?.on(), v = (market?.pace() || (aimed ? aimSpeed() : footSpeed(keys.boost)) * (market?.quick() || 1)) * (wet ? .62 : 1) * arsenal.pace(); if (wet && !me.swim && !save.swam) { save.swam = true; say('You are swimming', 'Hold run to swim fast. Down is backstroke. Grab any gold coins you see.', 4); } me.swim = wet;
+  const wet = !me.hop && (me.under || !roadAt(me)) && inRiver(me), aimed = sights?.on(), v = (market?.pace() || (aimed ? aimSpeed() : footSpeed(keys.boost, wet)) * (market?.quick() || 1)) * (wet ? .62 : 1) * arsenal.pace(); if (wet && !me.swim && !save.swam) { save.swam = true; say('You are swimming', 'Hold run to swim fast. Down is backstroke. Grab any gold coins you see.', 4); } me.swim = wet;
   [me.vx, me.vy] = stride(dt, v);
   if (boxing(dt)) { me.vx *= .3; me.vy *= .3; const s = me.fight.step; if (s && dt) { me.vx += s[0] / dt; me.vy += s[1] / dt; } }
   moveMe(dt); reload -= dt;
@@ -768,7 +769,7 @@ function updatePolice(dt) {
     if (level >= 3 && sees && aboard() && d < 520 && (c.reload -= dt) < 0) { c.reload = 1.5 - level * .15 + rand(.4); const a = Math.atan2(me.y - c.y, me.x - c.x) + rand(.2) - .1; gunshot(.45); bullets.push({x: c.x, y: c.y, a, life: .5, cop: true}); }
   }
   if (police?.indoors()) holding = false; // not while you are coming out of a door either
-  bust = clamp(bust + (holding ? dt / (me.foot && speed > 75 ? 4 : 2.2) : -dt * .6), 0, 1);
+  bust = clamp(bust + (holding ? dt / (me.foot && speed > 120 ? 4 : 2.2) : -dt * .6), 0, 1);
   if (bust >= 1) arrest();
   raid = !!inside && (active.some(c => dist(c, me) < 420) || !!police?.near(420)); // nobody arrests you indoors. They wait for you outside, and your stars stay until you get away from them
 }
@@ -1307,7 +1308,7 @@ function renderMap() {
 const afoot = () => me.foot && !me.ride && (!me.boat || !!me.fishing); // in a boat you get the pedals of a car, until you start fishing
 function hud() {
   const W = t => controls?.words(t) ?? t; $('shiftrow').hidden = !save.job && !job; $('shift').textContent = job ? 'Clock off' : 'Clock on';
-  document.body.classList.toggle('indoors', !!inside); document.body.classList.toggle('riding', !!me.ride); document.body.classList.toggle('onfoot', afoot()); $('boost').firstElementChild.style.width = me.boost * 100 + '%'; const h = Math.floor(save.time), m = Math.floor(save.time % 1 * 6) * 10; $('road').textContent = `${inside ? inside.name : me.boat ? boats.where() : (!me.under && roadAt(me)?.name) || (rivers?.onDock(me)?.name || (onPier(me) ? 'Calaveras Lake pier' : inLake(me) ? 'In Calaveras Lake!' : inRiver(me) ? 'In the river!' : schools?.at(me) ? schools.at(me).name : campus?.zone(me) ? 'East Central High School' : festival?.inArea(me) ? 'Austin City Limits' : dist(me, N.EM) < 1100 ? 'Elmendorf' : TOWNS.find(t => dist(me, t) < t.r)?.name || (dist(me, N.CB) < 800 ? 'Brooks City Base' : roadside.at(me)?.name || parks?.at(me)?.name || cityAt(me)?.name || (parks?.onPaving(me) ? 'San Antonio' : 'Off road'))))}, ${h % 12 || 12}:${m || '00'} ${h < 12 ? 'am' : 'pm'}`;
+  document.body.classList.toggle('indoors', !!inside); document.body.classList.toggle('riding', !!me.ride); document.body.classList.toggle('onfoot', afoot()); document.body.classList.toggle('strolling', afoot() && !market?.rolling() && !air?.busy()); $('boost').firstElementChild.style.width = me.boost * 100 + '%'; const h = Math.floor(save.time), m = Math.floor(save.time % 1 * 6) * 10; $('road').textContent = `${inside ? inside.name : me.boat ? boats.where() : (!me.under && roadAt(me)?.name) || (rivers?.onDock(me)?.name || (onPier(me) ? 'Calaveras Lake pier' : inLake(me) ? 'In Calaveras Lake!' : inRiver(me) ? 'In the river!' : schools?.at(me) ? schools.at(me).name : campus?.zone(me) ? 'East Central High School' : festival?.inArea(me) ? 'Austin City Limits' : dist(me, N.EM) < 1100 ? 'Elmendorf' : TOWNS.find(t => dist(me, t) < t.r)?.name || (dist(me, N.CB) < 800 ? 'Brooks City Base' : roadside.at(me)?.name || parks?.at(me)?.name || cityAt(me)?.name || (parks?.onPaving(me) ? 'San Antonio' : 'Off road'))))}, ${h % 12 || 12}:${m || '00'} ${h < 12 ? 'am' : 'pm'}`;
   $('score').textContent = !settings?.full() && !race && !job && !story?.busy() ? settings?.off() ? '' : '$' + save.cash : race ? `${left(me, race.mine) <= left(race.foe, race.theirs) ? '1st' : '2nd'}, checkpoint ${race.mine + 1} of ${race.route.length}` : job ? `$${save.cash}, ${JOBS[job.kind].name}\n${job.kind === 'river' ? `${job.items.length} pieces left` : job.stage ? (job.time > 0 ? `Tip runs out in ${Math.ceil(job.time)}s` : 'Late, no tip') : 'Go to the pickup'}` : story?.busy() ? `$${save.cash}, ${story.title()}\n${story.task()}` : `$${save.cash}, ${save.weed} bags of weed${save.fish.length ? `, ${save.fish.length} fish` : ''}${save.game.length ? `, ${save.game.length} game` : ''}\n${save.found.length}/${LANDMARKS.length} sights, ${save.beaten.length}/${RIVALS.length} rivals`;
   $('snd').textContent = save.sound ? 'On' : 'Off'; $('mus').textContent = festival?.on() ? 'Live band' : !aboard() ? 'Not driving' : save.music ? STATIONS[save.radio].name : 'Off'; $('mus').disabled = !aboard(); $('radio').hidden = !aboard() || !!air?.busy();
   $('tune').textContent = save.engine < 5 ? `Tune, $${tuneCost()}` : 'Maxed out'; $('tune').disabled = save.engine >= 5 || save.cash < tuneCost();

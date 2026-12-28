@@ -64,7 +64,7 @@ net = (() => {
   }
   function mingle(m, dt) { // once a frame, for a friend in the same room
     if (!m.where || !inside || m.room !== myRoom()) { m.in = null; return; } const s = m.spot, p = m.in ||= Object.assign(Object.create(m), {mate: m, x: s.x, y: s.y, step: 0, boat: null, swim: false, foot: true, hop: 0}), k = 1 - Math.exp(-11 * dt), x = p.x, y = p.y;
-    p.x += (s.x - x) * k; p.y += (s.y - y) * k; p.step += Math.min(1, Math.hypot(p.x - x, p.y - y) / 11.6); if (p.did !== s.act) { p.did = s.act; p.actAt = clock; } p.act = performance.now() < (m.waving || 0) ? 'wave' : s.act; p.sit = s.sit; p.lie = s.lie; p.lift = s.lift;
+    p.x += (s.x - x) * k; p.y += (s.y - y) * k; { const gone = Math.hypot(p.x - x, p.y - y) / 1.45; p.step += Math.min(1, gone / strideOf(dt ? gone / dt : 0)); } if (p.did !== s.act) { p.did = s.act; p.actAt = clock; } p.act = performance.now() < (m.waving || 0) ? 'wave' : s.act; p.sit = s.sit; p.lie = s.lie; p.lift = s.lift;
   }
   const apart = m => m.in && inside ? dist(m.in, inside) / 1.45 : m.where || inside ? Infinity : dist(m, me); // people are drawn bigger indoors
   let onRoad = {at: -1, list: []}; const road = () => { if (!room) return []; if (onRoad.at !== clock) onRoad = {at: clock, list: near(4500)}; return onRoad.list; }; // friends whom traffic has to stop for, looked up once a frame

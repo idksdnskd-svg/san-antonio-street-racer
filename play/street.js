@@ -7,7 +7,7 @@ street = (() => {
   let steps = null, at = 0, put = null, fade = 0, gate = null, view = null, swing = 0; // gate: the door in use. swing: the door on the inside of a room
   function play(list) { cancel(); steps = list; at = 0; put = null; me.vx = me.vy = 0; me.gun = false; steps[0].begin?.(); }
   function cancel() { if (steps?.car) steps.car.held = false; steps = null; view = null; me.hidden = false; me.act = null; me.bend = 0; put = null; fade = 0; if (gate) gate.want = 0; }
-  const place = (x, y, a) => { if (put) { const d = Math.hypot(x - me.x, y - me.y); me.step += d / 8; } me.x = x; me.y = y; if (a != null) me.a = a; put = {x, y}; };
+  const place = (x, y, a) => { if (put) { const d = Math.hypot(x - me.x, y - me.y); me.step += d / strideOf(FEET.walk); } me.x = x; me.y = y; if (a != null) me.a = a; put = {x, y}; };
   const walk = (path, speed, after) => { // follow a few points, looking where you are going
     let p = null, len = 0; return {t: 0, begin() { p = [{x: me.x, y: me.y}, ...path]; len = p.slice(1).reduce((n, q, i) => n + dist(q, p[i]), 0); this.t = len / speed; }, go(k) { let d = k * len; for (let i = 1; i < p.length; i++) { const l = dist(p[i], p[i - 1]); if (d <= l || i === p.length - 1) { const u = l ? clamp(d / l, 0, 1) : 1, turn = l > 3 ? Math.atan2(p[i].y - p[i - 1].y, p[i].x - p[i - 1].x) : me.a; place(mix(p[i - 1].x, p[i].x, u), mix(p[i - 1].y, p[i].y, u), me.a + angle(turn - me.a) * .35); return; } d -= l; } }, end: after}; };
 
