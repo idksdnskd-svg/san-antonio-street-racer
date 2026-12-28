@@ -65,7 +65,7 @@
     const mesh = (g, m, to, shadow) => { const o = new T.Mesh(g, m); o.castShadow = !!shadow && !far; o.receiveShadow = !far; o.userData.shared = true; to.add(o); return o; }; size.scale.setScalar(Z); k.add(size); size.add(body); body.add(detail, driver);
     for (const [g, m] of q.body) mesh(g, m, body, m !== glass && m !== GFX.lights.head); const look = c === me ? save.look : c, cloth = std({color: look.shirt || '#5a2a2a', shininess: 24}), skin = std({color: c.skin || SKIN[1], shininess: 8}); k.rider = q.rider.map(([g, m], i) => ({mesh: mesh(g, m.jacket ? cloth : m.skin ? skin : m, driver, true), rest: g, back: q.back[i][0]}));
     k.brake = mesh(q.stop, M.brake, body, false); k.brake.visible = false; k.wheels = []; k.all = []; [s.rear, s.front].forEach((x, i) => { const hub = new T.Group(), roll = new T.Group(), w = q.wheel[i]; roll.rotation.order = 'YZX'; mesh(w.tyre, M.tyre, roll, true); mesh(w.rim, q.style === 'sport' ? M.black : M.chrome, roll, false); mesh(w.disc, M.disc, roll, false); hub.add(roll); hub.position.set(x, s.r, 0); body.add(hub); k.all.push(roll);
-      if (i) { if (q.style !== 'tall') mesh(front(s), double(q.paint), hub, false); k.wheels.push(hub); } });
+      if (i) { k.saddle = s; /* rides3d.js seats a passenger with it */ if (q.style !== 'tall') mesh(front(s), double(q.paint), hub, false); k.wheels.push(hub); } });
     if (!far) for (const f of [1, -1]) { const t = mesh(plate1, GFX.badge(MODEL_OF[c.kind].brand), detail, false); t.position.set(q.tag[0], q.tag[1], f * q.tag[2]); t.rotation.y = f > 0 ? 0 : Math.PI; }
     return Object.assign(k, {body, detail, driver, bike: true, hip: s.hip, far: !!far, roofY: q.top * Z, radius: s.r * Z, back: (s.rear - s.r) * Z, axle: [s.rear, s.r]});
   }

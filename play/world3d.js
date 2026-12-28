@@ -371,7 +371,7 @@
     if (mine) { const steerTo = ((+keys.right || 0) - (+keys.left || 0)) * -.4; for (const w of m.wheels) w.rotation.y += (steerTo - w.rotation.y) * .2; m.body.rotation.x = steerTo * clamp(Math.hypot(me.vx, me.vy) / 2600, 0, .16); }
     if (c.hike) { m.body.position.y = c.hike[0]; m.body.rotation.z = c.hike[1]; } // a lowrider on its hydraulics
     if (m.bike) { const now = clock; GFX.lean(m, c, clamp(now - (m.leant ?? now), 0, .1)); m.leant = now; }
-    crash?.pose(m, c); if (c.tow) m.amber.visible = Math.floor(clock * 4) % 2 === 0;
+    GFX.riders?.(m, c); crash?.pose(m, c); if (c.tow) m.amber.visible = Math.floor(clock * 4) % 2 === 0;
     if (c === me || m.guest) GFX.passenger?.(m, c === me && !me.fares?.some(e => e.seat === 0) ? torta?.rider() : null); // your girlfriend, unless a friend already has that seat
     if (c.cop) { const on = Math.floor(clock * 6) % 2 && stars() && !(c.wreck > clock); m.red.visible = !!on; m.blue.visible = !on; }
   }
@@ -417,11 +417,11 @@
   const shot = {on: false, eye: new T.Vector3(), at: new T.Vector3()};
   let zoomed = 1;
   function moveCamera(dt) {
-    const lens = controls?.zoom(dt) ?? 1; reach *= lens / zoomed; zoomed = lens; // close, middle or far
-    const speed = Math.hypot(me.vx, me.vy), want = (me.fishing ? 92 : me.boat ? 128 + speed * .06 : me.swim ? 88 : me.foot ? 104 - 32 * square : 200 + speed * .07) * lens, high = me.under ? me.boat ? 39 : me.swim ? 31 : 36 : me.swim ? 40 : me.foot ? 52 : 84, lift = me.under ? high : 26 + (high - 26) * lens; if (wasFoot !== !!me.foot || dist({x: eye.x, y: eye.z}, me) > 1200) { look = me.a; controls?.center(); wasFoot = !!me.foot; reach = want; } look = controls ? controls.follow(look, me.foot ? 7 : 4.5, dt) : me.a;
+    const foot = me.foot && !me.ride, lens = controls?.zoom(dt) ?? 1; reach *= lens / zoomed; zoomed = lens; // close, middle or far
+    const speed = Math.hypot(me.vx, me.vy), want = (me.fishing ? 92 : me.boat ? 128 + speed * .06 : me.swim ? 88 : foot ? 104 - 32 * square : 200 + speed * .07) * lens, high = me.under ? me.boat ? 39 : me.swim ? 31 : 36 : me.swim ? 40 : foot ? 52 : 84, lift = me.under ? high : 26 + (high - 26) * lens; if (wasFoot !== !!foot || dist({x: eye.x, y: eye.z}, me) > 1200) { look = me.a; controls?.center(); wasFoot = !!foot; reach = want; } look = controls ? controls.follow(look, foot ? 7 : 4.5, dt) : me.a;
     const [yaw, far, up, tip] = controls?.orbit(want, lift - 26) || [0, want, lift - 26, 0]; square = lerp(square, me.fight?.foe ? 1 : 0, 1 - Math.exp(-(me.fight?.foe ? 5 : 2.5) * dt)); const way = look + yaw + (controls?.still() ? 0 : .95 * square); // where your finger has turned the camera
     let free = far; for (let i = 1; i <= 10; i++) { const d = far * i / 10, h = 26 + up * i / 10; if (me.under ? rivers.floor({x: me.x - Math.cos(way) * d, y: me.y - Math.sin(way) * d}) > -34 : blocked(me.x - Math.cos(way) * d, me.y - Math.sin(way) * d, h)) { free = Math.max(Math.min(34, far), far * (i - 1) / 10); break; } }
-    reach += (free - reach) * (free < reach ? 1 - Math.exp(-18 * dt) : 1 - Math.exp(-3 * dt)); const near = clamp(1 - reach / far, 0, 1); { const to = rivers?.level(me) || 0; low = Math.abs(low - to) > 200 ? to : lerp(low, to, .08); } eye.set(me.x - Math.cos(way) * reach, Math.max(16, 26 + up + near * 46 + low * .8), me.y - Math.sin(way) * reach); aimAt.set(me.x + Math.cos(way) * (me.foot ? 60 : 110) * (1 - near * .7), low + tip + (me.swim ? 6 : me.foot ? 34 : 26), me.y + Math.sin(way) * (me.foot ? 60 : 110) * (1 - near * .7));
+    reach += (free - reach) * (free < reach ? 1 - Math.exp(-18 * dt) : 1 - Math.exp(-3 * dt)); const near = clamp(1 - reach / far, 0, 1); { const to = rivers?.level(me) || 0; low = Math.abs(low - to) > 200 ? to : lerp(low, to, .08); } eye.set(me.x - Math.cos(way) * reach, Math.max(16, 26 + up + near * 46 + low * .8), me.y - Math.sin(way) * reach); aimAt.set(me.x + Math.cos(way) * (foot ? 60 : 110) * (1 - near * .7), low + tip + (me.swim ? 6 : foot ? 34 : 26), me.y + Math.sin(way) * (foot ? 60 : 110) * (1 - near * .7));
     if (rivers) { // on the water the camera comes down between the banks, low enough to follow you under a bridge
       const at = {x: eye.x, y: eye.z}, f = rivers.floor(at); let y = Math.max(low + 26 + up, f + (f > -16 ? 20 : 9)); if (rivers.bridge(at) && f < -24) y = Math.min(y, -18); down = lerp(down, me.under ? 1 : 0, .07); if (down > .02) { eye.y = lerp(eye.y, y, down); if (me.under && down > .9) eye.y = Math.max(eye.y, f + 6); aimAt.y = lerp(aimAt.y, low + tip + (me.swim ? 8 : 24), down); }
     }
