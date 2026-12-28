@@ -6,7 +6,7 @@
   const ZERO = () => ({tries: 0, caught: 0, yards: 0, scores: 0, picks: 0, sacks: 0, ran: 0, dashes: 0, won: 0, lost: 0});
   const NEW = () => ({rating: 58, interest: 15, best: {}, sessions: 0, games: [], season: ZERO(), name: 'Senior season', past: [], hurt: 0}), career = () => { const l = L(); if (!l.career) l.career = NEW(); else if (!l.career.past) l.career = {...NEW(), ...l.career}; return l.career; }; // past: the seasons before this one. hurt: from 0 to 1, how much an injury bothers your throws
   // How far your throws stray: a better rating is more accurate, and tired arms are not
-  const aim = () => clamp(2.05 - career().rating / 62, .5, 1.25) * (L().stats.energy < 25 ? 1.25 : 1) * (1 + career().hurt * .5), rate = n => { const c = career(), was = c.rating; c.rating = clamp(c.rating + n, 40, 99); return c.rating - was; }, want = n => { const c = career(); c.interest = clamp(c.interest + n, 0, 100); };
+  const aim = () => clamp(2.05 - career().rating / 62, .5, 1.25) * (L().stats.energy < 25 ? 1.25 : 1) * (1 + career().hurt * .5), rate = n => { const c = career(), was = c.rating; if (n > 0 && L().grad) n *= clamp((100 - c.rating) / 30, .06, 1); /* after high school every point is harder to get than the last */ c.rating = clamp(c.rating + n, 40, 99); return c.rating - was; }, want = n => { const c = career(); c.interest = clamp(c.interest + n, 0, 100); };
 
   // ---------- Drills. need: what it takes for one, two and three stars ----------
   const DRILLS = {

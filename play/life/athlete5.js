@@ -7,9 +7,10 @@
     marlowe: {name: 'Coach Marlowe', role: 'Head coach, Dallas Lone Stars', skin: '#7a4a2e', hair: '#8a8580', cut: 'short', shirt: '#16305c', hz: 122, love: 30}, announcer: {name: 'The announcer', role: 'Draft night', skin: '#c58a5c', hair: '#17120f', cut: 'short', shirt: '#17161a', hz: 135}});
   story.step('name', {start(s, done) { const was = L().flags.name || (/^Racer \d+$/.test(net.name()) ? '' : net.name()); card({small: 'The combine', title: 'Sign in', words: 'A volunteer with a clipboard needs a name for the back of your shirt. This is also what they will say on draft night.', input: {label: 'Your name', value: was, max: 22}, button: 'That is me'}, (i, words) => { L().flags.name = words || was; done(); }); }});
   const ROAD = l => A.on(l) && l.flags.grade === 4, star = 'sight' + LANDMARKS.indexOf(A.mark('AT&T Stadium'));
-  story.place('arena', A.hall('AT&T Stadium', {name: 'AT&T Stadium', where: 'on the field at AT&T Stadium', field: star, x: 1232, y: 1290, stand: {dempsey: {x: 1290, y: 1290}, marlowe: {x: 1175, y: 1290}, castillo: {x: 1350, y: 1300}, duke: {x: 1350, y: 1300}, theo: {x: 1115, y: 1300}, dutch: {x: 1060, y: 1290}, mom: {x: 1400, y: 1300}, priya: {x: 1410, y: 1290}}}));
+  const row = Object.fromEntries(['dempsey', 'marlowe', 'theo', 'dutch', 'mom', 'priya', 'castillo', 'duke'].map((id, i) => [id, {x: 1090 + Math.min(i, 6) * 50, y: 1222}])); // on the sideline between the benches. You only have one agent, so they share a spot
+  story.place('arena', A.hall('AT&T Stadium', {name: 'AT&T Stadium', where: 'on the field at AT&T Stadium', field: star, x: 1232, y: 1222, stand: row}));
   story.place('fair', A.hall('Fair Park', {name: 'Fair Park', where: 'at Fair Park in Dallas', x: 320, y: 250, stand: {mom: {x: 270, y: 250}, theo: {x: 380, y: 250}, natalie: {x: 230, y: 290}, castillo: {x: 430, y: 270}, duke: {x: 430, y: 270}, coach: {x: 320, y: 300}}}));
-  story.PLACES.home.stand = {...story.PLACES.home.stand, castillo: {x: 372, y: 250}, duke: {x: 312, y: 250}};
+  story.PLACES.home.stand = {...story.PLACES.home.stand, castillo: {x: 372, y: 250}, duke: {x: 372, y: 250}};
   const agent = l => l.flags.agent === 'duke' ? 'duke' : l.flags.agent === 'mom' ? 'mom' : 'castillo', whole = () => F.sum(inCollege), DASH = [[0, 0], [264, 0]];
 
   // ---------- The contract. Total value is what the paper says. Only the bonus and the game checks ever reach your bank ----------

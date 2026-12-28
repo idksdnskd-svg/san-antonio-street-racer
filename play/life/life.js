@@ -205,7 +205,7 @@ story = (() => {
     save.life = merge(save.life); const cur = L().cur; if (cur && !MISSIONS.has(cur.id)) L().cur = null; purse = save.cash; hourWas = save.time;
   }
   const LOADED = [], begins = []; // what chapters want to do when a save is loaded, and when a new story starts
-  function travel(p) { p = placeOf(p); const at = outsideOf(p); phone?.close(); atlas.go({name: p.name, x: at.x, y: at.y, at: p.shop, ...(p.shop || !me.foot ? {} : {foot: {x: at.x + (p.door ? 0 : 40), y: at.y + (p.door ? 24 : 40)}})}); }
+  function travel(p) { p = placeOf(p); const at = outsideOf(p); if (indoors(p) && !me.foot && !me.boat && !inside && !race) { me.vx = me.vy = 0; footKey(); } /* you go through a door on foot, and the car waits outside */ phone?.close(); atlas.go({name: p.name, x: at.x, y: at.y, at: p.shop, ...(p.shop || !me.foot ? {} : {foot: {x: at.x + (p.door ? 0 : 40), y: at.y + (p.door ? 24 : 40)}})}); }
 
   const api = {
     // for the rest of the game
