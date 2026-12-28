@@ -87,7 +87,8 @@
   #chat{left:50%;bottom:150px;transform:translateX(-50%);width:min(440px,calc(100vw - 32px));display:flex;gap:8px;z-index:6} #chat input,#title input{flex:1;min-width:0;font:500 17px Barlow,sans-serif;color:#1c0b27;background:#fff;border:0;border-radius:10px;padding:10px 12px;min-height:44px}
   @media(max-width:480px){#online{left:16px;right:auto;top:200px;width:165px;grid-template-columns:1fr 1fr;gap:6px} #online button{font-size:14px;padding:4px;min-height:44px} #chatlog{left:16px;right:auto;top:252px} #chatlog p{justify-self:start}} @media(max-height:520px){#online{top:250px;grid-template-columns:1fr 1fr} #online button{min-height:36px;font-size:14px} #chatlog{right:210px;top:16px}}
   #title form{display:grid;gap:10px;margin:0} #title label{display:grid;gap:4px;font-size:15px} #title .pair{display:flex;gap:8px} #title .pair button{flex:none}
-</style><link rel="stylesheet" href="controls.css"><link rel="stylesheet" href="torta.css"></head><body>
+</style><link rel="stylesheet" href="controls.css"><link rel="stylesheet" href="torta.css">
+<link rel="stylesheet" href="life/life.css"></head><body>
 <canvas id="gl"></canvas><canvas id="game"></canvas><div id="shade"></div><canvas id="map" width="600" height="600" tabindex="0" role="button" aria-label="City map, press to enlarge"></canvas>
 <div id="ouch"></div><div id="life" role="meter" aria-label="Health" aria-valuemin="0" aria-valuemax="100"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21C5 15.5 2 12 2 8a5.5 5.5 0 0 1 10-3 5.5 5.5 0 0 1 10 3c0 4-3 7.5-10 13z"/></svg><div><i></i><i></i></div><b></b></div>
 <div class="panel" id="stats"><div id="dial"><span id="pace"><b id="speed">0</b> <span id="unit">mph</span></span><button id="gear" aria-label="Settings (G)" title="Settings (G)"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M10 1h4l.6 3 1.900.8L19.100 3 22 5.900 20.200 8.500l.8 1.900 3 .6v4l-3 .6-.8 1.900 1.800 2.600-2.900 2.900-2.600-1.800-1.900.8-.6 3h-4l-.6-3-1.900-.8L4.900 23 2 20.100l1.800-2.600L3 15.600l-3-.6v-4l3-.6.8-1.900L2 5.900 4.900 3l2.600 1.800L9.400 4zM12 9a4 4 0 1 0 0 8 4 4 0 0 0 0-8z"/></svg><i aria-hidden="true">G</i></button></div><div id="boost"><i></i></div>
@@ -397,7 +398,7 @@ function routeTo(start, end, ban) { // shortest route over the road network
 }
 
 // ---------- Racing ----------
-let race = null, msgUntil = 0, clock = 0, phone = null, story = null, title = null; // phone.js, story.js and menu.js fill in the last three
+let race = null, msgUntil = 0, clock = 0, phone = null, story = null, title = null; // phone.js, life/life.js and menu.js fill in the last three
 const extras = kind => [...(kind === 'folks' ? [...(campus?.folks() || []), ...(schools?.folks() || []), ...(candelas?.folks() || []), ...(towns?.folks() || []), ...(boss?.folks() || []), ...(airport?.folks() || []), ...(football?.folks() || []), ...(sports?.folks() || []), ...(police?.all() || [])] : []), ...(phone?.[kind]() || []), ...(kind === 'folks' && torta?.folks() || []), ...(story?.[kind]() || []), ...(kind === 'cars' ? [...(street?.still() || []), ...(crash?.cars() || []), ...(together?.cars() || [])] : []), ...(net?.[kind]?.() || [])]; // cars, people and boxes they add to the world
 function say(title, text = '', secs = 5) { $('msg').replaceChildren(Object.assign(document.createElement('b'), {textContent: title}), controls?.words(text) ?? text); msgUntil = clock + secs; }
 const nearby = () => [...RIVALS, ...traffic].filter(c => dist(c, me) < 230 && !c.crash && !(c.wreck > clock)).sort((a, b) => dist(a, me) - dist(b, me))[0];
@@ -780,7 +781,7 @@ const MAX_WEED = 20, close = (p, reach) => Math.hypot(p.x - me.x, p.y + (p.type 
 const weedPrice = p => p.base + Math.round(7 * Math.sin(clock / 35 + p.base));
 function action() {
   if (air?.busy()) return {label: 'Skip the flight', run: air.skip}; if (me.ride) return {label: '', run: () => {}}; if (runover?.busy()) return {label: '', run: () => {}};
-  if (race) return {label: 'Quit race', run: raceKey}; const meet = compete?.invited(); if (meet) return meet; if (me.boat) return boats.action(); const ball = football?.action(); if (ball) return ball; const pal = !street?.busy() && !street?.talking() && !campus?.busy() && !boss?.busy() && !cozy?.busy() && net?.action(); if (pal) return pal; if (street?.busy() || street?.talking() || torta?.talking()) return {label: '', run: () => {}}; const play = cozy?.action() || schools?.action() || campus?.action() || boss?.action() || cozy?.outside() || festival?.action(); if (play) return play;
+  if (race) return {label: 'Quit race', run: raceKey}; const meet = compete?.invited(); if (meet) return meet; if (me.boat) return boats.action(); const tale = story?.action(); if (tale) return tale; const ball = football?.action(); if (ball) return ball; const pal = !street?.busy() && !street?.talking() && !campus?.busy() && !boss?.busy() && !cozy?.busy() && net?.action(); if (pal) return pal; if (street?.busy() || street?.talking() || torta?.talking()) return {label: '', run: () => {}}; const play = cozy?.action() || schools?.action() || campus?.action() || boss?.action() || cozy?.outside() || festival?.action(); if (play) return play;
   const gear = market?.action(); if (gear) return gear;
   if (inside) return roomAction();
   if (boats?.handy()) return {label: 'Get in the ' + boats.KINDS[boats.handy().kind].name.replace('fishing ', ''), run: boats.board};
@@ -850,6 +851,7 @@ function openMenu(title, text, rows, refresh = () => {}) { // rows: {car or disc
 }
 function closeMenu() { if (settings?.back()) return; $('menu').hidden = true; document.activeElement.blur(); }
 function openWeed(shop) {
+  if (story?.minor()) return say(shop.name + ' waves you off', 'Go home, kid. I know your mother.', 4);
   const price = weedPrice(shop), room = MAX_WEED - save.weed;
   openMenu(`${shop.name}'s corner`, `You have $${save.cash} and ${save.weed} of ${MAX_WEED} bags. Prices change by dealer and by the minute. People on the street pay $38 to $71 a bag.`,
     [1, 5, 10].map(n => ({name: n > 1 ? n + ' bags' : '1 bag', info: `$${price} each`, button: 'Buy $' + n * price, off: save.cash < n * price || room < n, run: () => { save.cash -= n * price; save.weed += n; }})), () => openWeed(shop));
@@ -1013,7 +1015,7 @@ const rank = kind => 1 + Math.floor((save.shifts[kind] || 0) / 5);
 function openJobs() {
   openMenu('Job Center', 'Pick a job to clock on. Press J any time to clock off, or back on again. Every five tasks earns you a raise.', Object.entries(JOBS).map(([kind, j]) => ({disc: j.color, name: `${j.name}, level ${rank(kind)}`, info: j.info, button: job?.kind === kind ? 'Clock off' : 'Start', run: () => { if (job?.kind === kind) stopJob(); else startJob(kind); }})), openJobs);
 }
-function startJob(kind) { if (story?.busy()) return say('You are on a mission', 'Finish it, or drop it in the Story app.'); if (race) return; save.job = kind; job = {kind}; nextTask(); }
+function startJob(kind) { if (story?.busy()) return say('You are on a mission', 'Finish it, or put it on hold in the Career app.'); if (race) return; save.job = kind; job = {kind}; nextTask(); }
 function stopJob() { job = null; say('Clocked off', 'Press J to go back to work.', 3); }
 function jobKey() { if (race) return; if (job) stopJob(); else if (save.job) startJob(save.job); else say('No job yet', 'Visit the Job Center on Commerce Street, west of downtown.'); }
 function nextTask() {
@@ -1084,6 +1086,7 @@ function openBait() {
     {disc: '#2fa39b', name: save.rod < 3 ? 'Stronger rod' : 'Best rod in the shop', info: `Level ${save.rod + 1} of 4. A strong line is harder to snap.`, button: save.rod < 3 ? 'Buy $' + cost : 'Yours', off: save.rod > 2 || save.cash < cost, run: () => { save.cash -= cost; save.rod++; }}], openBait);
 }
 function openHouse(p) {
+  if (story?.minor()) return say(p.name, `${p.info} It costs $${p.price}. You can buy a house once you have graduated.`, 5);
   openMenu(p.name, `${p.info} You have $${save.cash}.`, [{pic: () => housePic(p), name: 'Buy this house', info: 'Sleep to heal, stash cash and weed where police cannot take it, swap cars in the garage, and restart here if you are caught.', button: '$' + p.price, off: save.cash < p.price || stars() > 0,
     run: () => { save.cash -= p.price; save.houses.push(p.id); save.home = p.id; closeMenu(); say('Welcome home', p.name + ' is yours. Get out and press E to go in.', 6); }}], () => {});
 }
@@ -1309,7 +1312,7 @@ const afoot = () => me.foot && !me.ride && (!me.boat || !!me.fishing); // in a b
 function hud() {
   const W = t => controls?.words(t) ?? t; $('shiftrow').hidden = !save.job && !job; $('shift').textContent = job ? 'Clock off' : 'Clock on';
   document.body.classList.toggle('indoors', !!inside); document.body.classList.toggle('riding', !!me.ride); document.body.classList.toggle('onfoot', afoot()); document.body.classList.toggle('strolling', afoot() && !market?.rolling() && !air?.busy()); $('boost').firstElementChild.style.width = me.boost * 100 + '%'; const h = Math.floor(save.time), m = Math.floor(save.time % 1 * 6) * 10; $('road').textContent = `${inside ? inside.name : me.boat ? boats.where() : (!me.under && roadAt(me)?.name) || (rivers?.onDock(me)?.name || (onPier(me) ? 'Calaveras Lake pier' : inLake(me) ? 'In Calaveras Lake!' : inRiver(me) ? 'In the river!' : schools?.at(me) ? schools.at(me).name : campus?.zone(me) ? 'East Central High School' : festival?.inArea(me) ? 'Austin City Limits' : dist(me, N.EM) < 1100 ? 'Elmendorf' : TOWNS.find(t => dist(me, t) < t.r)?.name || (dist(me, N.CB) < 800 ? 'Brooks City Base' : roadside.at(me)?.name || parks?.at(me)?.name || cityAt(me)?.name || (parks?.onPaving(me) ? 'San Antonio' : 'Off road'))))}, ${h % 12 || 12}:${m || '00'} ${h < 12 ? 'am' : 'pm'}`;
-  $('score').textContent = !settings?.full() && !race && !job && !story?.busy() ? settings?.off() ? '' : '$' + save.cash : race ? `${left(me, race.mine) <= left(race.foe, race.theirs) ? '1st' : '2nd'}, checkpoint ${race.mine + 1} of ${race.route.length}` : job ? `$${save.cash}, ${JOBS[job.kind].name}\n${job.kind === 'river' ? `${job.items.length} pieces left` : job.stage ? (job.time > 0 ? `Tip runs out in ${Math.ceil(job.time)}s` : 'Late, no tip') : 'Go to the pickup'}` : story?.busy() ? `$${save.cash}, ${story.title()}\n${story.task()}` : `$${save.cash}, ${save.weed} bags of weed${save.fish.length ? `, ${save.fish.length} fish` : ''}${save.game.length ? `, ${save.game.length} game` : ''}\n${save.found.length}/${LANDMARKS.length} sights, ${save.beaten.length}/${RIVALS.length} rivals`;
+  $('score').textContent = !settings?.full() && !race && !job && !story?.on() ? settings?.off() ? '' : '$' + save.cash : race ? `${left(me, race.mine) <= left(race.foe, race.theirs) ? '1st' : '2nd'}, checkpoint ${race.mine + 1} of ${race.route.length}` : job ? `$${save.cash}, ${JOBS[job.kind].name}\n${job.kind === 'river' ? `${job.items.length} pieces left` : job.stage ? (job.time > 0 ? `Tip runs out in ${Math.ceil(job.time)}s` : 'Late, no tip') : 'Go to the pickup'}` : story?.on() ? story.status() : `$${save.cash}, ${save.weed} bags of weed${save.fish.length ? `, ${save.fish.length} fish` : ''}${save.game.length ? `, ${save.game.length} game` : ''}\n${save.found.length}/${LANDMARKS.length} sights, ${save.beaten.length}/${RIVALS.length} rivals`;
   $('snd').textContent = save.sound ? 'On' : 'Off'; $('mus').textContent = festival?.on() ? 'Live band' : !aboard() ? 'Not driving' : save.music ? STATIONS[save.radio].name : 'Off'; $('mus').disabled = !aboard(); $('radio').hidden = !aboard() || !!air?.busy();
   $('tune').textContent = save.engine < 5 ? `Tune, $${tuneCost()}` : 'Maxed out'; $('tune').disabled = save.engine >= 5 || save.cash < tuneCost();
   const level = stars(), hidden = clock - seenTime; $('hunt').hidden = !level;
@@ -1334,7 +1337,7 @@ function loop(now) {
   then = now; controls?.tick(now); wheel?.tick(now); sights?.tick(now); clock += dt; frame++; save.played = (save.played || 0) + dt; if (title?.shown()) for (const c of traffic) drive(c, .016); // the city stays busy behind the main menu
   no3d(); if (!in3d()) { net?.tick(); last = now; if (frame % 6 === 0) hud(); return requestAnimationFrame(loop); } // still loading, or nothing to draw with
   net?.tick(); together?.tick(dt); updateMe(dt); wheelie?.tick(dt); for (const c of traffic) if (c !== race?.foe) drive(c, dt); if (race) updateRace(dt); crash?.tick(dt); runover?.tick(dt); updatePeople(dt); hunting?.tick(dt); updateBullets(dt); updatePolice(dt); vitals?.tick(); updateRob(dt); updateJob(dt); boss?.tick(dt); cities?.tick(dt); football?.tick(dt); festival?.tick(dt); campus?.tick(dt); schools?.tick(dt); cozy?.tick(dt); phone?.tick(dt); market?.tick(dt); torta?.tick(dt); story?.tick(dt); street?.tick(dt); boats?.tick(dt); gore?.tick(dt); air?.tick(dt); pack?.tick(); towns?.tick(dt); sports?.tick(); compete?.tick(dt); engineSound(); updateRadio(); ambience?.tick(dt); save.time = (save.time + dt / 25) % 24; // one game hour takes 25 seconds
-  if (inside) view3d.room(dt); else view3d.render(dt); quarterback?.draw(); phone?.frame($('gl')); view3d.watch(); steady(now - last); last = now;
+  if (inside) view3d.room(dt); else view3d.render(dt); quarterback?.draw(); story?.draw(); phone?.frame($('gl')); view3d.watch(); steady(now - last); last = now;
   { const f = me.fishing?.stage === 'reel' && me.fishing; $('reel').hidden = !f; if (f) { $('load').style.width = f.load * 100 + '%'; $('load').className = f.load > .7 ? 'hot' : ''; $('won').style.width = f.won * 100 + '%'; } }
   if (frame % 12 === 0) renderMap(); if (frame % 6 === 0) hud();
   if (frame % 120 === 0) title?.keep();
@@ -1346,7 +1349,7 @@ function no3d() { // covers the game when there is nothing to draw it with, or w
   $('no3dname').textContent = wait ? 'One moment' : 'The picture will not load'; $('no3dtext').textContent = wait ? 'The graphics stopped and are starting again. Your game is paused.' : 'Texas Car Racing Sim needs 3D graphics, and this browser could not draw them. Try again, or open the game in the newest Chrome, Edge, Firefox or Safari.'; $('again3d').focus();
 }
 $('again3d').onclick = () => { title?.keep(); location.reload(); };
-function welcome() { if (save.mode === 'story') return say('Story mode', 'Answer your phone (P) when it rings, then follow the orange dot.', 6); say('Welcome to San Antonio', controls?.touch() ? 'Gas drives and the thumbstick steers. Drag the screen to look around.' : controls?.pad() ? 'RT is gas and LT is brake. Press D-pad down for every button.' : 'WASD drives, E races, F gets out, M opens the map. Press G for every control.', 7); }
+function welcome() { if (story.on()) return story.begin(); say('Welcome to San Antonio', controls?.touch() ? 'Gas drives and the thumbstick steers. Drag the screen to look around.' : controls?.pad() ? 'RT is gas and LT is brake. Press D-pad down for every button.' : 'WASD drives, E races, F gets out, M opens the map. Press G for every control.', 7); }
 hud(); requestAnimationFrame(loop);
 </script>
 <script src="roadside.js"></script>
@@ -1391,7 +1394,20 @@ hud(); requestAnimationFrame(loop);
 <script src="runover.js"></script>
 <script src="together.js"></script>
 <script src="wheelie.js"></script>
-<script src="story.js"></script>
+<!-- Story mode. life/README.md explains the parts. Each chapter is a file of its own, in the block of its path -->
+<script src="life/cast.js"></script>
+<script src="life/life.js"></script>
+<script src="life/steps.js"></script>
+<script src="life/phone.js"></script>
+<script src="life/football.js"></script>
+<script src="life/opening.js"></script>
+<!-- Athlete -->
+<script src="life/athlete1.js"></script>
+<!-- Gangbanger -->
+<!-- Businessman -->
+<!-- Things that happen on every path -->
+<script src="life/events.js"></script>
+<!-- End of story mode -->
 <script src="menu.js"></script>
 <script src="phone.js"></script>
 <script src="singles.js"></script>

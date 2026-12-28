@@ -81,7 +81,7 @@ schools = (() => {
     const {s, course: [name, ask, answers]} = inside.room.lesson, key = s.id + name, pay = s.uni ? 50 : 25, prize = s.uni ? 500 : 250; if (passed().includes(key)) return say(name, 'You already passed this class. Nice work.', 3);
     openMenu(name + ' quiz', ask, answers.map((t, i) => [t, i, Math.random()]).sort((a, b) => a[2] - b[2]).map(([t, i]) => ({disc: s.main, name: t, info: '', button: 'Answer', run: () => {
       closeMenu(); if (i) return say('Not quite', 'Study up and try again.', 3); if (passed().includes(key)) return; passed().push(key); save.cash += pay; chime([523, 659, 784]); const n = done(s), all = s.courses.length;
-      if (n < all) return say(`Correct! +$${pay}`, `${n} of ${all} classes passed at ${s.name}.`, 4); save.cash += prize; chime([523, 659, 784, 1047]); say(s.uni ? 'You earned your degree!' : 'You graduated!', `You passed every class at ${s.name}. +$${pay + prize}`, 7); }})));
+      if (n < all) return say(`Correct! +$${pay}`, `${n} of ${all} classes passed at ${s.name}.`, 4); save.cash += prize; chime([523, 659, 784, 1047]); say(story?.on() ? 'Every class passed!' : s.uni ? 'You earned your degree!' : 'You graduated!', `You passed every class at ${s.name}. +$${pay + prize}`, 7); }})));
   }
   const ACTS = {uquiz: () => ({label: passed().includes(inside.room.lesson.s.id + inside.room.lesson.course[0]) ? 'Class passed' : 'Take the quiz', run: quiz}), uread: () => ({label: 'Read', run: () => { const {s} = inside.room; say(inside.name, s.courses.length ? `${s.name}, home of the ${s.team}. You passed ${done(s)} of ${s.courses.length} ${s.courses.length > 1 ? 'classes' : 'class'} here.` : s.mark.info, 6); }})};
   function action() {

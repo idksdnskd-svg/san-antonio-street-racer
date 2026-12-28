@@ -120,8 +120,8 @@ torta = (() => {
 
   // ---------- By the bed. You both sit down, lie back and pull the covers up, and the screen goes dark the moment you are lying down ----------
   let scene = null; const E3 = v => { v = clamp(v, 0, 1); return v * v * (3 - 2 * v); }, STEPS = {walk: 1.5, sit: 2.4, scoot: 4.2, cover: 5.1, down: 8.3, dark: 9.1, wake: 10.6, end: 11.6};
-  const bedside = item => over() && ours() && date.r.stage === 'steady' && !panel && !cozy.busy() ? {label: 'Get freaky', run: () => freaky(item)} : null;
-  function freaky(item) {
+  const bedside = item => !story?.minor() && over() && ours() && date.r.stage === 'steady' && !panel && !cozy.busy() ? {label: 'Get freaky', run: () => freaky(item)} : null;
+  function freaky(item) { if (story?.minor()) return;
     if (stars()) return say('Not now', 'Lose the police first.', 3); const [, x, y, w, h] = inside.room.items[item], {her, p} = date, side = inside.x <= her.x ? -1 : 1, gap = Math.min(w / 4, 27), mid = x + w / 2, tight = inside.room.items.some(i => i[0] !== 'rug' && i[1] < x + w && i[1] + i[3] > x && i[2] > y + h - 5 && i[2] < y + h + 28); for (const k in keys) keys[k] = false; mouse.down = false; me.gun = false; me.vx = me.vy = 0; if (phone?.shown()) phone.close(); msgUntil = 0;
     scene = {t: 0, bed: {x: mid, y: y + h / 2, w, h, rest: y + 48}, room: inside, who: [[me, inside, side], [her, her, -side]].map(([q, at, s]) => ({q, at, s, from: {x: at.x, y: at.y}, x: mid + s * gap, foot: y + h + (tight ? 9 : 17)}))}; Object.assign(her, {act: null, sit: 0, lift: 0, set: null}); me.act = null; date.path = []; say(p.name, line(SWEET.bed), 3);
   }
@@ -286,6 +286,7 @@ torta = (() => {
   const go = (v, id) => { view = v; if (id) open = id; };
   function status() { if (!date) return ''; const {p, spot, stage} = date; if (stage === 'hang' || stage === 'porch') return `<div class="card datecard"><b>${stage === 'hang' ? `Hanging out with ${p.name}` : `${p.name} is at your house`}</b>${stage === 'hang' ? 'She goes where you go. Walk up to her to talk or do something together.' : `Meet her at ${esc(spot.name)}.`}`; return `<div class="card datecard"><b>${spot.kind === 'hang' ? 'Picking up' : 'Date with'} ${p.name}</b>${stage === 'pickup' ? `She is waiting for you. Follow the line and stop beside her. ${Math.max(1, Math.ceil((date.until - clock) / 60))} min left.` : `Take her to ${esc(spot.name)}.`}`; }
   function page({btn, close, draw}) {
+    if (story?.minor()) return '<h3>Torta Finder</h3><div class="body"><p>Torta Finder is for adults. It opens once you have graduated.</p></div>'; // story mode starts in high school
     const does = (v, id) => () => { go(v, id); draw(); }, banner = date ? `${status()}<div class="acts">${btn(date.stage === 'hang' ? 'Say goodnight' : 'Cancel the date', () => { cancel(); draw(); }, false, 'quiet')}</div></div>` : '';
     if (view === 'chat' && rel(open)) return chat(btn, close, draw, banner); if (view === 'eat' && rel(open)) return where(btn, draw, close); if (view === 'chat' || view === 'eat') view = 'list';
     const n = unread(), top = `<div class="tortahead">${svg(HEART)}<h3>Torta Finder</h3></div><div class="tabs">${btn('Meet', does('deck'), false, view === 'deck' ? '' : 'quiet')}${btn(`Chats${n ? ` (${n})` : ''}`, does('list'), false, view === 'list' ? '' : 'quiet')}</div>`;

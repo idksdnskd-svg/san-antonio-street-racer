@@ -25,7 +25,7 @@ bars = (() => {
   pack.food('beer', ['Cold beer', PRICE, 0, 0, `${SIPS} sips finish it. After that you walk and run 25% slower for a minute`, pic, ...HAND]);
   Object.assign(pack.ITEMS.beer, {sips: SIPS, max: 6, empty: () => { until = clock + LASTS; chime([440, 392, 330]); say('You finished your beer', 'You walk and run 25% slower for one minute.', 4.5); }}); // another one starts the minute again, but never makes you any slower
   function buy() {
-    if (save.cash < PRICE) return say('Not enough cash', `A beer costs $${PRICE}.`, 3); if (pack.room('beer') < 1) return say('You have enough beer', 'Finish one, or make room in your bag.', 3);
+    if (story?.minor()) return say('No ID, no beer', 'The bartender slides you a glass of water instead.', 3); if (save.cash < PRICE) return say('Not enough cash', `A beer costs $${PRICE}.`, 3); if (pack.room('beer') < 1) return say('You have enough beer', 'Finish one, or make room in your bag.', 3);
     save.cash -= PRICE; pack.add('beer'); pack.hold('beer'); chime([660, 880]); say('Cold beer', `Press U to take a sip. ${SIPS} sips finish it.`, 4);
   }
   const act = (id, place) => id !== 'beer' ? null : me.gun ? {label: 'Rob the register', run: () => startRob(place)} : {label: `Buy a beer $${PRICE}`, run: buy};
