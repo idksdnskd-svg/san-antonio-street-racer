@@ -35,15 +35,15 @@ story = (() => {
     if (tag) [what, cat] = tag; else if (job && n > 0) what = JOBS[job.kind].name; else if (n < 0 && inside && ['snack', 'tacos', 'drink', 'food', 'peaks', 'heb'].includes(act)) { what = 'Food'; cat = 'food'; } else if (n < 0 && !me.foot || act === 'garage') { what = 'Truck and gas'; cat = 'vehicle'; } else if (race || clock - raced < 2) { what = 'Street racing'; }
     book(n, what, cat); tag = null;
   }
-  const worth = () => funds() + (save.stash?.cash || 0) + save.cars.reduce((n, i) => n + Math.round((CARS[i]?.price || 2400) * .6), 0) + SHOPS.filter(p => p.type === 'home' && save.houses.includes(p.id)).reduce((n, p) => n + p.price, 0) - Object.values(L().bills).reduce((n, b) => n + (b.owed || 0), 0);
+  const worth = () => funds() + (save.stash?.cash || 0) + save.cars.reduce((n, i) => n + Math.round((CARS[i]?.price || 2400) * .6), 0) + SHOPS.filter(p => p.type === 'home' && save.houses.includes(p.id)).reduce((n, p) => n + housePrice(p), 0) - Object.values(L().bills).reduce((n, b) => n + (b.owed || 0), 0);
 
   // ---------- Bills. The calendar charges them, and falling behind never ends the story ----------
   const live = b => !b.if || b.if(L()), dueAfter = (dom, day) => { const d = dateOf(day); let at = dayOf(d.y, d.m + 1, dom); if (at <= day) at = dayOf(d.y, d.m + 2, dom); return at; }, billState = b => L().bills[b.id] ||= {due: dueAfter(b.dom, L().day), owed: 0, missed: 0};
   function charge(b, quiet) {
-    const s = billState(b), amount = Math.round(typeof b.amount === 'function' ? b.amount(L()) : b.amount); if (spend(amount, b.name, b.cat, true)) { if (!quiet) text(b.from, `${b.name}: ${cash(amount)} paid. Thank you.`); s.missed = 0; return amount; }
+    const s = billState(b), amount = Math.round(typeof b.amount === 'function' ? b.amount(L()) : b.amount); if (spend(amount, b.name, b.cat, true)) { if (!quiet) text(b.from, `${b.name}: ${cash(amount)} paid. Thank you.`); s.missed = 0; b.paid?.(amount); return amount; }
     const fee = Math.max(5, Math.round(amount * .1)); s.owed += amount + fee; s.missed++; gain({happiness: -4}); if (s.missed >= 2 && b.rescue) { const paid = s.owed; s.owed = s.missed = 0; b.rescue(paid); } else text(b.from, `${b.name} is late. You owe ${cash(s.owed)}, and that includes a ${cash(fee)} late fee. You can pay it in the Bank app.`); return 0;
   }
-  const payOwed = b => { const s = billState(b), n = s.owed; if (!n || !spend(n, b.name, b.cat, true)) return false; s.owed = s.missed = 0; return true; };
+  const payOwed = b => { const s = billState(b), n = s.owed; if (!n || !spend(n, b.name, b.cat, true)) return false; s.owed = s.missed = 0; b.paid?.(n); return true; };
   const upcoming = () => BILLS.filter(live).map(b => ({bill: b, ...billState(b), amount: Math.round(typeof b.amount === 'function' ? b.amount(L()) : b.amount)})).sort((a, b) => a.due - b.due);
   function newDay() {
     const l = L(); l.day++; for (const b of BILLS) if (live(b)) { const s = billState(b); if (s.due - l.day === 1) text(b.from, `Reminder: ${b.name.toLowerCase()} is due tomorrow, ${cash(typeof b.amount === 'function' ? b.amount(l) : b.amount)}.`); else if (s.due <= l.day) { s.due = dueAfter(b.dom, l.day); charge(b); } }
@@ -69,7 +69,7 @@ story = (() => {
   // ---------- Places in the story, and the people standing in them ----------
   const placeOf = p => typeof p === 'string' ? PLACES[p] : p, bodies = new Map(), body = id => { if (!bodies.has(id)) bodies.set(id, person(id)); return bodies.get(id); };
   const inRoom = p => !!inside && (p.shop ? inside.place === p.shop : p.room ? inside.kind === p.room : false), indoors = p => !!(p.shop || p.room);
-  const outsideOf = p => p.shop ? {x: p.shop.x, y: p.shop.y + 25} : p.door ? p.door : {x: p.x, y: p.y};
+  const outsideOf = p => p.shop && p.door ? p.door : p.shop ? {x: p.shop.x, y: p.shop.y + 25} : p.door ? p.door : {x: p.x, y: p.y};
   function goalAt(p, r) { // where the orange line should lead for this place
     if (!p || inside) return null; const at = outsideOf(p); return !me.foot && p.shop?.road ? {x: p.shop.road.x, y: p.shop.road.y, r: 95} : {...at, r: r || (indoors(p) ? 50 : 90)};
   }
@@ -214,7 +214,7 @@ story = (() => {
     // for chapters
     path: (id, p) => { PATHS.set(id, {id, ...p}); }, chapter: c => { CHAPTERS.push(c); for (const m of c.missions) MISSIONS.set(m.id, m); }, side: m => { MISSIONS.set(m.id, {...m, side: true}); }, cast: o => Object.assign(CAST, o), place: (id, p) => { PLACES[id] = {id, ...p}; }, bill: b => BILLS.push(b), event: e => { EVENTS.push(e); if (e.picks) ASKS[e.id] = e; }, ask: (id, picks) => { ASKS[id] = {picks}; }, talkTo: (id, c) => { CHATS[id] = {...CHATS[id], ...c}; }, step: (kind, s) => { STEPS[kind] = s; }, daily: f => DAILY.push(f), loaded: f => LOADED.push(f), starts: f => begins.push(f), act: f => ACTS.push(f), board,
     // for chapters, steps and the phone apps
-    L, gain, earn, spend, funds, text, reply, card, finale, talk, start, fail, retry, hold, giveUp, skipTo, dayOf, dateOf, short, long, cash, worth, upcoming, payOwed, settleUp: () => { purse = save.cash; }, billState, fame, love, loveOf, met, near, inRoom, indoors, placeOf, goalAt, travel, free, mission, upNext, current: chapter, chapters, built, finished, label, phoneName, happen, whole,
+    L, gain, earn, spend, funds, record: book, text, reply, card, finale, talk, start, fail, retry, hold, giveUp, skipTo, dayOf, dateOf, short, long, cash, worth, upcoming, payOwed, settleUp: () => { purse = save.cash; }, billState, fame, love, loveOf, met, near, inRoom, indoors, placeOf, goalAt, travel, free, mission, upNext, current: chapter, chapters, built, finished, label, phoneName, happen, whole,
     PATHS, CHAPTERS, MISSIONS, PLACES, BILLS, EVENTS, ASKS, CAST, STATS, CATS, MONTHS, WEEK, BIRTHDAY, state: () => ({cur: L()?.cur, st, now, lines, around}), skip: ms => { idle = ms; }};
   return api;
 })();

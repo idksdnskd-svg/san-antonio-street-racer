@@ -1086,7 +1086,7 @@ function openBait() {
     {disc: '#2fa39b', name: save.rod < 3 ? 'Stronger rod' : 'Best rod in the shop', info: `Level ${save.rod + 1} of 4. A strong line is harder to snap.`, button: save.rod < 3 ? 'Buy $' + cost : 'Yours', off: save.rod > 2 || save.cash < cost, run: () => { save.cash -= cost; save.rod++; }}], openBait);
 }
 function openHouse(p) {
-  if (story?.minor()) return say(p.name, `${p.info} It costs $${p.price}. You can buy a house once you have graduated.`, 5);
+  if (story?.on()) return story.viewHouse(p);
   openMenu(p.name, `${p.info} You have $${save.cash}.`, [{pic: () => housePic(p), name: 'Buy this house', info: 'Sleep to heal, stash cash and weed where police cannot take it, swap cars in the garage, and restart here if you are caught.', button: '$' + p.price, off: save.cash < p.price || stars() > 0,
     run: () => { save.cash -= p.price; save.houses.push(p.id); save.home = p.id; closeMenu(); say('Welcome home', p.name + ' is yours. Get out and press E to go in.', 6); }}], () => {});
 }
@@ -1402,6 +1402,7 @@ hud(); requestAnimationFrame(loop);
 <script src="life/phone.js"></script>
 <script src="life/football.js"></script>
 <script src="life/opening.js"></script>
+<script src="life/homes.js"></script>
 <!-- Athlete -->
 <script src="life/athlete1.js"></script>
 <!-- Gangbanger -->

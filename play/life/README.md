@@ -12,6 +12,7 @@ The player starts at Mom's house as a high school senior and picks a path: Athle
 | `phone.js` | Career, Messages, Contacts, Bank, Calendar and Statistics |
 | `opening.js` | The three paths, Mom's house, the first bills, the first scene, Mom and Natalie |
 | `football.js` | Drills, story games, quarterback rating and college interest |
+| `homes.js` | Homes: renting, loans, eviction, decorating and the Real Estate app |
 | `athlete1.js` | Athlete, chapter 1: Friday Night Lights |
 | `events.js` | Things that happen on every path |
 | `life.css` | The full screen cards and the phone pages |
@@ -40,6 +41,15 @@ Make one new file, such as `street1.js`, and load it in `play/index.html` in the
 **Conversations.** `[who, words]`, `['do', fn]`, or `['pick', option, ...]` with `{t, note, say, run, then, go, off, if}`. `fn` and `run` can return more lines.
 
 **More.** `story.side(mission)` for things you can do any time, `story.talkTo(id, {talk, miss})` for small talk, `story.event({...})` for texts with choices, `story.bill({...})`, `story.dates.push(l => [...])` for the calendar, `story.careerCards` and `story.statCards` for the phone, and `story.skipTo(day, hour, free)` to move the calendar.
+
+## Homes
+
+`l.home` is the id of the place where you live, and it works in every step: `{go: l.home}` or `{meet: 'dre', at: l.home}`. The kinds, from the smallest: `mom`, `dorm`, `budget`, `standard`, `luxury`, `starter`, `suburban`, `mansion`. Homes to rent are in `RENTALS` in `homes.js` (`sa-budget`, `sa-standard`, `sa-luxury`, `dorm-ut`, `atx-…`, `dorm-txst`, `sm-…`, `dal-…`, `hou-…`, `rgv-budget`), and houses are `house-1` to `house-21`.
+
+- `{home: ['dorm', 'budget'], city: ['Austin', 'San Marcos'], text}` is a step that waits until you live somewhere that fits. The player picks it in the Real Estate app and pays the first month. `home` can be a kind, an id, `'any'`, a list, or a function of the home. `city` can be left out.
+- `story.homes.set('sa-budget')` moves you without asking and without charging. Rent starts at least 20 days later, on the first of the month.
+- `story.homes.now()`, `.kind()`, `.city()` and `.atLeast('luxury')` say where you live. `.late()` is null, or `{days, owed}` when the rent is late. After ten late days you move to a house you own, or back to Mom, and `l.homes.lost` is `{id, day}`. `story.homes.moved.push(home => ...)` runs after every move.
+- A dorm is only for students. Set `l.flags.college` to `'ut'` or `'txst'`, `l.flags.housingPaid = true` if a scholarship covers the dorm, and `l.flags.alum = true` when college is over.
 
 ## Rules every chapter keeps
 
