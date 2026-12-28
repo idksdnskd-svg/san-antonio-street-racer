@@ -57,7 +57,7 @@ police = (() => {
   function tick(dt) { // returns how many officers have hold of you
     const level = stars(); let holding = 0; if (!dt) return 0;
     for (const p of officers) {
-      if (p.down) { if (clock > p.down) p.gone = true; continue; } if (p.car && (!cops.includes(p.car) || p.car.wreck > clock)) p.car = null; if (p.held) continue; if (p.act === 'getin' && !p.move) p.act = null;
+      if (p.down) { if (clock > p.down) p.stun ? arsenal.wake(p) : p.gone = true; continue; } if (p.car && (!cops.includes(p.car) || p.car.wreck > clock)) p.car = null; if (p.held) continue; if (p.act === 'getin' && !p.move) p.act = null;
       const d = dist(p, me); if (d > 1900 || (d > 1000 && (!level || !p.car))) { p.gone = true; continue; } if (p.move) { moving(p, dt); continue; }
       if (!me.foot && !me.boat && !me.under && d < 30 && Math.hypot(me.vx, me.vy) > 110) { const v = Math.hypot(me.vx, me.vy); kill(p); gore?.struck(p, v, Math.atan2(me.vy, me.vx)); me.vx *= .9; me.vy *= .9; continue; }
       if (p.hurt && clock - p.hurt.at < .6) { const k = 1 - (clock - p.hurt.at) / .6; p.aim = 0; p.x += Math.cos(p.hurt.a) * 55 * k * k * dt; p.y += Math.sin(p.hurt.a) * 55 * k * k * dt; bump(p, 12, 26); continue; }

@@ -502,6 +502,7 @@ let police = null; // police.js fills this in: officers who get out of their car
 let wheel = null, sights = null, vitals = null; // wheel.js, sights.js and health.js fill these in: the weapon wheel, aiming your gun, and your health
 let pack = null, stores = null; // items.js: what you carry and your guns. stores.js: the gun store, Bass Pro Shops, Twin Peaks, Valero and H-E-B
 let street = null; // street.js fills this in: doors, taking cars and talking to strangers
+let arsenal = null; // arsenal.js fills this in: the stun gun, the crossbow, the fifty-cal rifle, the minigun and the grenade launcher
 let ambience = null; // ambience.js fills this in: the city and the wind around you, and your footsteps
 let festival = null; // festival.js fills this in: the Austin City Limits festival, its bands and its crowd
 let football = null; // football.js fills this in: playing catch and watching games, in the Alamodome, on every football field and at the Frost Bank Center
@@ -587,16 +588,18 @@ function walkMe(dt) {
   jumping(dt);
   if (street?.hold()) return; if (cozy?.hold(dt)) return; if (inside) return walkRoom(dt);
   if (me.fishing) { me.vx = me.vy = 0; return updateFishing(dt); } if (campus?.locks() || boss?.busy()) return; if (me.boat) return boats.drive(dt); // campus.js moves you while you play a sport
-  const wet = !me.hop && (me.under || !roadAt(me)) && inRiver(me), aimed = sights?.on(), v = (aimed ? 95 : keys.boost ? 270 : 150) * (wet ? .62 : 1); if (wet && !me.swim && !save.swam) { save.swam = true; say('You are swimming', 'Hold run to swim fast. Down is backstroke. Grab any gold coins you see.', 4); } me.swim = wet;
+  const wet = !me.hop && (me.under || !roadAt(me)) && inRiver(me), aimed = sights?.on(), v = (aimed ? 95 : keys.boost ? 270 : 150) * (wet ? .62 : 1) * arsenal.pace(); if (wet && !me.swim && !save.swam) { save.swam = true; say('You are swimming', 'Hold run to swim fast. Down is backstroke. Grab any gold coins you see.', 4); } me.swim = wet;
   [me.vx, me.vy] = stride(dt, v);
   if (boxing(dt)) { me.vx *= .3; me.vy *= .3; const s = me.fight.step; if (s && dt) { me.vx += s[0] / dt; me.vy += s[1] / dt; } }
   moveMe(dt); reload -= dt;
   if (me.swim) { me.gun = false; paddle(me, dt); return; }
   if (!me.gun || !(mouse.down || keys.drift) || calm(me)) return;
-  const reach = pack.gun().range, prey = !aimed && !mouse.down && hunting?.aim(reach), handy = l => l.filter(p => !p.down && dist(p, me) < Math.min(520, reach)).sort((a, b) => dist(a, me) - dist(b, me))[0], near = handy((police?.alive() || []).filter(p => police.clearShot(me, p))) || handy([...people, ...(net?.targets() || [])]); // officers first
+  const reach = pack.gun().range, prey = !aimed && !mouse.down && hunting?.aim(reach, pack.gun().speed), handy = l => l.filter(p => !p.down && dist(p, me) < Math.min(520, reach)).sort((a, b) => dist(a, me) - dist(b, me))[0], near = handy((police?.alive() || []).filter(p => police.clearShot(me, p))) || handy([...people, ...(net?.targets() || [])]); // officers first
   if (aimed); else if (typeof prey === 'number') me.a = prey; else if (mouse.down) me.a = view3d.aim(mouse); else if (near) me.a = Math.atan2(near.y - me.y, near.x - me.x);
-  if (reload > 0) return; const shot = pack.fire(); reload = shot ? shot.rate : .4; if (!shot) return;
-  const line = aimed && sights.shot(me, targets(), reach, solidAt, 27), way = line ? line.a : me.a, flying = pack.bullets(shot, me.x, me.y, way); if (line) for (const b of flying) Object.assign(b, {h: line.h, low: line.low, up: line.up + (shot.pellets > 1 ? rand(.06) - .03 : 0)}); gunshot(1); bullets.push(...flying); net?.fired(flying[Math.floor(flying.length / 2)]); hunting?.heard(me); if (line) puffs.push({x: me.x + Math.cos(way) * 24, y: me.y + Math.sin(way) * 24, h: line.h + line.up * 24 + line.low, q: 2.2, color: '#ffd23f', life: .06, full: .06}); else puff(me.x + Math.cos(way) * 34, me.y + Math.sin(way) * 34, '#ffd23f', .08); // the flash is small while the camera is this close
+  if (reload > 0 || !arsenal.ready()) return; const shot = pack.fire(); reload = shot ? shot.rate : .4; if (!shot) return;
+  const line = aimed && sights.shot(me, targets(), reach, solidAt, 27), way = line ? line.a : me.a, flying = pack.bullets(shot, me.x, me.y, way); if (line) for (const b of flying) Object.assign(b, {h: line.h, low: line.low, up: line.up + (shot.pellets > 1 || shot.wild ? rand(.06) - .03 : 0)});
+  if (shot.lob) arsenal.lob(flying[0], line ? line.far : mouse.down ? view3d.howFar(mouse) : typeof prey === 'number' ? Math.min(...hunting.all().filter(p => !p.down).map(p => dist(p, me))) : near ? dist(near, me) : 500, line); gunshot(1, shot.id); bullets.push(...flying); net?.fired(flying[Math.floor(flying.length / 2)]); hunting?.heard(me, shot.quiet); if (shot.quiet); else if (line) puffs.push({x: me.x + Math.cos(way) * 24, y: me.y + Math.sin(way) * 24, h: line.h + line.up * 24 + line.low, q: 2.2, color: '#ffd23f', life: .06, full: .06}); else puff(me.x + Math.cos(way) * 34, me.y + Math.sin(way) * 34, '#ffd23f', .08); // the flash is small while the camera is this close
+  if (shot.quiet) return; // nobody hears a stun gun or a crossbow
   if (!hunting?.legal() && people.some(p => !p.down && dist(p, me) < 700)) crime(.08);
   for (const p of people) if (dist(p, me) < 700) scare(p, 5);
 }
@@ -631,7 +634,7 @@ function knock(p, a, speed) { p.down = clock + 20; if (gore) return speed ? gore
 function updatePeople(dt) {
   const speed = Math.hypot(me.vx, me.vy), onRoad = inStreet(me, 0);
   lookAround(); const check = people[frame % (people.length || 1)], bunched = check && dist(check, me) > 1000 && people.filter(q => dist(q, check) < ELBOW).length > 3; // one person a frame: are they in a knot of people, out of sight?
-  for (let i = people.length - 1; i >= 0; i--) { const p = people[i], d = dist(p, me); if (!p.held && (d > 1800 || (p.down && clock > p.down) || (d > 1000 && !p.down && (people.length > crowd || (bunched && p === check))))) people.splice(i, 1); }
+  for (let i = people.length - 1; i >= 0; i--) { const p = people[i], d = dist(p, me); if (p.stun && clock > p.down) { arsenal.wake(p); scare(p, 8); } if (!p.held && (d > 1800 || (p.down && clock > p.down) || (d > 1000 && !p.down && (people.length > crowd || (bunched && p === check))))) people.splice(i, 1); }
   for (let n = 0; n < 12 && people.length < crowd; n++) { const q = newPerson(1000); if (q) people.push(q); }
   people.forEach(p => {
     const d = dist(p, me);
@@ -648,19 +651,23 @@ const targets = () => [...[...people.filter(p => !p.down), ...(police?.alive() |
 const solidAt = (x, y, h = 23) => { const p = {x, y}; return (h < 34 && [...lotCars, ...(street?.still() || [])].some(c => dist(c, p) < 24)) || near9(p).some(o => !(h > o.tall) && Math.abs(o.x - x) < o.w && Math.abs(o.y - y) < o.d) || LANDMARKS.some(l => Math.hypot(l.x - x, l.y - 30 - y) < 90); };
 const meets = (b, path, o, tall) => { if (b.up === undefined) return true; const h = path.a.h + b.up * clamp((o.x - path.a.x) * Math.cos(b.a) + (o.y - path.a.y) * Math.sin(b.a), 0, dist(path.a, b)); return h > -6 && h < tall; }; // is the bullet low enough to hit someone this tall when it passes them
 function updateBullets(dt) {
+  arsenal.tick(dt);
   for (const b of bullets) {
-    const from = {x: b.x, y: b.y, h: b.h}, tall = b.up !== undefined; b.x += Math.cos(b.a) * 1300 * dt; b.y += Math.sin(b.a) * 1300 * dt; b.life -= dt; if (tall) b.h += b.up * 1300 * dt;
-    const path = {a: from, b}, hit = (list, r, h) => list.filter(o => segDist(o, path) < r && meets(b, path, o, h)).sort((p, q) => dist(p, from) - dist(q, from))[0];
+    if (b.lob) { arsenal.fly(b, dt); continue; } const v = pack.GUNS[b.gun]?.speed || 1300, far = pack.GUNS[b.gun]?.through; // far: it keeps going after it hits someone
+    const from = {x: b.x, y: b.y, h: b.h}, tall = b.up !== undefined; b.x += Math.cos(b.a) * v * dt; b.y += Math.sin(b.a) * v * dt; b.life -= dt; if (tall) b.h += b.up * v * dt;
+    const path = {a: from, b}, hit = (list, r, h) => list.filter(o => !b.past?.has(o) && segDist(o, path) < r && meets(b, path, o, h)).sort((p, q) => dist(p, from) - dist(q, from))[0];
     if (calm(b)) { b.life = 0; continue; } if (b.mate && !inside && segDist(me, path) < (me.foot ? 16 : 24) && meets(b, path, me, 38)) { b.life = 0; net?.wound(b); continue; } if (!b.mate && !b.cop && net?.struck(path, b)) { b.life = 0; continue; } let wall = !tall && solidAt(b.x, b.y), land = null; if (tall) for (const k of [.33, .67, 1, ...(b.h < 0 ? [from.h / (from.h - b.h)] : [])].sort((p, q) => p - q)) { const x = from.x + (b.x - from.x) * k, y = from.y + (b.y - from.y) * k, h = from.h + (b.h - from.h) * k; if (h > .01 && !solidAt(x, y, h)) continue; wall = true; land = {x, y, h: Math.max(1, h)}; break; } const chip = life => land ? puffs.push({...land, h: land.h + (b.low || 0), q: 4, color: '#f3d3a4', life, full: life}) : puff(b.x, b.y, '#f3d3a4', life); // dust where it lands, on a wall or on the ground
     if (b.cop) { if (!inside && segDist(me, path) < (me.foot ? 16 : 24)) { b.life = 0; vitals?.shot(b); } else if (wall) b.life = 0; continue; } if (b.mate) { if (wall) { chip(.2); b.life = 0; } continue; }
-    const person = hit([...people.filter(p => !p.down), ...(police?.alive() || [])], 17, 38), car = !person && hit([...traffic, ...RIVALS, ...cops], 24, 38);
-    if (!person && !car && (!wall || land?.h === 1) && hunting?.struck(path, b)) { b.life = 0; continue; }
-    if (person && police?.has(person)) police.shot(person, b); else if (person) { knock(person, b.a); crime(1); } else if (car) {
-      puff(b.x, b.y, '#ffd23f', .15);
-      if (!car.boss && !(car.wreck > clock)) { car.hits = (car.hits || 0) + (b.power || 1); crime(car.cop ? .15 : .1); if (car.hits >= (car.cop ? 6 : 4)) { car.hits = 0; car.wreck = clock + 12; crime(car.cop ? .8 : .4); } }
-    }
-    else if (wall) chip(.2);
-    if (person || car || wall) b.life = 0;
+    let person, car; do {
+      person = hit([...people.filter(p => !p.down), ...(police?.alive() || [])], 17, 38); car = !person && hit([...traffic, ...RIVALS, ...cops], 24, 38); if (far && (person || car)) (b.past ||= new Set()).add(person || car);
+      if (!person && !car && (!wall || land?.h === 1) && hunting?.struck(path, b)) { if (!far) b.life = 0; break; }
+      if (person && pack.GUNS[b.gun]?.stun) arsenal.stun(person, b); else if (person && police?.has(person)) police.shot(person, b); else if (person) { knock(person, b.a); if (arsenal.seen(person, b)) crime(1); } else if (car) {
+        puff(b.x, b.y, '#ffd23f', .15); if (far) arsenal.pierce(car, b);
+        if (!car.boss && !(car.wreck > clock)) { car.hits = (car.hits || 0) + (b.power || 1); crime(car.cop ? .15 : .1); if (car.hits >= (car.cop ? 6 : 4)) { car.hits = 0; car.wreck = clock + 12; crime(car.cop ? .8 : .4); } }
+      }
+      else if (wall) chip(.2);
+    } while (far && (person || car));
+    if (wall || (!far && (person || car))) b.life = 0;
   }
   bullets = bullets.filter(b => b.life > 0);
   for (const c of [...traffic, ...cops]) if (c.wreck > clock && Math.random() < dt * 14) puff(c.x + Math.cos(c.a) * 20, c.y + Math.sin(c.a) * 20, '#5b5560', .7);
@@ -903,7 +910,7 @@ const roomThing = () => inside.room.items.map(([kind, x, y, w, h, act], item) =>
 function walkRoom(dt) {
   if (campus?.stuck() || (inside.ride && clock - inside.ride < 9)) return;
   const q = inside, aimed = sights?.on(), hitting = boxing(dt); if (hitting) { const s = me.fight.step; if (s) { q.x += s[0]; q.y += s[1]; } }
-  const [vx, vy] = stride(dt, (aimed ? 110 : keys.boost ? 260 : 170) * (hitting ? .3 : 1)), out = vy > 0; q.x += vx * dt; q.y += vy * dt;
+  const [vx, vy] = stride(dt, (aimed ? 110 : keys.boost ? 260 : 170) * arsenal.pace() * (hitting ? .3 : 1)), out = vy > 0; q.x += vx * dt; q.y += vy * dt;
   if (out && q.y > roomH() - 8 && Math.abs(q.x - roomW() / 2) < 42) return street ? street.leave() : leaveRoom();
   for (const [kind, bx, by, w, h] of q.room.items) { if (FLAT.has(kind)) continue;
     const cx = clamp(q.x, bx, bx + w), cy = clamp(q.y, by, by + h), dx = q.x - cx, dy = q.y - cy, d = Math.hypot(dx, dy); if (d > 0 && d < 15) { q.x = cx + dx / d * 15; q.y = cy + dy / d * 15; } else if (!d) q.y = by + h + 15; }
@@ -911,8 +918,10 @@ function walkRoom(dt) {
   reload -= dt; if (!me.gun || !(mouse.down || keys.drift) || q.place.type === 'home' || q.room.calm) return;
   const folks = [...q.people.filter(p => !p.down), ...(net?.guests(true) || [])], near = folks.sort((a, b) => dist(a, q) - dist(b, q))[0];
   if (aimed); else if (mouse.down) me.a = view3d.aimRoom(mouse); else if (near) me.a = Math.atan2(near.y - q.y, near.x - q.x);
-  if (reload > 0) return; const shot = pack.fire(); reload = shot ? Math.max(.25, shot.rate) : .4; if (!shot) return; gunshot(1); crime(.2); const line = aimed ? sights.shot(q, folks.map(p => [p, 18, 55]), 640, (x, y) => x < 0 || x > ROOM_W || y < 0 || y > ROOM_H, 36) : {a: me.a, up: 0}, way = line.a; q.shot = {t: clock, x: q.x, y: q.y, a: way, up: line.up}; net?.fired({x: q.x, y: q.y, a: way, h: 36, up: line.up || 0});
-  const ray = {a: q, b: {x: q.x + Math.cos(way) * 700, y: q.y + Math.sin(way) * 700}}, high = p => 36 + line.up * Math.max(0, dist(p, q) - 20), hit = folks.filter(p => segDist(p, ray) < 18 && high(p) > -6 && high(p) < 55).sort((a, b) => dist(a, q) - dist(b, q))[0]; if (hit?.mate) gore?.spray(hit.x, hit.y, 36, way, 6, 120, .7); else if (hit) { hit.down = 1; gore?.shot(hit, way); crime(1); }
+  if (reload > 0 || !arsenal.ready()) return; if (pack.gun().lob) { reload = 1; return say('Too tight in here', 'Use the grenade launcher outside, or pick another gun.', 3); }
+  const shot = pack.fire(); reload = shot ? Math.max(shot.spin ? .08 : .25, shot.rate) : .4; if (!shot) return; gunshot(1, shot.id); if (!shot.quiet) crime(.2); const line = aimed ? sights.shot(q, folks.map(p => [p, 18, 55]), 640, (x, y) => x < 0 || x > ROOM_W || y < 0 || y > ROOM_H, 36) : {a: me.a, up: 0}, way = line.a; q.shot = {t: clock, x: q.x, y: q.y, a: way, up: line.up}; net?.fired({x: q.x, y: q.y, a: way, h: 36, up: line.up || 0, gun: shot.id});
+  const ray = {a: q, b: {x: q.x + Math.cos(way) * 700, y: q.y + Math.sin(way) * 700}}, high = p => 36 + line.up * Math.max(0, dist(p, q) - 20), hits = folks.filter(p => dist(p, q) < shot.range && segDist(p, ray) < 18 && high(p) > -6 && high(p) < 55).sort((a, b) => dist(a, q) - dist(b, q)).slice(0, shot.through ? 9 : 1);
+  for (const hit of hits) { if (hit.mate) gore?.spray(hit.x, hit.y, 36, way, 6, 120, .7); else if (shot.stun) { hit.down = 1; gore?.floor(hit, way); crime(.3); } else { hit.down = 1; gore?.shot(hit, way); crime(1); } }
 }
 function roomAction() {
   const act = roomThing()?.act, place = inside.place, idle = {label: '', run: () => say(inside.name, 'Walk up to a counter, drawer or anything else that looks useful.', 3)};
@@ -1080,7 +1089,7 @@ function note(bus, t, hz, vol, len, type = 'sine', attack = .02, slide = hz) {
 }
 function crankSound() { if (!au) return; const t = au.ctx.currentTime; for (let i = 0; i < 6; i++) { note(au.fx, t + i * .16, 92 - i * 5, .3, .12, 'sawtooth', .01, 60 - i * 3); hiss(au.fx, t + i * .16, .1, .1, 'lowpass', 900); } }
 function chime(list, vol = .12) { if (!au) return; const t = au.ctx.currentTime; list.forEach((hz, i) => note(au.fx, t + i * .11, hz, vol, .18, 'triangle', .008)); }
-function gunshot(vol) { if (!au) return; const t = au.ctx.currentTime; hiss(au.fx, t, .9 * vol, .22, 'lowpass', 2600); hiss(au.fx, t, .5 * vol, .05, 'highpass', 2500); note(au.fx, t, 170, .8 * vol, .16, 'sine', .002, 42); }
+function gunshot(vol, id) { if (!au || arsenal.sound(id, vol)) return; const t = au.ctx.currentTime; hiss(au.fx, t, .9 * vol, .22, 'lowpass', 2600); hiss(au.fx, t, .5 * vol, .05, 'highpass', 2500); note(au.fx, t, 170, .8 * vol, .16, 'sine', .002, 42); }
 // ---------- Radio: original music written as step patterns. Each station's play() is called once per step ----------
 const midi = n => 440 * 2 ** ((n - 69) / 12), has = (steps, i) => steps.includes(i);
 const kick = (t, v = .5) => note(au.radio.out, t, 125, v, .24, 'sine', .003, 40), hat = (t, v = .05, len = .05) => hiss(au.radio.out, t, v, len, 'highpass', 7500);
@@ -1316,6 +1325,7 @@ hud(); requestAnimationFrame(loop);
 <script src="atlas.js"></script>
 <script src="health.js"></script>
 <script src="items.js"></script>
+<script src="arsenal.js"></script>
 <script src="wheel.js"></script>
 <script src="candelas.js"></script>
 <script src="stores.js"></script>

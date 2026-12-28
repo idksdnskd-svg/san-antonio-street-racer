@@ -74,6 +74,10 @@ crash = (() => {
     if (closing < 60 || (c.bumped || 0) > clock) return; c.bumped = clock + .35; if (theirs < -20) car.a += clamp(((at.y - car.y) * n[0] - (at.x - car.x) * n[1]) * closing / 40000, -.3, .3); thump(at, n, closing);
   }
   function thump(at, n, speed) { bits(at, n, speed); jolt = Math.min(1, Math.max(jolt, speed / 650)); crunch(speed, 1); }
+  function blow(c, n, speed, at, mass) { // a blast, or a shot heavy enough to move a car
+    if ((!c.crash && bodies.filter(b => !b.asleep).length >= MOST) || c.crash?.far) return; strike(c, n, speed, at, mass); bits(at, n, speed); crunch(speed, clamp(1 - dist(c, me) / 1400, 0, 1));
+  }
+  const jar = k => { jolt = Math.min(1, Math.max(jolt, k)); }; // shakes the camera
   const flatten = (c, v, a) => { if (v > 90) for (const p of people) if (!p.down && !p.held && dist(p, c) < 28) knock(p, a, v * .8); };
   function spill(b) { // a loose car runs into others, and into people
     const {c} = b, v = Math.hypot(b.v[0], b.v[2]); if (v < 50 || above(c)) return; const awake = bodies.filter(o => !o.asleep).length;
@@ -148,5 +152,5 @@ crash = (() => {
     }
   }
   const busy = c => !!c.crash && !(c.crash.asleep && upright(c.crash)); // nobody can get into it like this
-  return {thump, follow, release, loose, facing, LOW, depth, ram, tick, pose, busy, above, list: () => bodies.map(b => b.c), cars: () => bodies.filter(b => b.lot && b.c.gone).map(b => b.c), size: sizeOf, movers, speedOf};
+  return {thump, blow, jar, follow, release, loose, facing, LOW, depth, ram, tick, pose, busy, above, list: () => bodies.map(b => b.c), cars: () => bodies.filter(b => b.lot && b.c.gone).map(b => b.c), size: sizeOf, movers, speedOf};
 })();
