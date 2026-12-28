@@ -19,7 +19,7 @@ A 3D open-world driving game that runs in the browser. Plain HTML and JavaScript
 - `play/items.js`: the inventory, the item bar, the guns and their ammo
 - `play/wheel.js`: drawing your gun, and the weapon wheel you get by holding the same button
 - `play/sights.js`: aiming your gun: the zoom, the white reticle and where the shots go
-- `play/police.js`: police officers who get out of their cars and chase you on foot
+- `play/police.js`: police officers who get out of their cars and chase you on foot. You can outrun them, and they wait outside when you are in a building
 - `play/crash.js`: car crashes: how the cars you hit are shoved, rolled over or thrown, and what their drivers do next
 - `play/runover.js`: getting hit by a car while you are on foot: how far it throws you, how much it hurts and getting back up
 - `play/health.js`: your health: the bar at the top, what hurts you, and what happens when it runs out

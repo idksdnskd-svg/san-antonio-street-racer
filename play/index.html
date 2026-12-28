@@ -648,7 +648,7 @@ function updateBullets(dt) {
 }
 
 // ---------- Wanted level: crimes add heat, heat becomes stars, staying out of sight cools it down ----------
-let raid = 0, heat = 0, cops = [], seenAt = null, seenTime = -99, bust = 0, health = 1;
+let raid = false /* police are waiting outside the building you are in */, heat = 0, cops = [], seenAt = null, seenTime = -99, bust = 0, health = 1;
 const stars = () => clamp(Math.ceil(heat - .35), 0, 5), SIGHT = 750, COOL_AFTER = 8;
 function crime(amount) {
   const before = stars(); heat = Math.min(5, heat + amount); seenAt = {x: me.x, y: me.y}; seenTime = clock;
@@ -657,7 +657,7 @@ function crime(amount) {
 function clearHeat() { heat = 0; bust = 0; cops = []; seenAt = null; police?.clear(); }
 function caught(title, text, share) { me.fishing = null; campus?.reset(); boss?.stop(); cozy?.clear(); runover?.stop(); Object.assign(me, {flooded: false, towed: false, soak: 0}); phone?.reset(); // busted or shot: pay up and start again downtown
   const fine = Math.round(save.cash * share); save.cash -= fine; if (race) endRace(); clearHeat(); rob = null; bullets = []; parked = null; health = 1; street?.fresh(); paint(me);
-  inside = null; raid = 0; const home = SHOPS.find(p => p.type === 'home' && p.tier === save.home), at = me.x > 32000 || me.y > SIZE ? {...nearCity(me).back, a: Math.PI / 2} : home ? home.road : {x: 6450, y: 6130, a: 0};
+  inside = null; raid = false; const home = SHOPS.find(p => p.type === 'home' && p.tier === save.home), at = me.x > 32000 || me.y > SIZE ? {...nearCity(me).back, a: Math.PI / 2} : home ? home.road : {x: 6450, y: 6130, a: 0};
   Object.assign(me, {foot: false, gun: false, x: at.x, y: at.y, a: at.a, vx: 0, vy: 0, boost: 1}); say(title, `${text} It cost you $${fine}.`, 7); story?.caught();
 }
 function arrest() { const had = save.weed; save.weed = 0; caught('Busted', had ? 'The police took all the weed you had on you.' : 'The police let you go with a fine.', .1); }
@@ -680,11 +680,11 @@ function spawnCop() {
 }
 function updatePolice(dt) {
   const level = stars(), speed = Math.hypot(me.vx, me.vy);
-  if (!level) { heat = Math.max(0, heat - dt * .05); cops = cops.filter(c => dist(c, me) < 1300); for (const c of cops) { c.v = 0; } police?.tick(dt); return; }
+  if (!level) { heat = Math.max(0, heat - dt * .05); cops = cops.filter(c => dist(c, me) < 1300); for (const c of cops) { c.v = 0; } police?.tick(dt); raid = false; return; }
   const active = cops.filter(c => !(c.wreck > clock) && police?.manned(c) !== false), awake = active.filter(c => c.crew !== 0); // awake: somebody is sitting in it
   if (!inside && (awake.some(c => dist(c, me) < SIGHT) || police?.sees())) { seenAt = {x: me.x, y: me.y}; seenTime = clock; for (const c of cops) c.goal = null; }
   const hidden = clock - seenTime;
-  if (hidden > COOL_AFTER) { heat -= dt * .25; if (!stars()) { clearHeat(); return say('You lost them', 'The police have given up the search.'); } }
+  if (hidden > COOL_AFTER && !raid) { heat -= dt * .25; if (!stars()) { clearHeat(); return say('You lost them', 'The police have given up the search.'); } }
   cops = cops.filter(c => (!c.wreck || c.wreck > clock) && dist(c, me) < (c.crew === 0 && !active.includes(c) ? 1500 : 4500));
   if (active.length < level + 1) for (let i = 0; i < 4 && cops.length < level + 3 + Math.min(4, cops.length - active.length); i++) { const n = cops.length; spawnCop(); if (cops.length > n) break; }
   let holding = !!police?.tick(dt);
@@ -701,9 +701,10 @@ function updatePolice(dt) {
     if (!inside && !me.foot && d < 125 && speed < 70) holding = true; // on foot, it takes an officer on foot to hold you
     if (level >= 3 && sees && !me.foot && d < 520 && (c.reload -= dt) < 0) { c.reload = 1.5 - level * .15 + rand(.4); const a = Math.atan2(me.y - c.y, me.x - c.x) + rand(.2) - .1; gunshot(.45); bullets.push({x: c.x, y: c.y, a, life: .5, cop: true}); }
   }
+  if (police?.indoors()) holding = false; // not while you are coming out of a door either
   bust = clamp(bust + (holding ? dt / (me.foot && speed > 200 ? 4 : 2.2) : -dt * .6), 0, 1);
   if (bust >= 1) arrest();
-  raid = inside && (active.some(c => dist(c, me) < 420) || police?.near(420)) ? raid + dt / 8 : Math.max(0, raid - dt / 4); if (raid >= 1) arrest();
+  raid = !!inside && (active.some(c => dist(c, me) < 420) || !!police?.near(420)); // nobody arrests you indoors. They wait for you outside, and your stars stay until you get away from them
 }
 
 // ---------- Money: robbing stores, trading weed and buying cars. E does whatever fits where you stand ----------
@@ -755,7 +756,7 @@ function updateRob(dt) {
   if (!rob) return;
   if (inside?.place !== rob.shop || !(roomThing()?.act in {snack: 1, tacos: 1, drink: 1, shop: 1, food: 1, guns: 1, bass: 1, peaks: 1, valero: 1, heb: 1})) { rob = null; return say('You ran without the cash', 'Stay close to the register next time.'); }
   if ((rob.t += dt / 4) < 1) return;
-  const take = 180 + Math.floor(rand(270)); save.cash += take; rob.shop.empty = clock + 120; rob = null; crime(1); say('You got $' + take, 'Get out before the police reach the door.');
+  const take = 180 + Math.floor(rand(270)); save.cash += take; rob.shop.empty = clock + 120; rob = null; crime(1); say('You got $' + take, 'The police are coming, and they will wait for you outside.');
 }
 function sell(p) {
   if (stars()) return say('They back away', 'Nobody buys while the police are after you.');
@@ -875,7 +876,7 @@ function enter(place, kind, name) {
   Object.assign(me, {vx: 0, vy: 0, a: -Math.PI / 2, swim: false}); mouse.down = false; msgUntil = 0;
   if (!save.toured) { save.toured = true; say(name, 'Walk up to things and press E to use them, or X to sit down. Press F or walk out of the door to leave.', 5); }
 }
-const goIn = (place, kind, name) => street ? street.open(place, kind, name) : enter(place, kind, name); // through the door, if doors can move
+const goIn = (place, kind, name) => stars() ? say('The door is locked', 'Nobody lets you in while you are wanted. Lose the police first.', 4) : street ? street.open(place, kind, name) : enter(place, kind, name); // through the door, if doors can move
 function leaveRoom() { campus?.reset(); cozy?.clear(); inside = null; mouse.down = false; }
 const roomThing = () => inside.room.items.map(([kind, x, y, w, h, act], item) => ({kind, item, act: act || cozy?.minor(kind), d: Math.hypot(inside.x - clamp(inside.x, x, x + w), inside.y - clamp(inside.y, y, y + h))})).filter(t => t.act && t.d < 44).sort((a, b) => a.d - b.d)[0];
 function walkRoom(dt) {
@@ -1221,7 +1222,7 @@ function hud() {
   $('tune').textContent = save.engine < 5 ? `Tune, $${tuneCost()}` : 'Maxed out'; $('tune').disabled = save.engine >= 5 || save.cash < tuneCost();
   const level = stars(), hidden = clock - seenTime; $('hunt').hidden = !level;
   $('stars').innerHTML = '★'.repeat(level) + '<i>' + '★'.repeat(5 - level) + '</i>'; $('stars').setAttribute('aria-label', `Wanted level ${level} of 5`); $('stars').className = level && hidden > .1 ? 'lost' : '';
-  $('cops').textContent = !level ? '' : raid > .02 ? 'Police at the door!' : bust > .05 ? 'Being arrested, move!' : hidden < .1 ? 'Police see you' : hidden > COOL_AFTER ? 'Stars fading' : 'Police searching';
+  $('cops').textContent = !level ? '' : raid ? 'Police waiting outside' : bust > .05 ? 'Being arrested, move!' : hidden < .1 ? 'Police see you' : hidden > COOL_AFTER ? 'Stars fading' : 'Police searching';
   const act = action(); $('race').hidden = !act.label; $('foot').hidden = !!race || !!air?.busy(); $('gun').hidden = !me.foot || !!me.boat || !!air?.busy(); $('foot').textContent = W(inside ? 'Go outside (F)' : me.foot && !me.boat ? (street?.label() || 'Get in') + ' (F)' : isBike(me) && !me.boat ? 'Get off (F)' : 'Get out (F)'); $('gun').textContent = W(me.gun ? 'Put gun away (C)' : 'Draw gun (C)');
   $('shoot').textContent = me.fishing ? 'Reel' : football?.holding() ? 'Throw' : afoot() ? me.gun ? 'Shoot' : 'Punch' : 'Drift'; if (me.fishing) { $('gun').hidden = true; $('foot').textContent = W('Stop fishing (F)'); } if (campus?.busy() || boss?.busy()) { $('gun').hidden = true; $('foot').textContent = W('Leave (F)'); $('shoot').textContent = act.label || 'Wait'; } else if (inside?.room.calm || calm(me)) $('gun').hidden = true; if (festival?.busy()) $('foot').textContent = W('Stop watching (F)'); $('run').textContent = afoot() ? 'Run' : 'Boost'; $('up').textContent = afoot() ? 'Up' : 'Gas'; $('down').textContent = afoot() ? 'Down' : 'Brake';
   { const alt = me.foot && !race ? cozy?.alt() : null; $('sit').hidden = !alt || !!alt.plain; if (alt) $('sit').textContent = W(alt.label + ' (X)'); if (cozy?.busy()) { $('foot').textContent = W('Get up (F)'); $('gun').hidden = true; } }
