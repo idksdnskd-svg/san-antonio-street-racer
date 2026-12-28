@@ -21,7 +21,7 @@
   function graded(key, stars, words) { // what a drill did for you. The first time you reach a star it counts the most
     const c = career(), had = c.best[key] || 0, l = L(); c.best[key] = Math.max(had, stars); c.sessions++; const up = rate(Math.max(0, stars - had) * 1.1 + stars * (c.rating < 72 ? .3 : c.rating < 84 ? .2 : .1)); gain({energy: -ENERGY, discipline: stars ? .7 : .2, fitness: key === 'shuttle' ? stars * .8 : .3}); l.flags.graded = {key, stars, words: `${words}. ${STARS[stars]} ${show(stars)}`, up: Math.round(up * 10) / 10}; l.flags.practiced = (l.flags.practiced || 0) + 1;
   }
-  const here = s => !inside && football?.field() === football.fields.find(f => f.key === placeOf(s.at).field), ready = need => { if (L().stats.energy >= need) return true; say('You are too tired', 'Eat something, or sleep first. Coach has water too.', 5); return false; };
+  const here = s => football?.field() === football.fields.find(f => f.key === placeOf(s.at).field), ready = need => { if (L().stats.energy >= need) return true; say('You are too tired', 'Eat something, or sleep first. Coach has water too.', 5); return false; };
 
   // {drill: 'accuracy', at: 'field', text}: walk onto the field, press E and do it. The result is in flags.graded
   step('drill', {
@@ -38,9 +38,9 @@
   const named = (label, f) => Object.assign(f, {label}); // steps written as functions need their label on the outside, so other steps can jump to them
   // who: the coach who talks about it. at: the field it is on
   const drill = (key, next = 'Next', more = [], who = 'coach', field = 'field') => { const at = `drill-${typeof key === 'string' ? key : 'any'}`, name = l => typeof key === 'string' ? key : key(l); return [
-    named(at, l => name(l) === 'shuttle' ? {cones: DRILLS.shuttle.cones, at: field, best: DRILLS.shuttle.best, text: 'Run the cones on the field', result: (stars, secs) => graded('shuttle', stars, `${secs.toFixed(1)} seconds`)} : {drill: name(l), at: field}),
+    named(at, l => name(l) === 'shuttle' ? {cones: field === 'field' ? DRILLS.shuttle.cones : DRILLS.shuttle.cones.map(([x, y]) => [x, -y]) /* the other stadiums have seats where the high school has a sideline */, at: field, best: DRILLS.shuttle.best, text: 'Run the cones on the field', result: (stars, secs) => graded('shuttle', stars, `${secs.toFixed(1)} seconds`)} : {drill: name(l), at: field}),
     l => { const r = l.flags.graded, c = career(); return {talk: [[who, `${r.words}. ${['That will not do. Again.', 'It is a start. I have seen better, and I have seen worse.', 'That is what I am talking about. Clean.', 'Do that on a Friday and people will learn your name.'][r.stars]}`], ['note', `Quarterback rating ${Math.floor(c.rating)}${r.up > 0 ? `, up ${r.up}` : ''}.`], ['pick', {t: next, if: r.stars > 0}, ...more, {t: 'Run it again', go: at, note: `Uses energy. You have ${Math.round(l.stats.energy)}`}]]}; }]; };
-  const chooser = (words, more = [], who = 'coach') => named('choose', l => ({talk: [[who, words], ['pick', ...Object.entries(DRILLS).filter(([, d]) => !d.level || l.grad).map(([k, d]) => ({t: d.name, note: `${d.info}. Best: ${show(career().best[k] || 0)}`, run: () => { l.flags.drill = k; }})), ...more]]}));
+  const chooser = (words, more = [], who = 'coach', skip = []) => named('choose', l => ({talk: [[who, words], ['pick', ...Object.entries(DRILLS).filter(([k, d]) => (!d.level || l.grad) && !skip.includes(k)).map(([k, d]) => ({t: d.name, note: `${d.info}. Best: ${show(career().best[k] || 0)}`, run: () => { l.flags.drill = k; }})), ...more]]}));
 
   // {game: {id, foe: [name, shirt, pants, helmet], us: your team, edge, help, quarter, start, last, loud}, at: 'field', text}: a game. The result is in flags.result. gridiron.js explains start, last and loud. With last it can end in a tie
   step('game', {

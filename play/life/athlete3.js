@@ -5,8 +5,8 @@
   const D = {start: dayOf(2028, 8, 21), opener: dayOf(2028, 9, 2), ranked: dayOf(2028, 9, 30), rivalry: dayOf(2028, 11, 4), title: dayOf(2028, 12, 2)};
   // How the other quarterback did in his half. He is good, and he knows it
   const his = l => l.flags.bryce ||= {yards: 70 + Math.floor(rand(80)), scores: 1 + Math.floor(rand(1.6)), picks: Math.floor(rand(1.7))}, worth = t => t.yards / 25 + (t.scores + (t.dashes || 0)) * 4 - t.picks * 3;
-  // Whoever is closest to you, for the evening that goes wrong. The relationships part of the story can say who that is
-  const close = () => story.partner?.() || 'natalie';
+  // Whoever is closest to you, for the evening that goes wrong
+  const close = () => { const id = story.couple?.partner?.()?.id; return story.CAST[id] ? id : 'natalie'; };
 
   const missions = [
     {id: 'so-rival', title: 'The new guy', giver: 'brandt', at: 'stadium', gain: {discipline: 3}, next: 'You split the opener with Bryce', invite: 'Welcome back. We added a quarterback. Come meet him before the internet does it for me.',
@@ -62,7 +62,7 @@
           {t: 'Pick the ribbon. It is business', note: `${cash(600)}, and somebody is hurt`, go: 'ribbon', run: () => [[who, 'Oh. Okay. No, it is fine. It is fine.'], ['note', 'It is not fine.']]},
           {t: 'Do both. Cut the ribbon and run', note: 'You will have about a minute and a half to get across campus', go: 'both', run: () => [['marisol', 'I will hand you the scissors at six exactly. Wear shoes you can run in.']]}]]; }},
         named('close', l => ({talk: [[l.flags.close, 'You came. You are EARLY. Who are you?'], ['me', '(You stay until they turn the lights off.)'], ['do', l => { gain({[l.flags.close]: 14, happiness: 8, charisma: 1}); say('You kept your word', 'That counts for more than the money.', 4); return []; }]], then: 'promise-end'})),
-        named('ribbon', l => ({talk: [['marisol', 'Cut it! Cut it! Look at the camera! Not that one!'], ['do', l => { story.deposit(600, 'Vega Tacos opening', 'sponsor'); gain({[l.flags.close]: -16, reputation: 4, marisol: 8, happiness: -5}); return [['note', `${cash(600)} goes into your account. You text a picture of the ribbon. The answer is one letter: "k".`]]; }]], then: 'promise-end'})),
+        named('ribbon', l => ({talk: [['marisol', 'Cut it! Cut it! Look at the camera! Not that one!'], ['do', l => { story.deposit(600, 'Vega Tacos opening', 'sponsor'); gain({[l.flags.close]: -16, reputation: 4, marisol: 8, happiness: -5}); if (l.flags.close !== 'natalie') story.couple?.hurt?.(8, 'You picked a ribbon over dinner'); return [['note', `${cash(600)} goes into your account. You text a picture of the ribbon. The answer is one letter: "k".`]]; }]], then: 'promise-end'})),
         named('both', l => ({talk: [['marisol', 'Cut! Good! Now GO! Why are you still here?'], ['do', l => { story.deposit(600, 'Vega Tacos opening', 'sponsor'); gain({reputation: 3, marisol: 6}); return []; }]]})),
         l => ({go: 'quad', text: `Run to the lawn before ${story.CAST[l.flags.close].name} gives up on you`, time: 95, late: 'You got there after everybody had left'}),
         l => ({talk: [[l.flags.close, 'You are sweating. You have confetti in your hair. Is that a taco?'], ['me', 'I brought you a taco.'], [l.flags.close, 'I was so ready to be mad at you.'], ['do', l => { gain({[l.flags.close]: 8, happiness: 6, energy: -10}); return []; }]]}),

@@ -11,7 +11,7 @@ story.athlete = (() => {
     txst: {id: 'txst', name: 'Texas State University', short: 'Texas State', city: 'San Marcos', field: 'txst', class: 'class', hang: '', shirt: '#501214', rival: 'dkr', depth: 'second', offer: 1}};
   const school = () => COLLEGE[L()?.career?.school] || COLLEGE.txst, us = () => team(school().field), rival = () => team(school().rival);
   const room = (s, kind) => { const d = schools.doors.find(d => d.s.id === s && d.kind === kind); return {room: d.key, door: {x: d.x, y: d.y + 28}}; }, hall = (name, more) => { const l = mark(name), key = 'sight' + LANDMARKS.indexOf(l); return {mark: l, room: key, map: name, door: {x: l.x, y: l.y + 75}, ...more}; };
-  const pitch = (id, more) => { const f = football.fields.find(f => f.key === id); return {name: S(id).arena.name, where: `at ${S(id).arena.name}`, field: id, x: f.x - 90, y: f.y + 172, ...more}; };
+  const pitch = (id, more) => { const f = football.fields.find(f => f.key === id); return {name: S(id).arena.name, where: `at ${S(id).arena.name}`, field: id, x: f.x - 90, y: f.y + 150, ...more}; };
   const HERE = l => on(l) && l.grad && !l.flags.drafted;
   function enroll() { // your own campus goes under the same names whichever college you picked, so a chapter is written once
     const c = school(), s = S(c.id), door = schools.doors.find(d => d.s.id === c.id), old = mark(s.old);
@@ -87,7 +87,7 @@ story.athlete = (() => {
 
   // ---------- A game counts ----------
   function report(q) { // after a college or a professional game. Gives back the lines about it
-    const c = career(), pro = !!L().flags.drafted, r = F.tally(), t = r.stats, w = q.weight || 1; const was = c.rating; F.rate(((r.won ? .9 : .45) + t.scores * .25 + t.yards / 400 - t.picks * .2) * (c.rating > 92 ? .25 : c.rating > 85 ? .5 : 1)); gain({energy: -20, fitness: .5, discipline: 1, reputation: (r.won ? 3.2 : 1) * w * (pro ? .7 : 1), happiness: r.won ? 6 : -4, [q.boss || 'brandt']: r.won ? 4 : 1}); if (c.hurt) c.hurt = clamp(c.hurt + .12, 0, 1);
+    const c = career(), pro = !!L().flags.drafted, r = F.tally(), t = r.stats, w = q.weight || 1; const was = c.rating; F.rate(((r.won ? .9 : .45) + t.scores * .25 + t.yards / 400 - t.picks * .2) * (c.rating > 92 ? .25 : c.rating > 85 ? .5 : 1)); gain({energy: -20, fitness: .5, discipline: 1, reputation: (r.won ? 3.2 : 1) * w * (pro ? .7 : 1), happiness: r.won ? 6 : -4, [q.boss || 'brandt']: r.won ? 4 : 1}); if (r.score[0] !== r.score[1]) story.couple?.react?.(r.won ? 'win' : 'loss'); if (c.hurt) c.hurt = clamp(c.hurt + .12, 0, 1);
     const got = [`Rating ${Math.floor(c.rating)}${c.rating - was >= .1 ? `, up ${(c.rating - was).toFixed(1)}` : ''}`], paid = sponsorPay(r.won); if (paid) got.push(`your sponsors paid ${cash(paid)}`); const more = q.pay?.(r); if (more) got.push(more);
     for (const o of q.goals || []) { const yes = o.ok(r); if (yes) { o.scout && scout(o.scout); o.gain && gain(o.gain); } got.push(`${o.t}: ${yes ? 'done' : 'missed'}`); } return [['note', got.join('. ') + '.']];
   }
