@@ -22,6 +22,7 @@ A 3D open-world driving game that runs in the browser. Plain HTML and JavaScript
 - `play/vehicles.js`: the real car and motorcycle brands, their prices and speeds, and the dealerships that sell them
 - `play/cars.js` and `play/bikes3d.js`: the 3D cars, and the motorcycles with their riders
 - `play/hunting.js` and `play/hunting3d.js`: the wild animals in the open country, shooting them, picking them up and selling them
+- `play/together.js`: the traffic and the car crashes that friends near each other share
 - `play/net.js`: multiplayer. `play/p2p.js` connects players directly to each other through [PeerJS](https://peerjs.com) and its free public matchmaking server
 
 To run it on your own computer, start any web server in this folder, for example `python3 -m http.server`, and open the address it prints.

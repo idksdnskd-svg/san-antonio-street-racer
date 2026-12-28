@@ -371,7 +371,7 @@ function routeTo(start, end, ban) { // shortest route over the road network
 
 // ---------- Racing ----------
 let race = null, msgUntil = 0, clock = 0, phone = null, story = null, title = null; // phone.js, story.js and menu.js fill in the last three
-const extras = kind => [...(kind === 'folks' ? [...(campus?.folks() || []), ...(candelas?.folks() || []), ...(towns?.folks() || []), ...(boss?.folks() || []), ...(airport?.folks() || []), ...(police?.all() || [])] : []), ...(phone?.[kind]() || []), ...(story?.[kind]() || []), ...(kind === 'cars' ? [...(street?.still() || []), ...(crash?.cars() || [])] : []), ...(net?.[kind]?.() || [])]; // cars, people and boxes they add to the world
+const extras = kind => [...(kind === 'folks' ? [...(campus?.folks() || []), ...(candelas?.folks() || []), ...(towns?.folks() || []), ...(boss?.folks() || []), ...(airport?.folks() || []), ...(police?.all() || [])] : []), ...(phone?.[kind]() || []), ...(story?.[kind]() || []), ...(kind === 'cars' ? [...(street?.still() || []), ...(crash?.cars() || []), ...(together?.cars() || [])] : []), ...(net?.[kind]?.() || [])]; // cars, people and boxes they add to the world
 function say(title, text = '', secs = 5) { $('msg').replaceChildren(Object.assign(document.createElement('b'), {textContent: title}), controls?.words(text) ?? text); msgUntil = clock + secs; }
 const nearby = () => [...RIVALS, ...traffic].filter(c => dist(c, me) < 230 && !c.crash && !(c.wreck > clock)).sort((a, b) => dist(a, me) - dist(b, me))[0];
 function raceKey(who) {
@@ -488,6 +488,7 @@ function walls(me, r, push) { // everything that never moves
 
 const CUTS = {short: ['Short and neat', 15], fade: ['Skin fade', 20], curly: ['Curls', 25], curls: ['Loose curls', 28], long: ['Long hair', 30], afro: ['Afro', 30], mohawk: ['Mohawk', 35], bald: ['Shaved bald', 10]};
 let hunting = null; /* hunting.js fills this in: the wild animals */ let net = null, cities = null, boss = null, towns = null, candelas = null, atlas = null, air = null, gore = null, settings = null, controls = null; // settings.js fills in the last one. gore.js fills this in: blood, and how bodies fall
+let together = null; // together.js fills this in: the traffic and crashes you share with friends
 let crash = null; // crash.js fills this in: what happens to a car when you hit it
 let runover = null; // runover.js fills this in: getting hit by a car while you are on foot
 let police = null; // police.js fills this in: officers who get out of their cars and chase you on foot
@@ -523,7 +524,7 @@ function gunKey() { if (me.boat || runover?.busy() || street?.busy() || boss?.bu
 const BLOWS = [{t: .34, hit: .12, crime: .1}, {t: .4, hit: .15, crime: .1}, {t: .52, hit: .21, crime: .15}]; // t: how long it takes, hit: when it lands
 let swung = false;
 const canPunch = () => me.foot && !runover?.busy() && !me.gun && !me.boat && !me.swim && !me.fishing && !me.hidden && !me.hop && !race && !street?.busy() && !campus?.busy() && !boss?.busy() && !cozy?.busy() && !air?.busy() && !(inside ? inside.room.calm || inside.place.type === 'home' : campus?.zone(me));
-function rivalsNear() { return inside ? inside.people.filter(p => !p.down) : [...(police?.alive() || []), ...people.filter(p => !p.down && Math.abs(p.x - me.x) < 90), ...(net?.targets() || []).filter(m => m.foot && !m.swim && !m.boat)]; }
+function rivalsNear() { return inside ? [...inside.people.filter(p => !p.down), ...(net?.guests(true) || [])] : [...(police?.alive() || []), ...people.filter(p => !p.down && Math.abs(p.x - me.x) < 90), ...(net?.targets() || []).filter(m => m.foot && !m.swim && !m.boat)]; }
 function boxing(dt) { // true while a punch is in the air. Called every frame on foot
   const want = !!(keys.drift || mouse.down), fresh = want && !swung, big = inside ? 1.45 : 1, m = inside || me; swung = want; let f = me.fight; if (f && (clock > f.until || me.gun || me.swim)) f = me.fight = null; if (!canPunch()) { me.fight = null; return false; }
   const busy = f && clock - f.at < BLOWS[f.n].t; if (fresh && busy) f.more = true;
@@ -539,7 +540,7 @@ function boxing(dt) { // true while a punch is in the air. Called every frame on
 }
 function thud(n) { if (!au) return; const t = au.ctx.currentTime; note(au.fx, t, 150 - n * 18, .5 + n * .1, .13, 'triangle', .002, 48); hiss(au.fx, t, .3 + n * .08, .07, 'lowpass', 1100); }
 function land(p, n, big) { // a punch connects
-  thud(n); const a = me.a, h = 27 * big; puffs.push({x: p.x - Math.cos(a) * 5, y: p.y - Math.sin(a) * 5, color: '#fff3d0', life: .12, full: .12, h, q: 2.2 * big}); if (net?.all().includes(p)) { p.hurt = {at: clock, n}; return; }
+  thud(n); const a = me.a, h = 27 * big; puffs.push({x: p.x - Math.cos(a) * 5, y: p.y - Math.sin(a) * 5, color: '#fff3d0', life: .12, full: .12, h, q: 2.2 * big}); if (p.mate || net?.all().includes(p)) { p.hurt = {at: clock, n}; return; }
   const front = Math.cos(angle(a - p.a)) < 0; p.hurt = {at: clock, n, back: !front, a}; p.blows = (p.blowsAt > clock - 12 ? p.blows || 0 : 0) + 1; p.blowsAt = clock; if (n) gore?.spray(p.x, p.y, 27, a, n * 3, 80, .8); if (police?.has(p)) return police.punched(p, n, a); crime(BLOWS[n].crime);
   if (p.blows > 2) { p.blows = 0; if (inside) p.down = 1; else p.down = clock + 20; crime(.3); if (gore) gore.floor(p, a); } else if (!inside) scare(p, 6); if (!inside) for (const q of people) if (q !== p && dist(q, me) < 260) scare(q, 4);
 }
@@ -564,7 +565,7 @@ function walkMe(dt) {
   if (me.fishing) { me.vx = me.vy = 0; return updateFishing(dt); } if (campus?.locks() || boss?.busy()) return; if (me.boat) return boats.drive(dt); // campus.js moves you while you play a sport
   const x = (+keys.right || 0) - (+keys.left || 0), y = (+keys.down || 0) - (+keys.up || 0);
   const wet = !me.hop && (me.under || !roadAt(me)) && inRiver(me), aimed = sights?.on(), v = (aimed ? 95 : keys.boost ? 270 : 150) * (wet ? .62 : 1); if (wet && !me.swim && !save.swam) { save.swam = true; say('You are swimming', 'Hold run to swim fast. Down is backstroke. Grab any gold coins you see.', 4); } me.swim = wet;
-  if (!aimed) me.a += x * 2.9 * dt; const go = -y * (y > 0 ? .6 : 1), over = aimed ? x * .8 : 0; me.vx = (Math.cos(me.a) * go - Math.sin(me.a) * over) * v; me.vy = (Math.sin(me.a) * go + Math.cos(me.a) * over) * v; me.step += v * (go || Math.abs(over)) * dt / 14; me.back = go < 0; // left and right turn you, up and down walk. While you aim, left and right step sideways
+  if (!aimed) { me.a += x * 2.9 * dt; controls?.steer(dt); } const go = -y * (y > 0 ? .6 : 1), over = aimed ? x * .8 : 0; me.vx = (Math.cos(me.a) * go - Math.sin(me.a) * over) * v; me.vy = (Math.sin(me.a) * go + Math.cos(me.a) * over) * v; me.step += v * (go || Math.abs(over)) * dt / 14; me.back = go < 0; // left and right turn you, up and down walk. While you aim, left and right step sideways
   if (boxing(dt)) { me.vx *= .3; me.vy *= .3; const s = me.fight.step; if (s && dt) { me.vx += s[0] / dt; me.vy += s[1] / dt; } }
   moveMe(dt); reload -= dt;
   if (me.swim) { me.gun = false; paddle(me, dt); return; }
@@ -854,7 +855,7 @@ function homeRoom(p) {
 }
 function enter(place, kind, name) {
   const room = kind === 'home' ? homeRoom(place) : ROOMS[kind];
-  inside = {place, name, room, kind: kind === 'home' ? 'home' + (place.tier || 0) : kind, x: 320, y: 384, people: room.people.map(([x, y, a, more]) => ({x, y, a, step: 0, shirt: pick(CAR_COLORS), skin: pick(SKIN), hair: pick(HAIR), cut: pick(Object.keys(CUTS)), ...more}))};
+  inside = {place, name, room, kind: kind === 'home' ? 'home' + (place.tier || 0) : kind, x: 320 + (net?.doorway(place, kind) || 0), y: 384, people: room.people.map(([x, y, a, more]) => ({x, y, a, step: 0, shirt: pick(CAR_COLORS), skin: pick(SKIN), hair: pick(HAIR), cut: pick(Object.keys(CUTS)), ...more}))};
   if (room.calm) me.gun = false; cozy?.clear(); cozy?.arrive();
   Object.assign(me, {vx: 0, vy: 0, a: -Math.PI / 2, swim: false}); mouse.down = false; msgUntil = 0;
   if (!save.toured) { save.toured = true; say(name, 'Walk up to things and press E to use them, or X to sit down. Press F or walk out of the door to leave.', 5); }
@@ -866,16 +867,16 @@ function walkRoom(dt) {
   if (campus?.stuck() || (inside.ride && clock - inside.ride < 9)) return;
   const x = (+keys.right || 0) - (+keys.left || 0), y = (+keys.down || 0) - (+keys.up || 0), q = inside, aimed = sights?.on(); let v = (aimed ? 110 : keys.boost ? 260 : 170) * dt;
   const hitting = boxing(dt); if (hitting) { const s = me.fight.step; v *= .3; if (s) { q.x += s[0]; q.y += s[1]; } }
-  if (!aimed) me.a += x * 3.1 * dt; const over = aimed ? x * .8 : 0, dy = Math.cos(me.a) * over - Math.sin(me.a) * y; q.x -= (Math.cos(me.a) * y + Math.sin(me.a) * over) * v; q.y += dy * v; const out = dy > 0; if (y || over) me.step += (-y || Math.abs(over)) * v / 14;
+  if (!aimed) { me.a += x * 3.1 * dt; controls?.steer(dt); } const over = aimed ? x * .8 : 0, dy = Math.cos(me.a) * over - Math.sin(me.a) * y; q.x -= (Math.cos(me.a) * y + Math.sin(me.a) * over) * v; q.y += dy * v; const out = dy > 0; if (y || over) me.step += (-y || Math.abs(over)) * v / 14;
   if (out && q.y > ROOM_H - 8 && Math.abs(q.x - 320) < 42) return street ? street.leave() : leaveRoom();
   for (const [kind, bx, by, w, h] of q.room.items) { if (FLAT.has(kind)) continue;
     const cx = clamp(q.x, bx, bx + w), cy = clamp(q.y, by, by + h), dx = q.x - cx, dy = q.y - cy, d = Math.hypot(dx, dy); if (d > 0 && d < 15) { q.x = cx + dx / d * 15; q.y = cy + dy / d * 15; } else if (!d) q.y = by + h + 15; }
   q.x = clamp(q.x, 16, ROOM_W - 16); q.y = clamp(q.y, 18, ROOM_H - 6);
   reload -= dt; if (!me.gun || !(mouse.down || keys.drift) || q.place.type === 'home' || q.room.calm) return;
-  const near = q.people.filter(p => !p.down).sort((a, b) => dist(a, q) - dist(b, q))[0];
+  const folks = [...q.people.filter(p => !p.down), ...(net?.guests(true) || [])], near = folks.sort((a, b) => dist(a, q) - dist(b, q))[0];
   if (aimed); else if (mouse.down) me.a = view3d.aimRoom(mouse); else if (near) me.a = Math.atan2(near.y - q.y, near.x - q.x);
-  if (reload > 0) return; const shot = pack.fire(); reload = shot ? Math.max(.25, shot.rate) : .4; if (!shot) return; gunshot(1); crime(.2); const line = aimed ? sights.shot(q, q.people.filter(p => !p.down).map(p => [p, 18, 55]), 640, (x, y) => x < 0 || x > ROOM_W || y < 0 || y > ROOM_H, 36) : {a: me.a, up: 0}, way = line.a; q.shot = {t: clock, x: q.x, y: q.y, a: way, up: line.up};
-  const ray = {a: q, b: {x: q.x + Math.cos(way) * 700, y: q.y + Math.sin(way) * 700}}, high = p => 36 + line.up * Math.max(0, dist(p, q) - 20), hit = q.people.filter(p => !p.down && segDist(p, ray) < 18 && high(p) > -6 && high(p) < 55).sort((a, b) => dist(a, q) - dist(b, q))[0]; if (hit) { hit.down = 1; gore?.shot(hit, way); crime(1); }
+  if (reload > 0) return; const shot = pack.fire(); reload = shot ? Math.max(.25, shot.rate) : .4; if (!shot) return; gunshot(1); crime(.2); const line = aimed ? sights.shot(q, folks.map(p => [p, 18, 55]), 640, (x, y) => x < 0 || x > ROOM_W || y < 0 || y > ROOM_H, 36) : {a: me.a, up: 0}, way = line.a; q.shot = {t: clock, x: q.x, y: q.y, a: way, up: line.up}; net?.fired({x: q.x, y: q.y, a: way, h: 36, up: line.up || 0});
+  const ray = {a: q, b: {x: q.x + Math.cos(way) * 700, y: q.y + Math.sin(way) * 700}}, high = p => 36 + line.up * Math.max(0, dist(p, q) - 20), hit = folks.filter(p => segDist(p, ray) < 18 && high(p) > -6 && high(p) < 55).sort((a, b) => dist(a, q) - dist(b, q))[0]; if (hit?.mate) gore?.spray(hit.x, hit.y, 36, way, 6, 120, .7); else if (hit) { hit.down = 1; gore?.shot(hit, way); crime(1); }
 }
 function roomAction() {
   const act = roomThing()?.act, place = inside.place, idle = {label: '', run: () => say(inside.name, 'Walk up to a counter, drawer or anything else that looks useful.', 3)};
@@ -1219,7 +1220,7 @@ function loop(now) {
   if (wheel?.open() && !net?.on()) dt *= .25; // time slows down while you pick a gun
   then = now; controls?.tick(now); wheel?.tick(now); sights?.tick(now); clock += dt; frame++; save.played = (save.played || 0) + dt; if (title?.shown()) for (const c of traffic) drive(c, .016); // the city stays busy behind the main menu
   no3d(); if (!in3d()) { net?.tick(); last = now; if (frame % 6 === 0) hud(); return requestAnimationFrame(loop); } // still loading, or nothing to draw with
-  net?.tick(); updateMe(dt); for (const c of traffic) if (c !== race?.foe) drive(c, dt); if (race) updateRace(dt); crash?.tick(dt); runover?.tick(dt); updatePeople(dt); hunting?.tick(dt); updateBullets(dt); updatePolice(dt); vitals?.tick(); updateRob(dt); updateJob(dt); boss?.tick(dt); cities?.tick(dt); campus?.tick(dt); cozy?.tick(dt); phone?.tick(dt); story?.tick(dt); street?.tick(dt); boats?.tick(dt); gore?.tick(dt); air?.tick(dt); pack?.tick(); towns?.tick(dt); engineSound(); save.time = (save.time + dt / 25) % 24; // one game hour takes 25 seconds
+  net?.tick(); together?.tick(dt); updateMe(dt); for (const c of traffic) if (c !== race?.foe) drive(c, dt); if (race) updateRace(dt); crash?.tick(dt); runover?.tick(dt); updatePeople(dt); hunting?.tick(dt); updateBullets(dt); updatePolice(dt); vitals?.tick(); updateRob(dt); updateJob(dt); boss?.tick(dt); cities?.tick(dt); campus?.tick(dt); cozy?.tick(dt); phone?.tick(dt); story?.tick(dt); street?.tick(dt); boats?.tick(dt); gore?.tick(dt); air?.tick(dt); pack?.tick(); towns?.tick(dt); engineSound(); save.time = (save.time + dt / 25) % 24; // one game hour takes 25 seconds
   if (inside) view3d.room(dt); else view3d.render(dt); phone?.frame($('gl')); view3d.watch(); steady(now - last); last = now;
   { const f = me.fishing?.stage === 'reel' && me.fishing; $('reel').hidden = !f; if (f) { $('load').style.width = f.load * 100 + '%'; $('load').className = f.load > .7 ? 'hot' : ''; $('won').style.width = f.won * 100 + '%'; } }
   if (frame % 12 === 0) renderMap(); if (frame % 6 === 0) hud();
@@ -1260,6 +1261,7 @@ hud(); requestAnimationFrame(loop);
 <script src="p2p.js"></script>
 <script src="net.js"></script>
 <script src="runover.js"></script>
+<script src="together.js"></script>
 <script src="story.js"></script>
 <script src="menu.js"></script>
 <script src="phone.js"></script>

@@ -21,11 +21,12 @@ runover = (() => {
     const dx = me.x - c.x, dy = me.y - c.y; if (Math.abs(dx) > 60 || Math.abs(dy) > 60 || crash.above(c)) return 0; const {l, w} = crash.size(c), cos = Math.cos(c.a), sin = Math.sin(c.a);
     if (Math.abs(dx * cos + dy * sin) > l + 9 || Math.abs(dy * cos - dx * sin) > w + 6) return 0; const [x, y] = crash.speedOf(c), v = Math.hypot(x, y); return v >= LEAST && x * dx + y * dy > 0 ? v : 0;
   }
+  const shock = c => { c.v *= .55; c.shock = clock + 2.6; };
   function hit(c, v, friend) {
     const [x, y] = crash.speedOf(c), way = Math.atan2(y, x), off = ((me.y - c.y) * Math.cos(way) - (me.x - c.x) * Math.sin(way)) / crash.size(c).w, a = way + clamp(off, -1, 1) * .45; // off to the side you were standing on
     street?.bye(); if (cozy?.busy()) cozy.clear(); if (me.fishing) stopFishing(); me.act = null; const gun = me.gun; me.gun = false; me.hurt = null;
     Object.assign(start(me, v, Math.cos(angle(a - me.a)) < 0 ? 1 : -1), {way: a, far: reach(v), gun}); thud(2); if (au) hiss(au.fx, au.ctx.currentTime, clamp(v / 700, .2, .6), .18, 'lowpass', 900);
-    if (!friend) { if (c.crash) { c.crash.v[0] *= .8; c.crash.v[2] *= .8; } else { c.v *= .55; c.shock = clock + 2.6; } } // the driver stops to look
+    if (!friend) { if (c.crash) { if (!c.crash.far) { c.crash.v[0] *= .8; c.crash.v[2] *= .8; } } else if (!c.lent) shock(c); } // the driver stops to look
     for (const p of people) if (!p.down && dist(p, me) < 260) scare(p, 3); vitals?.hurt(harm(v), a, {from: friend, blood: Math.round(clamp(v / 28, 4, 18))});
   }
   function hold(dt) { // index.html calls this in place of walking. True while you are off your feet
@@ -43,14 +44,14 @@ runover = (() => {
   function tick(dt) { // every frame, once all the cars have moved
     for (const m of net?.all() || []) if (m.toss) { if (!m.foot || m.gone || m.swim) stand(m); else play(m, dt); }
     if (me.toss && (!me.foot || inside || me.boat)) stop(); if (!dt || !crash || !free()) return;
-    for (const c of crash.movers()) { if (c.held) continue; const v = touching(c); if (v) return hit(c, v, null); }
+    for (const c of [...crash.movers(), ...(together?.cars() || [])]) { if (c.held) continue; const v = touching(c); if (v) return hit(c, v, null); }
     for (const m of net?.cars() || []) { if (m.vx === undefined || m.boat || !net.fights?.(m)) continue; const v = touching(m); if (v) return hit(m, v, m); } // with player fights off, friends cannot run you over either
   }
 
   // ---------- Friends online: one number says how fast the car was, and its sign which way you fell ----------
   net?.channel?.('fl', {
     write: () => me.toss ? Math.round(me.toss.v) * me.toss.sign : undefined,
-    read(m, n) { if (!Number.isFinite(n) || !n) { m.fell = 0; return; } if (m.fell === n) return; m.fell = n; if (m.foot && !m.gone && !m.toss) { start(m, clamp(Math.abs(n), LEAST, 1500), Math.sign(n)); if (dist(m, me) < 900) thud(2); gore?.spray(m.x, m.y, 22, Math.atan2(m.vy, m.vx), 8, 130, .8); } }
+    read(m, n) { if (!Number.isFinite(n) || !n) { m.fell = 0; return; } if (m.fell === n) return; m.fell = n; if (m.foot && !m.gone && !m.toss) { start(m, clamp(Math.abs(n), LEAST, 1500), Math.sign(n)); if (dist(m, me) < 900) thud(2); { const c = traffic.find(c => !c.lent && !c.crash && c.v >= LEAST && dist(c, m) < 90); if (c) shock(c); } gore?.spray(m.x, m.y, 22, Math.atan2(m.vy, m.vx), 8, 130, .8); } }
   });
   return {hold, tick, stop, busy: () => !!me.toss, reach, harm};
 })();
