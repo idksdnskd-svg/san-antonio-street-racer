@@ -9,7 +9,37 @@ const GFX = (() => {
   { vec3 q = vGrime; vec2 u = vec2(q.x + q.y * .37, q.z + q.y * .81); float a = texture2D(grimeMap, u * .0004).r * .6 + texture2D(grimeMap, u * .0016).g * .4, b = texture2D(grimeMap, u * .0131).r * .6 + texture2D(grimeMap, u * .0406).g * .4; diffuseColor.rgb *= (.74 + .46 * a) * (.86 + .28 * b); diffuseColor.rgb *= mix(.72, 1., smoothstep(-2., 26., q.y + a * 14.) + step(q.y, .05)); }
 #endif`);
   add('emissivemap_fragment', 'totalEmissiveRadiance = pow(max(totalEmissiveRadiance, 0.), vec3(1.6));');
-  S.fog_fragment = S.fog_fragment.replace('fogColor, fogFactor', 'pow(fogColor, vec3(2.2)), fogFactor * fogFactor * (3. - 2. * fogFactor)');
+  // Haze takes the colour of the horizon, and glows towards the sun
+  S.fog_fragment = S.fog_fragment.replace('gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );', `vec3 haze = pow(fogColor, vec3(2.2)) * 1.12;
+#if defined(STANDARD) && NUM_DIR_LIGHTS > 0
+  haze += directionalLights[0].color * pow(max(dot(normalize(-vViewPosition), directionalLights[0].direction), 0.), 7.) * .018;
+#endif
+  gl_FragColor.rgb = mix(gl_FragColor.rgb, haze, fogFactor * fogFactor * (3. - 2. * fogFactor));`);
+  // Sun shadows come in two pictures: a sharp one around you, and a wide one (the second light, which gives no light itself) for the rest of the street
+  add('shadowmap_pars_fragment', `#if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0
+float sunShadow() {
+  vec2 e = abs(vDirectionalShadowCoord[0].xy - .5) * 2.; float out1 = smoothstep(.9, 1., max(e.x, e.y)), s = 1.;
+  if (out1 < 1.) s = getShadow(directionalShadowMap[0], directionalLightShadows[0].shadowMapSize, directionalLightShadows[0].shadowBias, directionalLightShadows[0].shadowRadius, vDirectionalShadowCoord[0]);
+#if NUM_DIR_LIGHT_SHADOWS > 1
+  if (out1 > 0.) { vec2 q = abs(vDirectionalShadowCoord[1].xy - .5) * 2.; float w = getShadow(directionalShadowMap[1], directionalLightShadows[1].shadowMapSize, directionalLightShadows[1].shadowBias, directionalLightShadows[1].shadowRadius, vDirectionalShadowCoord[1]); s = mix(s, mix(w, 1., smoothstep(.85, 1., max(q.x, q.y))), out1); }
+#endif
+  return s;
+}
+#endif`);
+  { const from = S.lights_fragment_begin.indexOf('#if ( NUM_DIR_LIGHTS > 0 )'), to = S.lights_fragment_begin.indexOf('#if ( NUM_RECT_AREA_LIGHTS > 0 )'); S.lights_fragment_begin = S.lights_fragment_begin.slice(0, from) + `#if NUM_DIR_LIGHTS > 0 && defined(RE_Direct)
+  DirectionalLight directionalLight = directionalLights[0]; getDirectionalDirectLightIrradiance(directionalLight, geometry, directLight);
+#if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0
+  if (receiveShadow && dot(geometry.normal, directLight.direction) > 0.) directLight.color *= sunShadow();
+#endif
+  RE_Direct(directLight, geometry, material, reflectedLight);
+#endif
+` + S.lights_fragment_begin.slice(to); }
+  // WINDOWS: every room in every building has its own lamp, curtains and bedtime. late runs from 0 (nobody is home yet) to 1 (every light that will come on is on)
+  add('uv_pars_vertex', '#ifdef WINDOWS\nvarying vec2 vTower;\n#endif'); add('project_vertex', '#if defined(WINDOWS) && defined(USE_INSTANCING)\nvTower = instanceMatrix[3].xz + normal.xz * 37.;\n#endif'); add('uv_pars_fragment', '#ifdef WINDOWS\nvarying vec2 vTower; uniform float late;\n#endif');
+  add('emissivemap_fragment', `#ifdef WINDOWS
+  { vec3 q = fract(vec3(floor(vUv * 4.), floor(vTower.x + vTower.y * 1.7)).xyz * vec3(.1031, .1137, .0973)); q += dot(q, q.yzx + 33.33); vec2 r = fract((q.xx + q.yz) * q.zy); vec2 w = fract(vUv * 4.);
+    totalEmissiveRadiance *= step(r.x, late) * mix(vec3(1., .74, .42), vec3(.95, .98, 1.), step(.8, r.y)) * (.25 + r.y * .75) * (.55 + .6 * smoothstep(.1, .9, w.y)); }
+#endif`);
   add('uv_pars_vertex', '#ifdef GRIME\nvarying vec3 vGrime;\n#endif'); add('project_vertex', '#ifdef GRIME\n#ifdef USE_INSTANCING\nvGrime = (modelMatrix * instanceMatrix * vec4(transformed, 1.)).xyz;\n#else\nvGrime = (modelMatrix * vec4(transformed, 1.)).xyz;\n#endif\n#endif');
   add('uv_pars_fragment', `#ifdef GRIME
 varying vec3 vGrime; uniform sampler2D grimeMap;
@@ -91,6 +121,7 @@ float relief(vec3 p) {
     const t = new THREE.DataTexture(d, n, n, THREE.RGBAFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; t.clone = () => t; for (const k of ['standard', 'physical']) THREE.ShaderLib[k].uniforms.grimeMap = {value: t};
   }
   S.lights_fragment_begin = S.lights_fragment_begin.replace(/(getPointDirectLightIrradiance\([^;]*;[\s\S]*?)RE_Direct\(/, '$1if (directLight.visible) RE_Direct(').replace(/(getSpotDirectLightIrradiance\([^;]*;[\s\S]*?)RE_Direct\(/, '$1if (directLight.visible) RE_Direct(');
+  const late = {value: 0}, rooms = m => { m.defines.GRIME = ''; m.defines.WINDOWS = ''; m.onBeforeCompile = s => { s.uniforms.late = late; }; return m; };
   const T = {...THREE, MeshLambertMaterial: Matte, MeshPhongMaterial: Glossy};
 
   // ---------- Noise and surface textures ----------
@@ -110,16 +141,16 @@ float relief(vec3 p) {
 
   // ---------- Sky ----------
   function makeSky(radius = 12000) {
-    const m = new T.Mesh(new T.SphereGeometry(radius, 32, 20), new T.ShaderMaterial({side: T.BackSide, depthWrite: false, fog: false, uniforms: {hi: {value: new T.Color()}, lo: {value: new T.Color()}, sunDir: {value: new T.Vector3(0, 1, 0)}, sunTint: {value: new T.Color('#fff')}, dark: {value: 0}, warmth: {value: 0}, time: {value: 0}},
+    const m = new T.Mesh(new T.SphereGeometry(radius, 32, 20), new T.ShaderMaterial({side: T.BackSide, depthWrite: false, fog: false, uniforms: {hi: {value: new T.Color()}, lo: {value: new T.Color()}, sunDir: {value: new T.Vector3(0, 1, 0)}, sunTint: {value: new T.Color('#fff')}, dark: {value: 0}, warmth: {value: 0}, time: {value: 0}, moonDir: {value: new T.Vector3(-.45, .5, -.72).normalize()}},
       vertexShader: 'varying vec3 vD; void main(){ vD = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-      fragmentShader: `uniform vec3 hi, lo, sunDir, sunTint; uniform float dark, time, warmth; varying vec3 vD;
+      fragmentShader: `uniform vec3 hi, lo, sunDir, sunTint, moonDir; uniform float dark, time, warmth; varying vec3 vD;
         float h2(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
         float n2(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h2(i), h2(i + vec2(1., 0.)), f.x), mix(h2(i + vec2(0., 1.)), h2(i + 1.), f.x), f.y); }
         float fbm(vec2 p){ float a = .5, s = 0.; for (int i = 0; i < 6; i++) { s += a * n2(p); p = mat2(1.6, 1.2, -1.2, 1.6) * p + 3.1; a *= .5; } return s; }
         void main(){ vec3 d = normalize(vD); float h = d.y, day = 1. - dark; vec3 H = pow(hi, vec3(2.2)), L = pow(lo, vec3(2.2)); vec3 col = mix(L, H, pow(clamp(h * 1.7, 0., 1.), .55)) * mix(1.25, .8, dark);
           float s = max(dot(d, sunDir), 0.); vec3 tint = pow(sunTint, vec3(2.2)); col += tint * (pow(s, 6.) * (.1 + warmth * .35) + pow(s, 60.) * .35 + pow(s, 600.) * 1.5) * day; col += tint * smoothstep(.9993, .9997, s) * 40. * day;
           if (h > .015) { vec2 u = d.xz / (h + .16) * 1.25 + time * .003; float f = fbm(u), c = smoothstep(.47, .74, f) * smoothstep(.015, .16, h); float lit = clamp(.62 + (f - fbm(u + sunDir.xz * .22)) * 2.6, 0., 1.); vec3 cc = mix(L * .62 + .05 * day, mix(vec3(1.25), tint * 1.35, warmth) , lit) * mix(1., .05, dark); cc += tint * pow(s, 14.) * .5 * day; col = mix(col, cc, c * mix(.86, .6, dark));
-            if (dark > .3) { vec3 q = d * 210.; vec3 id = floor(q); float r = h2(id.xy + id.z * 17.3), w = length(fract(q) - .5); col += (1. - c) * step(.9935, r) * smoothstep(.42, .0, w) * (.5 + r) * 1.4 * (dark - .3) * smoothstep(0., .25, h); float mo = dot(d, normalize(vec3(-.45, .5, -.72))); col += (1. - c * .8) * dark * (smoothstep(.9994, .99955, mo) * vec3(3.2, 3.1, 2.8) * (.75 + .35 * n2(d.xy * 130.)) + pow(max(mo, 0.), 300.) * vec3(.12, .14, .2)); } }
+            if (dark > .3) { vec3 q = d * 210.; vec3 id = floor(q); float r = h2(id.xy + id.z * 17.3), w = length(fract(q) - .5); col += (1. - c) * step(.9935, r) * smoothstep(.42, .0, w) * (.5 + r) * 1.4 * (dark - .3) * smoothstep(0., .25, h); float mo = dot(d, moonDir); col += (1. - c * .8) * dark * (smoothstep(.9994, .99955, mo) * vec3(3.2, 3.1, 2.8) * (.75 + .35 * n2(d.xy * 130.)) + pow(max(mo, 0.), 300.) * vec3(.12, .14, .2)); } }
           if (h < 0.) col = mix(col, vec3(.2, .175, .13) * mix(1., .05, dark), smoothstep(0., .06, -h)); gl_FragColor = vec4(col, 1.);
           #include <tonemapping_fragment>
           #include <encodings_fragment>
@@ -148,10 +179,10 @@ float relief(vec3 p) {
       blur: pass({t: u(null), px: u(new T.Vector2())}, `uniform sampler2D t; uniform vec2 px; void main(){ vec3 c = texture2D(t, uvv).rgb * .227; c += (texture2D(t, uvv + px * 1.385).rgb + texture2D(t, uvv - px * 1.385).rgb) * .316; c += (texture2D(t, uvv + px * 3.23).rgb + texture2D(t, uvv - px * 3.23).rgb) * .0705; gl_FragColor = vec4(c, 1.); }`),
       mix: pass({t: u(main.texture), ao: u(ao.texture), g1: u(b1.texture), g2: u(b3.texture), apx: u(new T.Vector2()), expo: u(1), rich: u(1), time: u(0), dark: u(0)}, `uniform sampler2D t, ao, g1, g2; uniform vec2 apx; uniform float expo, rich, time, dark;
         vec3 aces(vec3 x){ return clamp(x * (2.51 * x + .03) / (x * (2.43 * x + .59) + .14), 0., 1.); }
-        void main(){ vec3 c = texture2D(t, uvv).rgb; if (rich > .5) { float o = 0.; for (int x = 0; x < 4; x++) for (int y = 0; y < 4; y++) o += texture2D(ao, uvv + (vec2(float(x), float(y)) - 1.5) * apx).r; o /= 16.; float l = dot(c, vec3(.3, .59, .11)); c *= mix(vec3(1.), mix(vec3(o), pow(vec3(o), vec3(1.15, 1.08, 1.)), .6), 1. - smoothstep(1., 3., l)); c += texture2D(g1, uvv).rgb * .1 + texture2D(g2, uvv).rgb * .13; }
-          c = aces(c * expo); c = pow(c, vec3(1. / 2.2)); float g = dot(c, vec3(.3, .59, .11)); c = mix(vec3(g), c, 1.06); c = mix(c, c * c * (3. - 2. * c), .22); c = mix(c * vec3(.97, 1., 1.05), c * vec3(1.035, 1.005, .955), smoothstep(.1, .8, g)); vec2 q = uvv - .5; c *= 1. - dot(q, q) * .26; c += (fract(sin(dot(uvv * 913. + time, vec2(12.9898, 78.233))) * 43758.5453) - .5) * mix(.012, .024, dark); gl_FragColor = vec4(c, g); }`),
-      edge: pass({t: u(ldr.texture), px: u(new T.Vector2())}, `uniform sampler2D t; uniform vec2 px; float L(vec3 c){ return dot(c, vec3(.299, .587, .114)); } void main(){ vec3 m = texture2D(t, uvv).rgb; float a = L(texture2D(t, uvv + vec2(-1., -1.) * px).rgb), b = L(texture2D(t, uvv + vec2(1., -1.) * px).rgb), c = L(texture2D(t, uvv + vec2(-1., 1.) * px).rgb), d = L(texture2D(t, uvv + px).rgb), e = L(m), lo = min(e, min(min(a, b), min(c, d))), hi = max(e, max(max(a, b), max(c, d))); if (hi - lo < max(.04, hi * .09)) { gl_FragColor = vec4(m, 1.); return; }
-          vec2 q = vec2(-((a + b) - (c + d)), (a + c) - (b + d)); q = clamp(q / (min(abs(q.x), abs(q.y)) + max((a + b + c + d) * .03125, .0078)), -8., 8.) * px; vec3 A = .5 * (texture2D(t, uvv + q * (1. / 3. - .5)).rgb + texture2D(t, uvv + q * (2. / 3. - .5)).rgb), B = A * .5 + .25 * (texture2D(t, uvv - q * .5).rgb + texture2D(t, uvv + q * .5).rgb); float l = L(B); gl_FragColor = vec4(l < lo || l > hi ? A : B, 1.); }`),
+        void main(){ vec3 c = texture2D(t, uvv).rgb; if (rich > .5) { float o = 0.; vec2 mid = floor(uvv / apx + .5); for (int x = 0; x < 2; x++) for (int y = 0; y < 2; y++) o += texture2D(ao, (mid + vec2(float(x), float(y)) * 2. - 1.) * apx).r; o *= .25; /* each look blends four dots, so this covers 4 by 4 */ float l = dot(c, vec3(.3, .59, .11)); c *= mix(vec3(1.), mix(vec3(o), pow(vec3(o), vec3(1.15, 1.08, 1.)), .6), 1. - smoothstep(1., 3., l)); c += texture2D(g1, uvv).rgb * .1 + texture2D(g2, uvv).rgb * .13; }
+          { float l = max(c.r, max(c.g, c.b)) * expo; c *= l > .8 ? (.8 + (l - .8) / (1. + (l - .8) * .22)) / l : 1.; } /* bright lights keep their colour instead of burning out */ c = aces(c * expo); c = pow(c, vec3(1. / 2.2)); float g = dot(c, vec3(.3, .59, .11)); c = mix(vec3(g), c, 1.06); c = mix(c, c * c * (3. - 2. * c), .3); c = mix(c * vec3(.97, 1., 1.05), c * vec3(1.035, 1.005, .955), smoothstep(.1, .8, g)); vec2 q = uvv - .5; c *= 1. - dot(q, q) * .26; c += (fract(sin(dot(uvv * 913. + time, vec2(12.9898, 78.233))) * 43758.5453) - .5) * mix(.007, .014, dark); gl_FragColor = vec4(c, g); }`),
+      edge: pass({t: u(ldr.texture), px: u(new T.Vector2()), crisp: u(.4)}, `uniform sampler2D t; uniform vec2 px; uniform float crisp; float L(vec3 c){ return dot(c, vec3(.299, .587, .114)); } void main(){ vec3 m = texture2D(t, uvv).rgb; vec3 ca = texture2D(t, uvv + vec2(-1., -1.) * px).rgb, cb = texture2D(t, uvv + vec2(1., -1.) * px).rgb, cc = texture2D(t, uvv + vec2(-1., 1.) * px).rgb, cd = texture2D(t, uvv + px).rgb, soft = (ca + cb + cc + cd) * .25; float a = L(ca), b = L(cb), c = L(cc), d = L(cd), e = L(m), lo = min(e, min(min(a, b), min(c, d))), hi = max(e, max(max(a, b), max(c, d))); if (hi - lo < max(.04, hi * .09)) { gl_FragColor = vec4(m + clamp((m - soft) * crisp * 1.6, -.06, .06), 1.); return; }
+          vec2 q = vec2(-((a + b) - (c + d)), (a + c) - (b + d)); q = clamp(q / (min(abs(q.x), abs(q.y)) + max((a + b + c + d) * .03125, .0078)), -8., 8.) * px; vec3 A = .5 * (texture2D(t, uvv + q * (1. / 3. - .5)).rgb + texture2D(t, uvv + q * (2. / 3. - .5)).rgb), B = A * .5 + .25 * (texture2D(t, uvv - q * .5).rgb + texture2D(t, uvv + q * .5).rgb); float l = L(B); vec3 r = l < lo || l > hi ? A : B; gl_FragColor = vec4(clamp(r + clamp((r - soft) * crisp, -.09, .09), 0., 1.), 1.); }`),
     };
     let W = 0, H = 0; const size = new T.Vector2(), run = (m, to) => { quad.material = m; renderer.setRenderTarget(to); renderer.render(scene, cam); }, drawn = new Set(), self = {rich: gl2, plain: false, stats: null, draw(world, camera, {exposure = 1, radius = 16, dark = 0} = {}) {
       drawn.add(world);
@@ -160,7 +191,7 @@ float relief(vec3 p) {
       renderer.setRenderTarget(main); renderer.render(world, camera); self.stats = {calls: renderer.info.render.calls, tris: renderer.info.render.triangles}; const shadows = renderer.shadowMap.autoUpdate; renderer.shadowMap.autoUpdate = false;
       if (self.rich) { P.ao.uniforms.px.value.set(2 / W, 2 / H); P.ao.uniforms.inv.value.copy(camera.projectionMatrixInverse); P.ao.uniforms.radius.value = radius; P.ao.uniforms.scale.value = H / 4 / Math.tan(camera.fov * Math.PI / 360); run(P.ao, ao);
         const D = P.down.uniforms, B = P.blur.uniforms; D.t.value = main.texture; D.px.value.set(1.5 / W, 1.5 / H); D.cut.value = .95; run(P.down, b1); B.t.value = b1.texture; B.px.value.set(4 / W, 0); run(P.blur, b2); B.t.value = b2.texture; B.px.value.set(0, 4 / H); run(P.blur, b1); D.t.value = b1.texture; D.px.value.set(4 / W, 4 / H); D.cut.value = 0; run(P.down, b3); for (const k of [1, 2]) { B.t.value = b3.texture; B.px.value.set(16 * k / W, 0); run(P.blur, b4); B.t.value = b4.texture; B.px.value.set(0, 16 * k / H); run(P.blur, b3); } }
-      const M = P.mix.uniforms; M.apx.value.set(2 / W, 2 / H); M.expo.value = exposure; M.rich.value = self.rich ? 1 : 0; M.time.value = clock % 10; M.dark.value = dark; run(P.mix, ldr); P.edge.uniforms.px.value.set(1 / W, 1 / H); run(P.edge, null); renderer.shadowMap.autoUpdate = shadows;
+      const M = P.mix.uniforms; M.apx.value.set(2 / W, 2 / H); M.expo.value = exposure; M.rich.value = self.rich ? 1 : 0; M.time.value = clock % 10; M.dark.value = dark; run(P.mix, ldr); P.edge.uniforms.px.value.set(1 / W, 1 / H); P.edge.uniforms.crisp.value = renderer.getPixelRatio() < (window.devicePixelRatio || 1) - .05 ? .6 : .4; /* a stretched picture needs more */ run(P.edge, null); renderer.shadowMap.autoUpdate = shadows;
     }, simple() { self.plain = true; self.rich = false; renderer.toneMapping = T.ACESFilmicToneMapping; renderer.outputEncoding = T.sRGBEncoding; for (const r of [main, ao, b1, b2, b3, b4, ldr]) r.dispose(); for (const w of drawn) w.traverse(o => { for (const m of [].concat(o.material || [])) m.needsUpdate = true; }); }}; return self;
   }
 
@@ -195,5 +226,5 @@ float relief(vec3 p) {
   function settle(group) { group.updateMatrixWorld(true); const back = group.matrixWorld.clone().invert(), sets = new Map(), gone = []; group.traverse(o => { const m = o.material; if (!o.isMesh || o.isInstancedMesh || Array.isArray(m) || o.customDepthMaterial || !o.visible || o.children.length || !o.geometry.attributes.normal) return; const plain = m.plain && !m.map && !m.transparent && !m.vertexColors && !m.emissive.getHex() && m.side === T.FrontSide, key = (plain ? 'plain' : m.uuid + o.renderOrder) + o.castShadow; if (!sets.has(key)) sets.set(key, {plain, like: o, list: []}); sets.get(key).list.push([o.geometry, new T.Matrix4().multiplyMatrices(back, o.matrixWorld), m.color]); gone.push(o); });
     if (gone.length <= sets.size) return; for (const o of gone) o.parent.remove(o); for (const {plain, like, list} of sets.values()) { const m = new T.Mesh(pack(list, plain || like.material.vertexColors), plain ? stone : like.material); m.castShadow = like.castShadow; m.receiveShadow = like.receiveShadow; m.renderOrder = like.renderOrder; group.add(m); } }
 
-  return {T, detail, pack, settle, ground, asphalt, concrete, waterNormal, makeSky, reflections, film, HEAD, HAIRCAP, HAIR: hairShape, mould, headPoint, CROWN, CROWNLET, TRUNK, TUFT, leafMat, grassMat, leafShadow, step, lerp, tex};
+  return {T, late, rooms, detail, pack, settle, ground, asphalt, concrete, waterNormal, makeSky, reflections, film, HEAD, HAIRCAP, HAIR: hairShape, mould, headPoint, CROWN, CROWNLET, TRUNK, TUFT, leafMat, grassMat, leafShadow, step, lerp, tex};
 })();
