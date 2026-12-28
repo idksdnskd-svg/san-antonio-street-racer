@@ -9,7 +9,7 @@
     if (g?.key !== key) { if (g) { m.body.remove(g); g.traverse(o => { if (o.userData.baked) o.geometry.dispose(); }); } m.guest = Object.assign(makeNear(p), {key}); m.body.add(m.guest); return passenger(m, p); }
     g.visible = true; pose(g, {...p, step: 0, act: null, hop: 0, sit: 1, lift: 0, gun: false}); g.rotation.set(0, 0, 0); const sway = Math.sin(clock * 1.3) * .03; g.inner.position.set(0, -HIP, 0); // now 0, 0, 0 is the seat
     if (!m.bike) { const d = m.driver; g.scale.setScalar(.6 * d.scale.y); g.position.set(d.position.x - .6, d.position.y - 5.8 * d.scale.y, -d.position.z); for (const l of g.legs) l.visible = false; g.chest.rotation.set(0, sway, .06); g.head.rotation.set(0, -.25 + Math.sin(clock * .5) * .4, sway); for (const i of [0, 1]) { g.arms[i].rotation.set(0, 0, .5); g.elbows[i].rotation.z = .9; } return; }
-    const [x, y] = m.hip, low = .74; g.scale.setScalar(low); g.position.set(x - 5.4, y + 2.2, 0); g.chest.rotation.set(0, 0, -.16 + sway * .4); g.head.rotation.set(0, -.3, .1); // astride, holding on to the rider
+    const [x, y] = m.saddle.hip, low = .74; g.scale.setScalar(low); g.position.set(x - 5.4, y + 2.2, 0); g.chest.rotation.set(0, 0, -.16 + sway * .4); g.head.rotation.set(0, -.3, .1); // astride, holding on to the rider
     for (const i of [0, 1]) { const s = i ? 1 : -1; g.legs[i].rotation.set(s * -.42, 0, 1.02); g.knees[i].rotation.z = -1.72; reachTo(g, i, 8.6, -5.6, s * -1.6, -.2, -.6, s); }
   }
 
