@@ -7,7 +7,7 @@
 
   // ---------- Your place in the underground. Saved in life.street ----------
   // name: your street name, 0 to 100. risk: how much the police notice you, 0 to 100. fronts: what you own, by id. school: how senior year went
-  const NEW = () => ({name: 0, risk: 0, runs: 0, earned: 0, best: 0, crew: [], fronts: {}, school: {days: 0, of: 0, right: 0, asked: 0}, rivals: {}, awards: []}), U = () => { const l = L(), was = l.street; return was?.awards ? was : l.street = {...NEW(), ...was}; };
+  const NEW = () => ({name: 0, risk: 0, runs: 0, earned: 0, best: 0, crew: [], fronts: {}, school: {days: 0, of: 0, right: 0, asked: 0}, rivals: {}}), U = () => { const l = L(), was = l.street; return was?.rivals ? was : l.street = {...NEW(), ...was}; };
   const RANKS = [[0, 'Nobody'], [8, "Rico's friend"], [20, 'Known on Zarzamora'], [35, 'Known on the west side'], [50, 'Known across San Antonio'], [65, 'Known in three cities'], [80, 'Known across Texas'], [95, 'Legend']], rank = (n = U().name) => RANKS.filter(r => n >= r[0]).at(-1)[1], soft = (r = rank()) => r[0].toLowerCase() + r.slice(1), HEAT = n => n < 20 ? 'Nobody is looking' : n < 45 ? 'A few questions' : n < 70 ? 'They know your truck' : 'They know your name';
   const loyalty = () => { const c = U().crew; return c.length ? c.reduce((n, id) => n + loveOf(id), 0) / c.length : 0; };
   function mark(o) { // {name: 4, risk: 6, loyalty: 3, mom: -2}: your street name, the police, the whole crew, or anything story.gain knows. Gives back the words for it
@@ -16,7 +16,6 @@
   }
   const paid = n => { const u = U(); u.earned += n; u.best = Math.max(u.best, n); return n; }; // money from this life, for the record. Hand it to pay: or earn()
   const join = id => { const u = U(); if (!u.crew.includes(id)) u.crew.push(id); story.met(id); }, leave = id => { const u = U(); u.crew = u.crew.filter(c => c !== id); for (const f of Object.values(u.fronts)) if (f.who === id) f.who = ''; };
-  const award = (name, words) => { const u = U(); if (u.awards.some(a => a.name === name)) return false; u.awards.push({name, words, day: L().day}); return true; };
   story.daily(l => { if (l.path === 'street' && l.street) U().risk = Math.max(0, U().risk - 3); });
 
   // ---------- The people ----------
@@ -120,8 +119,8 @@
 
   // ---------- The phone: where you stand, and what you have earned ----------
   const card = (title, words) => `<div class="card"><b>${title}</b>${words}</div>`;
-  story.careerCards.push(l => { if (l.path !== 'street' || !l.street) return ''; const u = U(), s = u.school; return (u.name || u.crew.length ? card('Your street name', `${line(rank(), Math.round(u.name))}${bar(u.name, '#7a3aa8')}${u.crew.length ? `${line('Crew loyalty', Math.round(loyalty()))}${bar(loyalty(), '#1f9d55')}` : ''}${line('Police attention', HEAT(u.risk))}${bar(u.risk, '#c4182a')}`) : '') + (!story.left(l) && s.of ? card('Senior year', `${line('Days you showed up', `${s.days} of ${s.of}`)}${line('Answers you got right', `${s.right} of ${s.asked}`)}<p>You need two days and 60% of the answers to graduate.</p>`) : '') + (u.awards.length ? card('Achievements', u.awards.map(a => `${line(a.name, story.short(a.day).slice(5))}<p>${a.words}</p>`).join('')) : ''); });
+  story.careerCards.push(l => { if (l.path !== 'street' || !l.street) return ''; const u = U(), s = u.school; return (u.name || u.crew.length ? card('Your street name', `${line(rank(), Math.round(u.name))}${bar(u.name, '#7a3aa8')}${u.crew.length ? `${line('Crew loyalty', Math.round(loyalty()))}${bar(loyalty(), '#1f9d55')}` : ''}${line('Police attention', HEAT(u.risk))}${bar(u.risk, '#c4182a')}`) : '') + (!story.left(l) && s.of ? card('Senior year', `${line('Days you showed up', `${s.days} of ${s.of}`)}${line('Answers you got right', `${s.right} of ${s.asked}`)}<p>You need two days and 60% of the answers to graduate.</p>`) : ''); });
   story.statCards.push(l => l.path === 'street' && l.street ? card('Underground', `${line('Jobs for the crew', U().runs)}${line('Earned', cash(U().earned))}${line('Biggest payday', cash(U().best))}${line('Known as', rank())}`) : '');
 
-  story.under = {U, mark, paid, rank, soft, loyalty, join, leave, award, named, shop, kerb, lot, any, EXTRA, GOODS, card, wanted};
+  story.under = {U, mark, paid, rank, soft, loyalty, join, leave, named, shop, kerb, lot, any, EXTRA, GOODS, card, wanted};
 }
