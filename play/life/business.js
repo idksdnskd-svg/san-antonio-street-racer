@@ -3,7 +3,7 @@
 // It is all kept in life.biz: marks (the best score of every class and job), pro and lead (0 to 100), co (how the company is doing), job, loan and awards
 {
   const {L, gain, earn, spend, cash, text, PLACES, dayOf, placeOf, act, line, bar} = story, {points} = story.desk, S = Math.PI / 2;
-  const NEW = () => ({marks: {}, pro: 10, lead: 10, co: {profit: 50, morale: 50, image: 50}, school: '', first: '', job: null, payAt: 0, loan: 0, loanDue: 0, awards: [], quarters: 0, offices: []});
+  const NEW = () => ({marks: {}, pro: 10, lead: 10, co: {profit: 50, morale: 50, image: 50}, school: '', first: '', job: null, loan: 0, loanDue: 0, awards: [], quarters: 0, offices: []});
   const biz = () => { const l = L(), base = NEW(); l.biz ||= base; for (const k in base) l.biz[k] ??= base[k]; return l.biz; }, mine = l => l?.path === 'business';
 
   // ---------- People ----------
@@ -36,17 +36,17 @@
   // ---------- Money ----------
   const deposit = (n, what, cat) => { earn(n, what, cat); save.cash -= n; L().bank += n; story.settleUp(); };
   const RANKS = [['Business Analyst', 55000], ['Senior Analyst', 80000], ['Department Manager', 115000], ['Director', 160000], ['Vice President', 240000], ['Chief Operating Officer', 350000], ['Chief Executive Officer', 600000]];
-  const friday = day => { let d = day + 1; while (story.dateOf(d).w !== 5) d++; return d; }, check = () => Math.round(biz().job.salary / 52);
-  function settle() { // paydays and the student loan. However long the story jumps ahead, you get one check at most, the same way you pay a bill once at most
-    const l = L(), b = biz(); if (b.job && l.day >= b.payAt) { const n = check(); deposit(n, 'Lone Star Enterprises paycheck'); b.payAt = friday(l.day); text('Lone Star payroll', `Direct deposit: ${cash(n)} is in your account. Your next payday is ${story.short(b.payAt)}.`); }
+  const check = () => Math.round(biz().job.salary / 52);
+  function settle() { // the student loan gets smaller each time its bill is paid
+    const l = L(), b = biz();
     if (b.loan > 0 && b.job) { const s = story.billState(LOAN); if (b.loanDue && s.due !== b.loanDue) { b.loan -= Math.min(b.loan, LOAN.amount(l)); if (!b.loan) { text('Texas Student Loans', 'Your loan is paid in full. Please enjoy this email, which is all you get.'); award('free'); } } b.loanDue = s.due; }
   }
   const LOAN = {id: 'loan', name: 'Student loan', cat: 'tuition', from: 'Texas Student Loans', dom: 5, amount: l => Math.min(250, l.biz.loan), if: l => mine(l) && l.biz?.loan > 0 && !!l.biz.job, rescue: n => { biz().loan += n; text('Texas Student Loans', `We added ${cash(n)} back onto your loan and paused the late notices. You can catch up from here.`); }};
   story.bill(LOAN); story.daily(l => { if (mine(l) && l.biz) { settle(); sign(); } });
-  function promote(rank, salary) { const b = biz(); b.job = {rank, salary: salary || Math.max(RANKS[rank][1], b.job?.salary || 0), since: L().day}; b.payAt ||= friday(L().day); if (b.payAt <= L().day) b.payAt = friday(L().day); fx({pro: 5, reputation: 4, happiness: 6}); sign(); }
+  function promote(rank, salary) { const b = biz(); b.job = {rank, salary: salary || Math.max(RANKS[rank][1], b.job?.salary || 0), since: L().day}; story.payroll.start({id: 'lonestar', from: 'Lone Star payroll', name: 'Lone Star Enterprises', yearly: b.job.salary}); story.couple?.react?.('promotion'); fx({pro: 5, reputation: 4, happiness: 6}); sign(); }
   const promoted = (rank, small, words, day, paint = tower) => ({era: () => ({small, title: RANKS[rank][0], words, rows: [['Salary', `${cash(biz().job.salary)} a year`], ['Every Friday', cash(check())], ['Professional reputation', `${Math.round(biz().pro)} of 100`]], button: 'Get to work', paint}), day, hour: 9, free: true});
 
-  // ---------- A mission of this path. fx changes the business numbers at the end, and paydays are checked ----------
+  // ---------- A mission of this path. fx changes the business numbers at the end, and the student loan is checked ----------
   const after = (day, l) => Math.max(day, l.day + 1), named = (label, f) => Object.assign(f, {label}), M = m => ({...m, after: l => { if (m.fx) fx(m.fx); m.after?.(l); settle(); }});
 
   // ---------- Schools. The same names lead to the campus you picked ----------
@@ -107,7 +107,7 @@
   // ---------- On the phone ----------
   const letterGpa = kind => gpa(kind).toFixed(2);
   story.careerCards.push(l => { if (!mine(l) || !l.biz) return ''; const b = biz(), j = b.job, out = [];
-    if (j) out.push(`<div class="card"><b>${RANKS[j.rank][0]}</b>Lone Star Enterprises${line('Salary', `${cash(j.salary)} a year`)}${line('Next paycheck', `${cash(check())}, ${story.short(b.payAt).slice(5)}`)}${line('Professional reputation', Math.round(b.pro))}${bar(b.pro, '#0f6b4f')}${line('Leadership', Math.round(b.lead))}${bar(b.lead, '#1c63d6')}${j.rank < 6 ? `<p>Next step: ${RANKS[j.rank + 1][0]}, ${cash(RANKS[j.rank + 1][1])} a year.</p>` : ''}</div>`);
+    if (j) out.push(`<div class="card"><b>${RANKS[j.rank][0]}</b>Lone Star Enterprises${line('Salary', `${cash(j.salary)} a year`)}${line('Next paycheck', `${cash(check())}, ${story.short(L().payroll?.lonestar?.next ?? L().day).slice(5)}`)}${line('Professional reputation', Math.round(b.pro))}${bar(b.pro, '#0f6b4f')}${line('Leadership', Math.round(b.lead))}${bar(b.lead, '#1c63d6')}${j.rank < 6 ? `<p>Next step: ${RANKS[j.rank + 1][0]}, ${cash(RANKS[j.rank + 1][1])} a year.</p>` : ''}</div>`);
     if (j?.rank >= 3) out.push(`<div class="card"><b>The company</b>${Object.entries({profit: 'Profit', morale: 'Employee mood', image: 'Public image'}).map(([k, n]) => line(n, Math.round(b.co[k])) + bar(b.co[k], b.co[k] < 35 ? '#c4182a' : b.co[k] < 60 ? '#d08a1f' : '#1f9d55')).join('')}</div>`); if (b.loan > 0) out.push(`<div class="card"><b>Student loan</b>${line('Left to pay', cash(b.loan))}<p>${j ? 'It comes out of your account a little at a time.' : 'You start paying it back once you have a career.'}</p></div>`); return out.join(''); });
   story.statCards.push(l => { if (!mine(l) || !l.biz) return ''; const b = biz(), hs = grades('hs-').length, col = grades('c').length; return `<div class="card"><b>Business</b>${hs ? line('High school GPA', letterGpa('hs-')) : ''}${col ? line('College GPA', letterGpa('c')) : ''}${b.job || col ? line('Professional reputation', Math.round(b.pro)) + line('Leadership', Math.round(b.lead)) : ''}${b.quarters ? line('Quarters as CEO', b.quarters) : ''}${b.offices.length ? line('New offices', b.offices.join(', ')) : ''}${!hs && !col ? 'Grades will show up here.' : ''}</div><div class="card"><b>Achievements, ${b.awards.length} of ${Object.keys(AWARDS).length}</b>${Object.entries(AWARDS).map(([k, [n, how]]) => line(n, b.awards.includes(k) ? 'Done' : '') + (b.awards.includes(k) ? '' : `<p>${how}</p>`)).join('')}</div>`; });
 
