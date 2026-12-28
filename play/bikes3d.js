@@ -12,7 +12,7 @@
     tall: {rear: -11.4, front: 12.4, r: 5.4, fat: 1.6, thin: 1.25, head: [6.8, 18.6], bar: [4.4, 20.8, 6.8], hip: [-4.6, 16.4], peg: [-.8, 6.8, 4], lean: 1.6, tank: [2.2, 16, 5.2, 3, 3.2], seat: [-5.4, 14.6, 5]}};
   const templates = new Map();
   function parts(c) {
-    const style = MODEL_OF[c.kind].shape, s = {...STYLES[style], ...MODEL_OF[c.kind].more}, paint = coat(c.color), trim = c.stripe ? coat(c.stripe) : null, sets = {body: new Map(), rider: new Map()}; let to = sets.body;
+    const style = MODEL_OF[c.kind].shape, s = {...STYLES[style], ...MODEL_OF[c.kind].more}, paint = coat(c.color), trim = c.stripe ? coat(c.stripe) : null, sets = {body: new Map(), rider: new Map(), back: new Map()}; let to = sets.body;
     const add = (m, g) => { if (!to.has(m)) to.set(m, []); to.get(m).push(g); }, put = (geo, m, x, y, z, w, h = w, d = w, rx = 0, ry = 0, rz = 0) => add(m, geo.clone().applyMatrix4(new T.Matrix4().compose(V3(x, y, z), new T.Quaternion().setFromEuler(new T.Euler(rx, ry, rz)), V3(w, h, d))));
     const rod = (m, a, b, r, r2 = r, n = 8) => { const A = V3(...a), B = V3(...b), d = B.clone().sub(A), l = d.length(); add(m, new T.CylinderGeometry(r2, r, l, n).applyMatrix4(new T.Matrix4().makeRotationFromQuaternion(new T.Quaternion().setFromUnitVectors(UP, d.normalize()))).translate((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2)); }, both = f => { f(1); f(-1); };
     const arc = (m, x, y, r, w, from, to2) => add(m, new T.CylinderGeometry(r, r, w, 18, 1, true, from, to2 - from).rotateX(Math.PI / 2).translate(x, y, 0)); // a mudguard. Angles run from the bottom, toward the front
@@ -45,14 +45,16 @@
     rod(M.dark, [-2.4, 4.4, -2.4], [-4.6, .3, -4.8], .32); // the stand
 
     // The rider: helmet, jacket, jeans and boots, bent to reach the bars and pegs
-    to = sets.rider; const jacket = {jacket: 1}, skin = {skin: 1}, shell = paint, [px, py] = s.hip, chest = [px + s.lean * .62, py + 7.4 - s.lean * .3], neck = [px + s.lean, py + 10.2 - s.lean * .42], joint = (m, p, q) => put(ball, m, ...p, q);
-    put(pillow, denim, px, py + .8, 0, 5, 3.8, 6.4); rod(jacket, [px, py + 1.2, 0], [...chest, 0], 2.5, 3, 12); put(ball, jacket, px + s.lean * .36, py + 4.4 - s.lean * .1, 0, 2.7, 3.6, 3.4, 0, 0, -s.lean * .1); put(ball, jacket, ...chest, 0, 2.6, 2.7, 4.4); rod(skin, [...chest, 0], [...neck, 0], 1.2, 1.1);
-    const hx2 = neck[0] + .7, hy2 = neck[1] + 1.9; put(ball, shell, hx2, hy2, 0, 2.75, 2.8, 2.45); put(ball, visor, hx2 + .75, hy2 + .1, 0, 2.2, 1.35, 2.2); put(pillow, shell, hx2 + 1.4, hy2 - 1.7, 0, 2.2, 1.4, 2.8); if (trim) put(ball, trim, hx2 - .06, hy2 + .12, 0, 2.76, 2.78, .7);
+    // Built twice from the same pieces: riding normally, and hanging back off straighter arms with the chin down for a wheelie. lean() moves between the two
+    const jacket = {jacket: 1}, skin = {skin: 1}; let top = 0; for (const back of [false, true]) {
+    to = back ? sets.back : sets.rider; const shell = paint, px = s.hip[0] - (back ? 1.5 : 0), py = s.hip[1], over = back ? 1.4 + s.lean * .34 : s.lean, chest = [px + over * .62, py + 7.4 - over * .3], neck = [px + over, py + 10.2 - over * .42], joint = (m, p, q) => put(ball, m, ...p, q);
+    put(pillow, denim, px, py + .8, 0, 5, 3.8, 6.4); rod(jacket, [px, py + 1.2, 0], [...chest, 0], 2.5, 3, 12); put(ball, jacket, px + over * .36, py + 4.4 - over * .1, 0, 2.7, 3.6, 3.4, 0, 0, -over * .1); put(ball, jacket, ...chest, 0, 2.6, 2.7, 4.4); rod(skin, [...chest, 0], [...neck, 0], 1.2, 1.1);
+    const hx2 = neck[0] + .7, hy2 = neck[1] + 1.9, nod = back ? -.42 : 0, at = (x, y) => [hx2 + x * Math.cos(nod) - y * Math.sin(nod), hy2 + x * Math.sin(nod) + y * Math.cos(nod), 0]; if (!back) top = hy2 + 3; put(ball, shell, hx2, hy2, 0, 2.75, 2.8, 2.45); put(ball, visor, ...at(.75, .1), 2.2, 1.35, 2.2, 0, 0, nod); put(pillow, shell, ...at(1.4, -1.7), 2.2, 1.4, 2.8, 0, 0, nod); if (trim) put(ball, trim, hx2 - .06, hy2 + .12, 0, 2.76, 2.78, .7);
     both(f => {
       const sh = [chest[0] + .3, chest[1] + 1, f * 3.8], grip = [s.bar[0], s.bar[1] + .3, f * (s.bar[2] + .3)], elbow = [(sh[0] + grip[0]) / 2 - .9, (sh[1] + grip[1]) / 2 - 1.8, f * (Math.max(3.8, s.bar[2]) + 1.7)]; joint(jacket, sh, 1.5); rod(jacket, sh, elbow, 1.35, 1.1); joint(jacket, elbow, 1.12); rod(jacket, elbow, grip, 1.1, .85); put(pillow, M.dark, ...grip, 1.9, 1.7, 2);
       const hip = [px + .4, py + .6, f * 2.1], foot = [s.peg[0], s.peg[1], f * (s.peg[2] + .5)], knee = low ? [px + 7, py + 1.4, f * 4.6] : [px + 7, Math.max(py - 1.4, foot[1] + 5), f * 4.2]; joint(denim, hip, 1.85); rod(denim, hip, knee, 1.8, 1.35, 10); joint(denim, knee, 1.4); rod(denim, knee, foot, 1.35, .95, 10); rod(boot, [(knee[0] + foot[0] * 2) / 3, (knee[1] + foot[1] * 2) / 3, foot[2]], foot, 1.35, 1.1); put(pillow, boot, foot[0] + 1, foot[1] - .2, foot[2], 4.6, 1.7, 1.9, 0, 0, race ? -.3 : low ? .5 : 0);
-    });
-    const pack = map => [...map].map(([m, list]) => [join(list), m]); return {body: pack(sets.body), rider: pack(sets.rider), wheel: [wheel(s.r, s.fat, style), wheel(s.r, s.thin, style)], stop: box.clone().scale(.4, .9, 2.4).translate(tailX - .5, tailY, 0), s, paint, top: hy2 + 3, tag: [s.tank[0] + .6, s.tank[1] + .1, s.tank[4] * .95 + .06], style};
+    }); }
+    const pack = map => [...map].map(([m, list]) => [join(list), m]); return {body: pack(sets.body), rider: pack(sets.rider), back: pack(sets.back), wheel: [wheel(s.r, s.fat, style), wheel(s.r, s.thin, style)], stop: box.clone().scale(.4, .9, 2.4).translate(tailX - .5, tailY, 0), s, paint, top, tag: [s.tank[0] + .6, s.tank[1] + .1, s.tank[4] * .95 + .06], style};
   }
   function wheel(r, w, style) {
     const tyre = new T.LatheGeometry([[r * .72, -w * .8], [r * .86, -w], [r * .96, -w * .7], [r, 0], [r * .96, w * .7], [r * .86, w], [r * .72, w * .8]].map(p => new T.Vector2(...p)), 28).rotateX(Math.PI / 2), wire = style === 'cruiser' || style === 'classic', n = wire ? 18 : 5, rim = join([new T.TorusGeometry(r * .73, .3, 6, 28), new T.CylinderGeometry(.8, .8, w * 1.9, 10).rotateX(Math.PI / 2), ...Array.from({length: n}, (_, i) => (wire ? new T.CylinderGeometry(.08, .08, r * .72, 4) : new T.BoxGeometry(.8, r * .72, .5)).translate(0, r * .36, 0).rotateZ(i * TAU / n))]);
@@ -61,16 +63,21 @@
   function bike(c, far) {
     const key = [c.color, c.stripe, c.kind].join(); if (!templates.has(key)) templates.set(key, parts(c)); const q = templates.get(key), {s} = q, k = new T.Group(), size = new T.Group(), body = new T.Group(), detail = new T.Group(), driver = new T.Group();
     const mesh = (g, m, to, shadow) => { const o = new T.Mesh(g, m); o.castShadow = !!shadow && !far; o.receiveShadow = !far; o.userData.shared = true; to.add(o); return o; }; size.scale.setScalar(Z); k.add(size); size.add(body); body.add(detail, driver);
-    for (const [g, m] of q.body) mesh(g, m, body, m !== glass && m !== GFX.lights.head); const look = c === me ? save.look : c, cloth = std({color: look.shirt || '#5a2a2a', shininess: 24}), skin = std({color: c.skin || SKIN[1], shininess: 8}); for (const [g, m] of q.rider) mesh(g, m.jacket ? cloth : m.skin ? skin : m, driver, true);
+    for (const [g, m] of q.body) mesh(g, m, body, m !== glass && m !== GFX.lights.head); const look = c === me ? save.look : c, cloth = std({color: look.shirt || '#5a2a2a', shininess: 24}), skin = std({color: c.skin || SKIN[1], shininess: 8}); k.rider = q.rider.map(([g, m], i) => ({mesh: mesh(g, m.jacket ? cloth : m.skin ? skin : m, driver, true), rest: g, back: q.back[i][0]}));
     k.brake = mesh(q.stop, M.brake, body, false); k.brake.visible = false; k.wheels = []; k.all = []; [s.rear, s.front].forEach((x, i) => { const hub = new T.Group(), roll = new T.Group(), w = q.wheel[i]; roll.rotation.order = 'YZX'; mesh(w.tyre, M.tyre, roll, true); mesh(w.rim, q.style === 'sport' ? M.black : M.chrome, roll, false); mesh(w.disc, M.disc, roll, false); hub.add(roll); hub.position.set(x, s.r, 0); body.add(hub); k.all.push(roll);
       if (i) { if (q.style !== 'tall') mesh(front(s), double(q.paint), hub, false); k.wheels.push(hub); } });
     if (!far) for (const f of [1, -1]) { const t = mesh(plate1, GFX.badge(MODEL_OF[c.kind].brand), detail, false); t.position.set(q.tag[0], q.tag[1], f * q.tag[2]); t.rotation.y = f > 0 ? 0 : Math.PI; }
-    return Object.assign(k, {body, detail, driver, bike: true, far: !!far, roofY: q.top * Z, radius: s.r * Z, back: (s.rear - s.r) * Z});
+    return Object.assign(k, {body, detail, driver, bike: true, far: !!far, roofY: q.top * Z, radius: s.r * Z, back: (s.rear - s.r) * Z, axle: [s.rear, s.r]});
   }
   const plate1 = new T.PlaneGeometry(6.4, 1.1), doubles = new Map(), double = m => { if (!doubles.has(m)) doubles.set(m, Object.assign(m.clone(), {side: T.DoubleSide})); return doubles.get(m); }, guards = new Map();
   const front = s => { if (!guards.has(s)) guards.set(s, new T.CylinderGeometry(s.r + .8, s.r + .8, s.thin * 2 + .5, 14, 1, true, Math.PI * .84, Math.PI * .6).rotateX(Math.PI / 2)); return guards.get(s); };
   function lean(m, c, dt) { // tip into the corners, and rest on the stand when nobody is riding
-    if (dt <= 0) return; const turn = clamp(angle(c.a - (m.heading ?? c.a)) / dt, -4, 4); m.heading = c.a; const want = !m.driver.visible ? -.17 : clamp(turn * (m.speed || 0) / 800, -.66, .66); m.tip = m.tip === undefined ? want : m.tip + (want - m.tip) * (1 - Math.exp(-7 * dt)); m.body.rotation.x = m.tip;
+    if (dt <= 0) return; const turn = clamp(angle(c.a - (m.heading ?? c.a)) / dt, -4, 4); m.heading = c.a; const want = !m.driver.visible ? -.17 : clamp(turn * (m.speed || 0) / 800, -.66, .66); m.tip = m.tip === undefined ? want : m.tip + (want - m.tip) * (1 - Math.exp(-7 * dt)); m.body.rotation.x = m.tip; if (dt > .001) rear(m, c.wheelie || 0);
+  }
+  function rear(m, up) { // a wheelie: the bike tips up around its back axle, so that wheel stays on the ground, and the rider hangs back
+    const k = clamp(up / .45, 0, 1), {body} = m, [x, y] = m.axle; if (up) { const a = body.rotation.z += up, cos = Math.cos(a), sin = Math.sin(a), rise = y - x * sin - y * cos; body.position.set(x - x * cos + y * sin, body.position.y + rise * Math.cos(m.tip), rise * Math.sin(m.tip)); } else body.position.x = body.position.z = 0;
+    if (k === (m.hung || 0)) return; m.hung = k;
+    for (const r of m.rider) { if (!r.own) { r.own = r.rest.clone(); r.mesh.geometry = r.own; r.mesh.userData.baked = true; } for (const n of ['position', 'normal']) { const a = r.rest.attributes[n].array, b = r.back.attributes[n].array, to = r.own.attributes[n]; for (let i = 0; i < a.length; i++) to.array[i] = a[i] + (b[i] - a[i]) * k; to.needsUpdate = true; } }
   }
   const {car, farCar, flap} = GFX; Object.assign(GFX, {car: c => isBike(c) ? bike(c) : car(c), farCar: c => isBike(c) ? bike(c, true) : farCar(c), lean, flap: c => { if (!isBike(c)) return flap(c); const k = new T.Group(); k.hinge = new T.Group(); k.add(k.hinge); return k; }}); // no doors on these
 })();

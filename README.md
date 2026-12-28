@@ -29,6 +29,7 @@ A 3D open-world driving game that runs in the browser. Plain HTML and JavaScript
 - `play/npcs.js`: how the city moves: the sidewalk paths people walk, and the lanes, turns and junctions of everyday traffic
 - `play/vehicles.js`: the real car and motorcycle brands, their prices and speeds, and the dealerships that sell them
 - `play/cars.js` and `play/bikes3d.js`: the 3D cars, and the motorcycles with their riders
+- `play/wheelie.js`: wheelies on a motorcycle, by pulling back on a controller's left stick
 - `play/torta.js` and `play/singles.js`: Torta Finder, the dating app on the phone: matching, texting, dates, ghosting and relationships. `singles.js` holds the people and everything they say
 - `play/clothes.js` and `play/clothes3d.js`: the clothes you can buy and wear, the catalogue, and the two clothing chains, Thread District and Crockett & Main. `clothes.js` lists every piece and remembers what you own. `clothes3d.js` draws the pieces, on people, on the racks and in the catalogue
 - `play/market.js` and `play/market3d.js`: Marketplace on the phone, with its one-of-a-kind cars and the instruments, rides and gear you can really use. The cars are listed in `MARKET_CARS` in `vehicles.js`
