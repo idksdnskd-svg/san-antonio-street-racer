@@ -1,7 +1,7 @@
 'use strict';
 // Life happens: every few days somebody texts you about something, and what you answer changes your money, your mood and the people around you
 {
-  const {L, gain, spend, earn, cash, event, side, PLACES} = story, out = (words, o) => [words, gain(o)].filter(Boolean).join(' '), HS = l => !l.grad;
+  const {L, gain, spend, earn, cash, event, side, PLACES} = story, out = (words, o) => [words, gain(o)].filter(Boolean).join(' '), HS = l => !story.left(l);
   const pay = (n, what, cat, yes, no = 'You do not have the money for that right now.') => () => spend(n, what, cat) ? yes() : out(no, {happiness: -2});
   const store = SHOPS.filter(p => p.room === 'heb').sort((a, b) => dist(a, PLACES.home.shop) - dist(b, PLACES.home.shop))[0], porch = () => PLACES.porch;
   if (store) story.place('store', {name: 'H-E-B', where: 'at H-E-B', x: store.road.x, y: store.road.y});

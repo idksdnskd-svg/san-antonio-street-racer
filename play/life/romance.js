@@ -7,7 +7,7 @@
   const STAGES = ['Stranger', 'Acquaintance', 'Friend', 'Dating', 'Serious relationship', 'Engaged', 'Married'];
   // love is kept with everyone else you know, in l.people. The rest is here. sat: how happy she is with the two of you. trust: do you do what you say. fit: do you want the same life
   const R = () => { const r = L().romance ||= {}; r.who ||= {}; r.ring ||= 0; return r; }, rel = id => R().who[id] ||= {stage: id === 'natalie' ? 2 : 0, sat: 60, trust: 50, fit: 0, dates: 0, did: {}, recent: [], asked: [], big: [], known: [], gifts: {}, social: -99};
-  const love = id => story.loveOf(id), adult = (l = L()) => l.grad && l.day >= BIRTHDAY, open = id => story.on() && adult() && L().day >= LOVES[id].from, age = id => LOVES[id].base + dateOf().y - 2027, top = n => clamp(n, 0, 100);
+  const love = id => story.loveOf(id), adult = (l = L()) => story.adult(l), open = id => story.on() && adult() && L().day >= LOVES[id].from, age = id => LOVES[id].base + dateOf().y - 2027, top = n => clamp(n, 0, 100);
   const feel = (id, n, sat = n, trust = 0) => { const r = rel(id); story.love(id, n); r.sat = top(r.sat + sat); r.trust = top(r.trust + trust); };
   const partnerId = () => story.on() && adult() ? IDS.filter(id => rel(id).stage >= TIED).sort((a, b) => rel(b).stage - rel(a).stage)[0] || null : null, partner = () => { const id = partnerId(); return id && {id, name: LOVES[id].name, stage: STAGES[rel(id).stage], n: rel(id).stage}; };
 
