@@ -10,6 +10,7 @@ The player starts at Mom's house as a high school senior and picks a path: Athle
 | `life.js` | The engine: calendar, money, bills, stats, texts, conversations, missions, saving |
 | `steps.js` | The kinds of steps a mission is made of |
 | `phone.js` | Career, Messages, Contacts, Bank, Calendar and Statistics |
+| `colleges.js` | The six universities: what it takes to get in, campus, stadium, colours and recruiter |
 | `opening.js` | The three paths, Mom's house, the first bills, the first scene, Mom and Natalie |
 | `football.js` | Drills, story games, quarterback rating and college interest |
 | `athlete1.js` | Athlete, chapter 1: Friday Night Lights |
@@ -41,6 +42,8 @@ Make one new file, such as `street1.js`, and load it in `play/index.html` in the
 
 **More.** `story.side(mission)` for things you can do any time, `story.talkTo(id, {talk, miss})` for small talk, `story.event({...})` for texts with choices, `story.bill({...})`, `story.dates.push(l => [...])` for the calendar, `story.careerCards` and `story.statCards` for the phone, and `story.skipTo(day, hour, free)` to move the calendar.
 
+**Colleges.** `story.COLLEGES` lists all six from the hardest to the easiest: `ut`, `tcu`, `smu`, `uh`, `utsa`, `txst`. `story.offers('athlete', {rating, interest})` or `story.offers('study', {grades})`, with grades out of 4, gives each one with `ok`, `need` (what is missing, in words) and `free` (a full scholarship). `story.enroll(id)` signs you up and sets `l.flags.college` and `l.school`. `story.college()` is where you go. `story.enrolled((college, l) => {...})` runs when somebody signs up. Each school also has the places `campus-ut` and `stadium-ut`, with its own id. Never write a school's name, colours or city in a chapter: read them from the list.
+
 ## Rules every chapter keeps
 
 - The player begins as a high school student. Torta Finder, dating, the bed scene, bars, dealers and buying a house stay locked until `story.adult()`: graduated, and 18. Set `l.grad = true` when a path graduates.
@@ -57,6 +60,6 @@ Make one new file, such as `street1.js`, and load it in `play/index.html` in the
 | --- | --- |
 | The opening and the choice | Done |
 | Athlete 1: Friday Night Lights | Done |
-| Athlete 2 onward: college, the draft, the pros | To do. `l.career.school` is `'ut'` or `'txst'` |
+| Athlete 2 onward: college, the draft, the pros | To do. `story.college()` is one of six schools |
 | Gangbanger | To do. Picking it gives free roam with the calendar, bills and phone |
 | Businessman | To do. The same |
