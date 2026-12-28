@@ -24,6 +24,9 @@ The player starts at Mom's house as a high school senior and picks a path: Athle
 | `athlete2.js` to `athlete4.js` | Athlete, chapters 2 to 4: freshman, sophomore and junior year |
 | `athlete5.js` | Athlete, chapter 5: agent, combine, interview, draft night and the contract |
 | `athlete6.js` | Athlete, chapter 6: the Dallas Lone Stars, and a new season for as long as you want |
+| `desk.js`, `desk.css` | Games played at a desk or a table: exams, ledgers, budgets, negotiations, presentations |
+| `business.js` | Everything the Businessman chapters share: grades, reputation, the company, Lone Star Enterprises |
+| `biz1.js` to `biz8.js` | Businessman, chapters 1 to 8 and what comes after |
 | `events.js` | Things that happen on every path |
 | `moments.js` | More of them for grown-up life, tuition, repair payments and the monthly money summary |
 | `life.css` | The full screen cards and the phone pages |
@@ -107,6 +110,16 @@ Emma, Sofia, Madison, Isabella and Natalie are in `people.js`. The stages are St
 - `story.travel` gets you out of the car first when the place is indoors.
 - A `game` step takes `us` (your team), `start` (`{quarter, clock, score, spot}`, to begin mid-game), `last` (the quarter it ends after) and `loud` (no changing the play). They are passed to `gridiron.js`, and without them a game there plays out exactly as before, so watched and multiplayer games do not change.
 
+## Desk games
+
+`{desk: 'audit', title, words, mark: 'accounting', need: 60, tone: ['priya', low, middle, high], ...}` is a step, and any path can use it. Every game gives 0 to 100. Below `need` the player can try again, for a little energy, or come back later. The score of this try is in `l.flags.mark` for the next step, and with `mark` the best one is kept in `l.biz.marks`. `grade: false` shows points instead of a letter.
+
+The games are `sums`, `audit`, `split`, `haggle`, `pitch`, `plan`, `crew`, `match`, `sort`, `recall`, `wash`, `stand`, `basket`, `duel` and `pace`. The comment above each one in `desk.js` says what it needs. All of them work with keys, a mouse, a controller and touch.
+
+- `{until: l => l.bank > 100, text}` waits until something is true.
+- `story.act(l => ({label, run}))` adds something E can do in the story, such as a door or an elevator. Give back null when it does not apply.
+- `story.board(node, onKey)` puts a full screen of your own in front of the game, and gives back the function that closes it.
+
 ## Rules every chapter keeps
 
 - The player begins as a high school student. Torta Finder, dating, the bed scene, bars, dealers and buying a house stay locked until `story.adult()`: 18 and out of high school. Set `l.grad = true` when a path graduates.
@@ -125,4 +138,4 @@ Emma, Sofia, Madison, Isabella and Natalie are in `people.js`. The stages are St
 | Athlete 1: Friday Night Lights | Done |
 | Athlete 2 onward: college, the draft, the pros | To do. `story.college()` is one of six schools |
 | Gangbanger 1 to 5, three endings and what comes after | Done |
-| Businessman | To do. Picking it gives free roam with the calendar, bills and phone |
+| Businessman 1 to 8, from the counselor's office to chief executive, and running the company after | Done |

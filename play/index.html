@@ -88,7 +88,7 @@
   @media(max-width:480px){#online{left:16px;right:auto;top:200px;width:165px;grid-template-columns:1fr 1fr;gap:6px} #online button{font-size:14px;padding:4px;min-height:44px} #chatlog{left:16px;right:auto;top:252px} #chatlog p{justify-self:start}} @media(max-height:520px){#online{top:250px;grid-template-columns:1fr 1fr} #online button{min-height:36px;font-size:14px} #chatlog{right:210px;top:16px}}
   #title form{display:grid;gap:10px;margin:0} #title label{display:grid;gap:4px;font-size:15px} #title .pair{display:flex;gap:8px} #title .pair button{flex:none}
 </style><link rel="stylesheet" href="controls.css"><link rel="stylesheet" href="torta.css">
-<link rel="stylesheet" href="life/life.css"></head><body>
+<link rel="stylesheet" href="life/life.css"><link rel="stylesheet" href="life/desk.css"></head><body>
 <canvas id="gl"></canvas><canvas id="game"></canvas><div id="shade"></div><canvas id="map" width="600" height="600" tabindex="0" role="button" aria-label="City map, press to enlarge"></canvas>
 <div id="ouch"></div><div id="life" role="meter" aria-label="Health" aria-valuemin="0" aria-valuemax="100"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21C5 15.5 2 12 2 8a5.5 5.5 0 0 1 10-3 5.5 5.5 0 0 1 10 3c0 4-3 7.5-10 13z"/></svg><div><i></i><i></i></div><b></b></div>
 <div class="panel" id="stats"><div id="dial"><span id="pace"><b id="speed">0</b> <span id="unit">mph</span></span><button id="gear" aria-label="Settings (G)" title="Settings (G)"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M10 1h4l.6 3 1.900.8L19.100 3 22 5.900 20.200 8.500l.8 1.900 3 .6v4l-3 .6-.8 1.900 1.800 2.600-2.900 2.900-2.600-1.800-1.900.8-.6 3h-4l-.6-3-1.900-.8L4.900 23 2 20.100l1.800-2.600L3 15.600l-3-.6v-4l3-.6.8-1.900L2 5.900 4.900 3l2.600 1.800L9.400 4zM12 9a4 4 0 1 0 0 8 4 4 0 0 0 0-8z"/></svg><i aria-hidden="true">G</i></button></div><div id="boost"><i></i></div>
@@ -1399,6 +1399,7 @@ hud(); requestAnimationFrame(loop);
 <script src="life/cast.js"></script>
 <script src="life/life.js"></script>
 <script src="life/steps.js"></script>
+<script src="life/desk.js"></script>
 <script src="life/phone.js"></script>
 <script src="life/colleges.js"></script>
 <script src="life/football.js"></script>
@@ -1423,6 +1424,15 @@ hud(); requestAnimationFrame(loop);
 <script src="life/street4.js"></script>
 <script src="life/street5.js"></script>
 <!-- Businessman -->
+<script src="life/business.js"></script>
+<script src="life/biz1.js"></script>
+<script src="life/biz2.js"></script>
+<script src="life/biz3.js"></script>
+<script src="life/biz4.js"></script>
+<script src="life/biz5.js"></script>
+<script src="life/biz6.js"></script>
+<script src="life/biz7.js"></script>
+<script src="life/biz8.js"></script>
 <!-- Things that happen on every path -->
 <script src="life/events.js"></script>
 <script src="life/moments.js"></script>
