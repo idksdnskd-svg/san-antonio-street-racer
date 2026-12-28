@@ -160,7 +160,7 @@ controls = (() => {
     if (!gaze.pitch) return [gaze.yaw, back, up, 0]; const r = Math.hypot(back, up), rest = Math.atan2(up, back), a = clamp(rest + gaze.pitch, .06, 1.25); return [gaze.yaw, r * Math.cos(a), r * Math.sin(a), Math.max(0, -gaze.pitch) * 130];
   }
   document.addEventListener('touchstart', e => {
-    if (mode !== 'touch') return; const on = e.target, small = on.closest?.('.slot,#ring,#sack,#gear,#angle,#online button,#map:not(.big)'); if (small) { e.preventDefault(); startAudio(); if (!small.disabled) small.click(); return; }
+    if (mode !== 'touch') return; const on = e.target, small = on.closest?.('.slot,.use,#ring,#sack,#gear,#angle,#online button,#map:not(.big)'); if (small) { e.preventDefault(); startAudio(); if (!small.disabled) small.click(); return; }
     if (layer() || (on !== cv && !on.closest?.('#bar'))) return; e.preventDefault();
     for (const t of e.changedTouches) { if (t.target !== on) continue; const b = nearest(t); if (!b) continue; mouse.down = false; startAudio(); fingers.set(t.identifier, b); b.classList.add('down'); if (b.dataset.k) keys[b.dataset.k] = true; else if (b === $('gun')) { reach = {id: t.identifier, x: t.clientX, y: t.clientY}; wheel?.down('button'); } else if (b === $('radio')) radioKey.down(); else b.click(); }
   }, {passive: false});

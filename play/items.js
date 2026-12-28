@@ -6,7 +6,7 @@ pack = (() => {
 
   // ---------- What there is. Pictures are drawn around 0, 0 and are about 40 wide ----------
   const ITEMS = {}, define = (id, item) => { ITEMS[id] = {kind: 'gear', max: 9, heal: 0, zip: 0, info: '', ...item}; }; // kind: food is eaten or used up, ammo feeds a gun, gear is only carried
-  // name, price, health, boost, what it says, picture, then the shape and two colors it has in your hand
+  // name, price, health, boost, what it says, picture, then the shape and two colors it has in your hand. An item with sips takes that many goes to finish, and then calls empty()
   const food = (id, [name, price, heal, zip, info, pic, ...hand]) => define(id, {kind: 'food', name, price, heal, zip, info, pic, hand});
   const DRAW = { // [picture] makers for the things that stores sell
     cup: (c, top) => () => { P('#ffffffd0', -10, -14, 10, -14, 7, 17, -7, 17); P(c, -9, -10, 9, -10, 6.4, 15, -6.4, 15); slab(top, -12, -17, 24, 5, 2); R('#fff', 3, -26, 2, 12); },
@@ -38,7 +38,7 @@ pack = (() => {
   const bag = () => save.bag ||= [], find = id => bag().find(q => q.id === id), count = id => find(id)?.n || 0;
   const room = id => { const s = find(id), {max} = ITEMS[id]; return s ? max - s.n : bag().length < MOST ? max : 0; }; // how many more fit
   function add(id, n = 1) { if (!ITEMS[id]) return 0; n = Math.min(n, room(id)); if (n < 1) return 0; const s = find(id); if (s) s.n += n; else bag().push({id, n}); return n; }
-  function take(id, n = 1) { const s = find(id); if (!s || s.n < n) return false; if ((s.n -= n) < 1) bag().splice(bag().indexOf(s), 1); return true; }
+  function take(id, n = 1) { const s = find(id); if (!s || s.n < n) return false; if ((s.n -= n) < 1) bag().splice(bag().indexOf(s), 1); delete s.sips; return true; }
   const row = (id, price = ITEMS[id].price) => { const q = ITEMS[id], n = q.box || 1, fits = room(id) >= n; return {pic: q.pic, name: q.box ? `${q.name}, box of ${q.box}` : q.name, info: q.info + (count(id) ? `. You have ${count(id)}` : ''), button: fits ? 'Buy $' + price : 'Bag is full', off: !fits || save.cash < price, run: () => { save.cash -= price; add(id, n); chime([660, 880]); draw(); }}; }; // a line in a store's menu
   const gunRow = id => { const q = GUNS[id], mine = owns(id); return {pic: q.pic, name: q.name, info: q.info + (q.ammo ? `. Takes ${ITEMS[q.ammo].name.toLowerCase()}` : ''), button: mine ? 'Yours' : 'Buy $' + q.price, off: mine || save.cash < q.price, run: () => { save.cash -= q.price; give(id); if (q.ammo) add(q.ammo, ITEMS[q.ammo].box); chime([523, 659, 880]); say(q.name, `${q.ammo ? 'It comes with one box of ammo. ' : ''}Hold C to change guns.`, 4); draw(); }}; };
 
@@ -49,13 +49,14 @@ pack = (() => {
   function draw() {
     const list = bar(), key = JSON.stringify([list, sel, !!eating]); if (key === shownAs) return; shownAs = key; if (sel >= list.length) sel = -1; box.hidden = !list.length; document.body.classList.toggle('bagged', !!list.length); const at = [...box.children].indexOf(document.activeElement);
     const kids = Array.from({length: SLOTS}, (_, i) => { const s = list[i], b = document.createElement('button'); b.className = 'slot' + (i === sel ? ' on' : ''); b.append(Object.assign(document.createElement('i'), {textContent: i + 1})); if (!s) { b.disabled = true; b.setAttribute('aria-label', `Slot ${i + 1}, empty`); return b; } const q = ITEMS[s.id]; b.append(flat(q.pic, 96)); if (s.n > 1) b.append(Object.assign(document.createElement('b'), {textContent: 'x' + s.n})); b.title = q.name; b.setAttribute('aria-label', `${q.name}, ${s.n} left`); b.setAttribute('aria-pressed', i === sel); b.onclick = e => { i === sel ? use() : pickUp(i); if (e.detail) b.blur(); }; return b; });
-    if (list[sel]) { const b = document.createElement('button'), text = `Use ${ITEMS[list[sel].id].name} (U)`; b.className = 'use'; b.textContent = eating ? 'Eating' : controls?.words(text) ?? text; b.disabled = !!eating; b.onclick = e => { use(); if (e.detail) b.blur(); }; kids.push(b); } box.replaceChildren(...kids); if (at >= 0) box.children[Math.min(at, kids.length - 1)]?.focus();
+    if (list[sel]) { const b = document.createElement('button'), sips = ITEMS[list[sel].id].sips, text = sips ? `Take a sip, ${sips - (list[sel].sips || 0)} left (U)` : `Use ${ITEMS[list[sel].id].name} (U)`; b.className = 'use'; b.textContent = eating ? sips ? 'Drinking' : 'Eating' : controls?.words(text) ?? text; b.disabled = !!eating; b.onclick = e => { use(); if (e.detail) b.blur(); }; kids.push(b); } box.replaceChildren(...kids); if (at >= 0) box.children[Math.min(at, kids.length - 1)]?.focus();
   }
   function pickUp(i) { if (eating || !bar()[i]) return; sel = i === sel ? -1 : i; if (sel >= 0) { me.gun = false; chime([420]); } draw(); }
+  function hold(id) { if (eating || !find(id)) return; let i = bar().findIndex(s => s.id === id); if (i < 0) { const s = find(id); bag().splice(bag().indexOf(s), 1); bag().unshift(s); i = 0; } sel = i; me.gun = false; draw(); } // puts it in your hand, and on the bar if it was not there
   function use() { if (!bar()[sel] || eating || air?.busy() || street?.busy() || me.swim) return; me.gun = false; eating = clock || .001; draw(); }
   function eat(id) { const q = ITEMS[id]; if (!take(id)) return; health = Math.min(1, health + q.heal); me.boost = Math.min(1, me.boost + q.zip); chime([660, 880]); say(q.name, health >= 1 ? 'You are at full health.' : q.heal ? 'That helped. You feel better.' : 'Your boost is full.', 2.5); }
-  function finish() { eating = 0; const s = bar()[sel]; if (!s) return; eat(s.id); if (!find(s.id)) sel = -1; draw(); }
-  function tick() { if (eating && clock - eating > .9) finish(); if (me.gun && sel >= 0) { sel = -1; eating = 0; } draw(); }
+  function finish() { eating = 0; const s = bar()[sel]; if (!s) return; const q = ITEMS[s.id]; if (q.sips) { s.sips = (s.sips || 0) + 1; if (s.sips < q.sips) { chime([520]); return draw(); } take(s.id); q.empty?.(); } else eat(s.id); if (!find(s.id)) sel = -1; draw(); }
+  function tick() { if (eating && clock - eating > .9) finish(); if (me.gun && sel >= 0) { sel = -1; eating = 0; } bars?.tick(); draw(); }
 
   // ---------- The inventory: a grid of everything you have. Pick one to see what it does ----------
   let at = '';
@@ -63,7 +64,7 @@ pack = (() => {
   const pounds = l => `${l.length} ${l.length > 1 ? 'catches' : 'catch'}, worth $${l.reduce((n, f) => n + (f.value || 0), 0)}. ${l.map(f => `${f.name} ${f.lb} lb`).join(', ')}`;
   function things() { // [key, name, how many, picture, what it says, [button, what it does]...]
     const list = owned().map(id => { const q = GUNS[id], now = gun() === q; return {key: 'gun' + id, name: q.name, n: q.ammo ? rounds(q) : '', pic: q.pic, on: now, info: q.info + (q.ammo ? `. ${rounds(q)} ${ITEMS[q.ammo].name.toLowerCase()}` : ''), acts: now ? [] : [['Carry this gun', () => { save.gun = id; reload = Math.max(reload, .3); }]]}; });
-    for (const s of bag()) { const q = ITEMS[s.id]; if (!q) continue; list.push({key: s.id, name: q.name, n: s.n, pic: q.pic, info: q.info, acts: [...(q.kind === 'food' ? [['Use it', () => eat(s.id)]] : []), [q.box ? 'Drop them all' : 'Drop one', () => take(s.id, q.box ? s.n : 1)]]}); }
+    for (const s of bag()) { const q = ITEMS[s.id]; if (!q) continue; list.push({key: s.id, name: q.name, n: s.n, pic: q.pic, info: q.info, acts: [...(q.kind === 'food' ? [q.sips ? ['Hold it', () => hold(s.id), true] : ['Use it', () => eat(s.id)]] : []), [q.box ? 'Drop them all' : 'Drop one', () => take(s.id, q.box ? s.n : 1)]]}); }
     if (save.bait) list.push({key: 'bait', name: 'Shrimp', n: save.bait, pic: () => { for (const [x, y] of [[-8, 3], [7, -5]]) { g.strokeStyle = '#e7906a'; g.lineWidth = 7; g.lineCap = 'round'; g.beginPath(); g.arc(x, y, 7, .6, 4.4); g.stroke(); } }, info: 'Bait. One is used each time you fish', acts: []});
     if (save.weed) list.push({key: 'weed', name: 'Weed', n: save.weed, pic: () => { slab('#cfe8b4', -14, -15, 28, 31, 4); R('#4e8c4a', -14, -15, 28, 7); for (const [x, y] of [[-6, 3], [6, 1], [0, 9]]) C('#5fa257', x, y, 6); }, info: 'Sell it to people with a green dot', acts: []});
     if (save.fish?.length) list.push({key: 'fish', name: 'Fish', n: save.fish.length, pic: water('#b5603a', '#e8c8a4'), info: pounds(save.fish) + '. Sell them at the bait shop or Bass Pro Shops', acts: []});
@@ -74,7 +75,7 @@ pack = (() => {
     if (phone?.shown()) phone.close(); const list = things(), now = list.find(q => q.key === at) || list[0]; at = now.key; openMenu('Inventory', `$${save.cash}`, []);
     const grid = document.createElement('div'), note = document.createElement('div'), acts = document.createElement('div'); grid.className = 'tiles'; note.className = 'about'; acts.className = 'acts'; $('rows').className = 'pack';
     grid.append(...list.map(q => { const b = document.createElement('button'); b.className = 'tile' + (q === now ? ' on' : '') + (q.on ? ' mine' : ''); b.dataset.key = q.key; b.append(flat(q.pic, 96)); if (q.n !== '') b.append(Object.assign(document.createElement('b'), {textContent: q.n})); b.setAttribute('aria-label', q.name + (q.n === '' ? '' : ', ' + q.n)); b.setAttribute('aria-pressed', q === now); b.onclick = () => { at = q.key; show(); }; return b; }));
-    note.append(Object.assign(document.createElement('b'), {textContent: now.name + (now.on ? ', in your hand when you draw' : '')}), now.info); acts.append(...now.acts.map(([text, run]) => Object.assign(document.createElement('button'), {textContent: text, onclick: () => { run(); draw(); hud(); show(); }}))); $('rows').replaceChildren(grid, note, acts);
+    note.append(Object.assign(document.createElement('b'), {textContent: now.name + (now.on ? ', in your hand when you draw' : '')}), now.info); acts.append(...now.acts.map(([text, run, shut]) => Object.assign(document.createElement('button'), {textContent: text, onclick: () => { run(); draw(); hud(); shut ? closeMenu() : show(); }}))); $('rows').replaceChildren(grid, note, acts);
     grid.querySelector('.on').focus({preventScroll: true}); grid.querySelector('.on').scrollIntoView({block: 'nearest'});
   }
   const open = () => !$('menu').hidden && $('rows').className === 'pack', toggle = () => { if (open()) return closeMenu(); if (!$('menu').hidden || air?.busy() || street?.busy() || campus?.busy() || boss?.busy()) return; at = ''; show(); };
@@ -83,5 +84,5 @@ pack = (() => {
   }
   function key(e) { if (e.code === 'KeyI') { toggle(); return true; } const n = /^(?:Digit|Numpad)([1-6])$/.exec(e.code); if (n && bar()[n[1] - 1]) { pickUp(n[1] - 1); return true; } if (e.code === 'KeyU' && bar()[sel]) { use(); return true; } return false; }
   $('sack').onclick = e => { toggle(); e.currentTarget.blur(); };
-  return {ITEMS, GUNS, DRAW, define, arm, food, add, take, count, room, row, gunRow, owned, owns, gun, give, rounds, fire, bullets, bar, held, draw, tick, key, menuKey, toggle, pickUp, use, status: () => me.gun && gun().ammo ? `${gun().name}, ${rounds()} left` : '', fresh: () => { sel = -1; eating = 0; shownAs = ''; draw(); }};
+  return {ITEMS, GUNS, DRAW, define, arm, food, add, take, count, room, row, gunRow, owned, owns, gun, give, rounds, fire, bullets, bar, held, draw, tick, key, menuKey, toggle, pickUp, hold, use, status: () => me.gun && gun().ammo ? `${gun().name}, ${rounds()} left` : '', fresh: () => { sel = -1; eating = 0; shownAs = ''; draw(); }};
 })();
