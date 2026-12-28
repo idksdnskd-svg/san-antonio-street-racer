@@ -3,7 +3,7 @@
 // The friend's page moves the car and yours only says which seat you are in, so everybody near you sees the same thing. rides3d.js draws the passengers.
 // Two things travel with every note in net.js: 'rd' is whose car you are in, which seat, and how far you are, and 'rn' lists who you do not want in your car
 rides = (() => {
-  const WALKING = 0, DOOR = 1, SITTING = 2, NEAR = 95, SLOW = 90 /* a friend has to slow down this much to pick you up */, SIDE = [-1, -1, 1] /* the side each seat's door is on: 1 is the driver's */, KEPT_OUT = 45;
+  const WALKING = 0, DOOR = 1, SITTING = 2, NEAR = 95, SLOW = 90 /* a friend has to slow down this much to pick you up */, SIDE = [-1, -1, 1] /* the side each seat's door is on: 1 is the driver's */, KEPT_OUT = 45, KNOWS = 2 /* the first version of net.js's notes whose players are sure to see passengers */;
   const refused = new Map(); // friends you dropped off, and when they may get in again
   let boarding = null, leaving = null;
   const seatsOf = c => isBike(c) ? 1 : ['pickup', 'c1500', 'sport'].includes(bodyOf(c.kind)) ? 1 : 3, all = () => net?.on() ? net.all() : [], driving = c => c === me ? !me.foot && !me.boat : !c.foot && !c.boat && !c.gone && !c.where;
@@ -21,7 +21,9 @@ rides = (() => {
 
   // ---------- Getting in ----------
   function board() { // F on foot. True when a friend is taking you along
-    const m = reach(), {play, cancel, walk, place, seat, clunk} = street.scene; if (!m || street.busy()) return false; const n = room(m), side = SIDE[n], bike = isBike(m), at = (out, along = -3) => seat(m, side * out, along);
+    const m = reach(), {play, cancel, walk, place, seat, clunk} = street.scene; if (!m || street.busy()) return false;
+    if (m.version < KNOWS) { say(`${m.name} has an older version of the game`, `On their screen you would run behind the car. Ask them to reload the game and join again, then hop in.`, 7); return true; }
+    const n = room(m), side = SIDE[n], bike = isBike(m), at = (out, along = -3) => seat(m, side * out, along);
     const dx = me.x - m.x, dy = me.y - m.y, u = dx * Math.cos(m.a) + dy * Math.sin(m.a), v = (dx * Math.sin(m.a) - dy * Math.cos(m.a)) * side, end = u >= 0 ? 48 : -48, path = []; if (v < 18) { if (Math.abs(u) < 40) path.push(at(Math.min(v, -28), end)); path.push(at(34, end)); } path.push(at(34)); // around the car to the right door
     const lost = () => { if (all().includes(m) && driving(m) && dist(m, me) < 125 && m.v < SLOW * 2 && !unwanted(m)) return false; boarding = null; cancel(); say(`${m.name} drove off`, 'Catch them the next time they stop.', 3); return true; }, step = s => { const go = s.go; s.go = k => { if (!lost()) go.call(s, k); }; return s; };
     street.bye(); if (cozy?.busy()) cozy.clear(); boarding = {m, seat: n, stage: WALKING};
