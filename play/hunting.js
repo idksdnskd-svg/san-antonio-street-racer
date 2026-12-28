@@ -11,16 +11,17 @@ hunting = (() => {
     hog: {name: 'Wild hog', short: 'hog', lb: [70, 320], pay: .8, odds: 18, group: [2, 5], hits: 4, wary: 160, run: 215, wide: 20, fur: '#3f3733', giant: ['Giant hog', 400, 650, 1.1]},
     coyote: {name: 'Coyote', short: 'coyote', lb: [20, 46], pay: 2.2, odds: 11, group: [1, 2], hits: 2, wary: 230, run: 275, wide: 16, fur: '#a08a6c'}};
   const LIMIT = 8, MOST = 11, NEAR = 850, FAR = 1500, GONE = 1950, ONE_IN = 30, SELLER = 'a gun store or Bass Pro Shops', bag = () => save.game ||= [], total = Object.values(KINDS).reduce((s, k) => s + k.odds, 0);
-  let herd = [], next = 0;
+  let herd = [], next = 0, places = null;
 
   // ---------- Where they live ----------
   const wild = p => RURAL(p) && !inTown(p) && !offMap(p, 150) && !campus?.zone(p) && !parks?.onPaving(p) && !inYard(p, 160) && !RUNWAYS.some(k => p.x > k.x0 - 300 && p.x < k.x1 + 300 && p.y > k.y - 400 && p.y < k.y + 800); // open country
-  const clear = p => !near9(p).some(b => Math.abs(b.x - p.x) < b.w + 24 && Math.abs(b.y - p.y) < b.d + 24) && fromShore(p) > 40 && !riverSegs.some(s => within(p, s, 120)), offRoad = p => !segs.some(s => within(p, s, s.w / 2 + 70)), quiet = p => ![...SHOPS, ...LANDMARKS].some(o => Math.abs(o.x - p.x) < 330 && Math.abs(o.y - p.y) < 330) && !onLot(p, 80);
+  const clear = p => !near9(p).some(b => Math.abs(b.x - p.x) < b.w + 24 && Math.abs(b.y - p.y) < b.d + 24) && fromShore(p) > 40 && !riverSegs.some(s => within(p, s, 120)), offRoad = p => !segs.some(s => within(p, s, s.w / 2 + 70)), quiet = (p, q = 330) => !(places ||= [...SHOPS, ...LANDMARKS]).some(o => Math.abs(o.x - p.x) < q && Math.abs(o.y - p.y) < q) && !onLot(p, 80);
+  const SIDES = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]], home = (p, q = 120) => !campus?.near(p, q) && !festival?.inArea(p, q) && !roadside?.at(p, q / 2) && quiet(p, 220) && SIDES.every(([x, y]) => wild({x: p.x + x * q, y: p.y + y * q})); // where an animal may stand: open country, at least q from the city, the small towns, the schools and their sports fields
   function choose() { let n = rand(total); for (const id in KINDS) if ((n -= KINDS[id].odds) < 0) return id; return 'rabbit'; }
   function arrive() { // a group turns up out of reach, ahead of you if you are driving
-    const lead = me.foot ? 0 : 1.6, a = rand(TAU), d = NEAR + rand(FAR - NEAR), at = {x: me.x + me.vx * lead + Math.cos(a) * d, y: me.y + me.vy * lead + Math.sin(a) * d}; if (dist(at, me) < NEAR || !wild(at) || !clear(at) || !offRoad(at) || !quiet(at)) return;
+    const lead = me.foot ? 0 : 1.6, a = rand(TAU), d = NEAR + rand(FAR - NEAR), at = {x: me.x + me.vx * lead + Math.cos(a) * d, y: me.y + me.vy * lead + Math.sin(a) * d}; if (dist(at, me) < NEAR || !home(at, 260) || !clear(at) || !offRoad(at) || !quiet(at)) return;
     const id = choose(), k = KINDS[id], n = k.group[0] + Math.floor(rand(k.group[1] - k.group[0] + 1)), way = rand(TAU);
-    for (let i = 0; i < n && herd.length < MOST; i++) { const p = {x: at.x + (i ? rand(150) - 75 : 0), y: at.y + (i ? rand(150) - 75 : 0)}; if (clear(p) && offRoad(p)) herd.push(born(id, p, way + rand(1) - .5)); }
+    for (let i = 0; i < n && herd.length < MOST; i++) { const p = {x: at.x + (i ? rand(150) - 75 : 0), y: at.y + (i ? rand(150) - 75 : 0)}; if (home(p) && clear(p) && offRoad(p)) herd.push(born(id, p, way + rand(1) - .5)); }
   }
   function born(id, p, a = rand(TAU), giant = Math.random() < 1 / ONE_IN) {
     const k = KINDS[id], big = giant && k.giant, [lo, hi] = big ? [big[1], big[2]] : k.lb, size = Math.pow(Math.random(), 1.7), lb = Math.round((lo + (hi - lo) * size) * 10) / 10, mid = (k.lb[0] + k.lb[1]) / 2;
@@ -39,7 +40,7 @@ hunting = (() => {
     else if (p.alert < clock && !p.graze) go = k.run * .13;
     p.v += (go - p.v) * (1 - Math.exp(-(running ? 6 : 3) * dt)); p.a += clamp(angle(p.want - p.a), -(running ? 6 : 1.8) * dt, (running ? 6 : 1.8) * dt); if (p.v < 1) return;
     const to = {x: p.x + Math.cos(p.a) * p.v * dt, y: p.y + Math.sin(p.a) * p.v * dt}, ahead = {x: p.x + Math.cos(p.a) * 40, y: p.y + Math.sin(p.a) * 40};
-    if (!clear(ahead) || offMap(ahead, 60) || (!running && !offRoad(ahead))) { const turn = (p.shade > .98 ? 1 : -1) * (running ? 7 : 2.5) * dt; p.a += turn; p.want = p.a; if (running) p.bolt = p.a; if (!clear(to) || offMap(to, 60)) return; }
+    if (!home(ahead) || !clear(ahead) || (!running && !offRoad(ahead))) { const turn = (p.shade > .98 ? 1 : -1) * (running ? 7 : 2.5) * dt; p.a += turn; p.want = p.a; if (running) p.bolt = p.a; if (!home(to) || !clear(to)) return; } // not even a frightened one leaves the open country
     p.x = to.x; p.y = to.y; p.step += p.v * dt / (p.id === 'rabbit' ? 7 : p.id === 'turkey' ? 8 : 13);
   }
   function tick(dt) {
