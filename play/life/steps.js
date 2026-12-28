@@ -6,14 +6,14 @@
   const {step, near, placeOf, goalAt, card, talk, skipTo, L} = story, slow = () => Math.hypot(me.vx, me.vy) < 80;
   const wanted = () => { if (!stars()) return false; if (clock > msgUntil) say('Too much heat', 'Lose the police first.', 3); return true; };
 
+  // {meet: 'coach', at: 'field', text, talk: [lines]}: walk up to somebody and press E. Registered before talk, because a step is the first kind that it has a key for
+  step('meet', {goal: s => goalAt(placeOf(s.at))});
   // {talk: [lines]}: a conversation, wherever you are
   step('talk', {start: (s, done) => talk(s.talk, done), task: () => ''});
   // {do: life => {...}}: run some code and move on
   step('do', {start(s, done) { s.do(L()); done(); }});
   // {era: {small, title, words, rows, paint}, day, hour, free}: a full screen card, and a jump ahead in the calendar
   step('era', {start(s, done) { if (s.day != null || s.hour != null) skipTo(s.day ?? L().day, s.hour, s.free); card(typeof s.era === 'function' ? s.era(L()) : s.era, done); }});
-  // {meet: 'coach', at: 'field', text, talk: [lines]}: walk up to somebody and press E
-  step('meet', {goal: s => goalAt(placeOf(s.at))});
   // {go: 'home', text, time, late, foot}: get there. A place inside a building counts once you are in the room
   step('go', {goal: s => goalAt(placeOf(s.go)), tick(s, dt, done) { const p = placeOf(s.go); if (!near(p) || s.foot && !me.foot || !story.indoors(p) && !slow()) return; if (!wanted()) done(); }, marks: s => { const p = placeOf(s.go); return story.indoors(p) || inside || dist(me, p) > 700 ? [] : [{x: p.x, y: p.y}]; }});
   // {get: [{x, y}, ...], text, time, late}: pick things up
