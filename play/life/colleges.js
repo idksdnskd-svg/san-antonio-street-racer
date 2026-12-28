@@ -31,7 +31,7 @@
   // Every school from the hardest to the easiest, each with ok, short (what is missing) and, for grades, free (a full scholarship)
   const offers = (kind, have) => COLLEGES.map(c => { const need = missing(c, kind, have); return {...c, ok: !need, need, free: kind === 'athlete' ? !need : have.grades >= c.study.scholarship}; });
   const JOINED = []; function enroll(id) { // you are going there. Every path calls this once
-    const l = story.L(), c = college(id); l.flags.college = id; l.school = `${c.name}, class of 2031`; if (l.career) l.career.school = id; story.met(c.coach); for (const f of JOINED) f(c, l); return c;
+    const l = story.L(), c = college(id); l.flags.college = id; l.school = `${c.name}, class of 2031`; if (l.career) l.career.school = id; if (l.path === 'athlete') story.met(c.coach); for (const f of JOINED) f(c, l); return c;
   }
   Object.assign(story, {COLLEGES, college, offers, enroll, enrolled: f => JOINED.push(f)});
 }
