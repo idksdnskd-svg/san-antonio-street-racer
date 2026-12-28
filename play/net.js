@@ -44,7 +44,7 @@ net = (() => {
     for (const [key, c] of chans) c.read?.(m, q[key]);
     { const k = obj(q.pk); m.park = q.pk ? Object.assign(m.park || {empty: true, v: 0}, {x: num(k.x, 0, WIDE), y: num(k.y, 0, DEEP), a: num(k.a, -1e4, 1e4), color: m.color, stripe: m.stripe, kind: m.kind}) : null; }
     const quiet = muted.has(m.id), s = obj(q.sh), i = num(s.i, 0, 1e9), new1 = Math.min(3, i - m.shots); m.shots = i;
-    if (new1 > 0 && s.r) { if (m.in && inside) { const x = num(s.x, 0, ROOM_W), y = num(s.y, 0, ROOM_H), a = num(s.a, -1e4, 1e4), up = num(s.u, -3, 3), ray = {a: {x, y}, b: {x: x + Math.cos(a) * 700, y: y + Math.sin(a) * 700}}, h = 36 + up * dist({x, y}, inside); gunshot(.7); inside.shot = {t: clock, x, y, a, up}; if (segDist(inside, ray) < 18 && h > -6 && h < 55) wound({harm: fights(m), mate: m, a, x: inside.x, y: inside.y, room: true}); } }
+    if (new1 > 0 && s.r) { if (m.in && inside) { const x = num(s.x, 0, roomW()), y = num(s.y, 0, roomH()), a = num(s.a, -1e4, 1e4), up = num(s.u, -3, 3), ray = {a: {x, y}, b: {x: x + Math.cos(a) * 700, y: y + Math.sin(a) * 700}}, h = 36 + up * dist({x, y}, inside); gunshot(.7); inside.shot = {t: clock, x, y, a, up}; if (segDist(inside, ray) < 18 && h > -6 && h < 55) wound({harm: fights(m), mate: m, a, x: inside.x, y: inside.y, room: true}); } }
     else if (new1 > 0 && !m.gone && !inside) { const b = {x: num(s.x, 0, WIDE), y: num(s.y, 0, DEEP), a: num(s.a, -1e4, 1e4)}; if (Number.isFinite(s.u)) Object.assign(b, {h: num(s.h, 0, 60), up: num(s.u, -3, 3)}); if (dist(b, me) < 1600) { gunshot(.5); puff(b.x + Math.cos(b.a) * 14, b.y + Math.sin(b.a) * 14, '#ffd23f', .08); bullets.push({...b, life: .55, mate: m, harm: fights(m)}); } }
     { const k = obj(q.ph), i = num(k.i, 0, 1e9), n = Math.floor(num(k.n, 0, 2)); if (i > m.jabs) { m.jabs = i; if ((m.in || !m.gone) && m.foot) { m.fight = {n, at: clock, until: clock + 1.8}; if (k.to === mine && mine && apart(m) < 90) m.aimed = {n, t: clock + BLOWS[n].hit}; } } }
     { const c = obj(q.m), i = num(c.i, 0, 1e9), text = line(c.t, 90); if (i > m.chat) { m.chat = i; if (text && !quiet) { m.words = text; m.wordsUntil = now + 7000; note2(text, m.name); } } }
@@ -56,7 +56,7 @@ net = (() => {
   const roomKey = (p, kind) => p && Number.isFinite(p.x) ? `${kind}@${Math.round(p.x)},${Math.round(p.y)}` : '', myRoom = () => inside ? inside.key ||= roomKey(inside.place, inside.kind.replace(/^home\d$/, 'home')) : '';
   function indoors(m, at) {
     const r = Array.isArray(at.r) && m.where ? at.r : null; m.room = r ? line(r[0], 60) : ''; if (!r) { m.in = null; return; }
-    const x = num(r[1], 0, ROOM_W, 320), y = num(r[2], 0, ROOM_H + 14, 384), act = typeof r[3] === 'string' && /^[a-z]{1,8}$/.test(r[3]) ? r[3] : null; m.spot = {x, y, act, sit: r[4] === 1 ? 1 : 0, lie: r[4] === 2 ? 1 : 0, lift: num(r[5], 0, 60)};
+    const big = ROOMS[m.room.split('@')[0]], x = num(r[1], 0, roomW(big), 320), y = num(r[2], 0, roomH(big) + 14, 384), act = typeof r[3] === 'string' && /^[a-z]{1,8}$/.test(r[3]) ? r[3] : null; m.spot = {x, y, act, sit: r[4] === 1 ? 1 : 0, lie: r[4] === 2 ? 1 : 0, lift: num(r[5], 0, big?.arena ? 200 : 60)};
     m.in = m.room && m.room === myRoom() ? m.in || Object.assign(Object.create(m), {mate: m, x, y, step: 0, boat: null, swim: false, foot: true, hop: 0}) : null;
   }
   function mingle(m, dt) { // once a frame, for a friend in the same room

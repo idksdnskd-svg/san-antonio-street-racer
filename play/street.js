@@ -33,9 +33,9 @@ street = (() => {
     play([far ? {t: .12, begin: () => { put = null; place(front.x, front.y, d.a + Math.PI); }, go: () => {}} : walk([front], 230), {t: .42, begin: () => { latch(); me.act = 'open'; }, go: k => { me.a += angle(d.a + Math.PI - me.a) * .4; gate.ajar = E(k); }}, {t: .42, begin: () => { me.act = null; }, go: k => { const p = out(d, 25 - k * 34); place(p.x, p.y, d.a + Math.PI); fade = clamp(k * 1.7 - .7, 0, 1); }, end: () => { const g = gate; steps = null; put = null; view = null; enter(o, kind, name); inside.gate = g; g.ajar = 1; fade = 1; shut(); }}]); view = doorView(far);
   }
   function leave() { // out through the room's own doors, then out of the building
-    if (steps) return true; if (!inside) return false; const g = inside.gate, near = inside.y > ROOM_H - 70 && Math.abs(inside.x - 320) < 90; talkOver();
+    if (steps) return true; if (!inside) return false; const g = inside.gate, near = inside.y > roomH() - 70 && Math.abs(inside.x - roomW() / 2) < 90; talkOver();
     const outside = () => { leaveRoom(); swing = 0; if (!g) { steps = null; put = null; fade = 0; return; } gate = g; gate.ajar = 1; gate.want = 1; view = doorView(true); const p = out(g, 4); put = null; place(p.x, p.y, g.a); };
-    const list = [{t: near ? .4 : .22, begin: () => { if (near) { latch(); me.a = Math.PI / 2; me.act = 'open'; } }, go: k => { if (near) { swing = E(k); if (k > .45) { me.act = null; me.step += .25; inside.y = Math.min(ROOM_H + 14, inside.y + 1.6); } } fade = near ? clamp(k * 2.4 - 1.4, 0, 1) : k; }, end: outside}];
+    const list = [{t: near ? .4 : .22, begin: () => { if (near) { latch(); me.a = Math.PI / 2; me.act = 'open'; } }, go: k => { if (near) { swing = E(k); if (k > .45) { me.act = null; me.step += .25; inside.y = Math.min(roomH() + 14, inside.y + 1.6); } } fade = near ? clamp(k * 2.4 - 1.4, 0, 1) : k; }, end: outside}];
     if (g) list.push({t: .55, go: k => { const p = out(g, 4 + k * ((g.out || 33) - 4)); place(p.x, p.y, g.a); fade = clamp(1 - k * 2.4, 0, 1); }}, {t: .34, begin: () => { gate.want = 0; }, go: k => { gate.ajar = 1 - E(k); }, end: () => { shut(); gate.ajar = 0; view = null; }});
     const was = {x: me.x, y: me.y}; play(list); put = null; me.x = was.x; me.y = was.y; return true;
   }

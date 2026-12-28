@@ -174,7 +174,7 @@ controls = (() => {
   // The words inside the round buttons: short enough to fit, with the full name kept for screen readers
   const TURN = ['race', 'foot', 'gun', 'sit'].map($);
   function round() {
-    const on = mode === 'touch'; if (on) $('shoot').hidden = me.foot && !me.gun && !me.fishing && !campus?.busy() && !boss?.busy() && !canPunch(); else $('shoot').hidden = false; // Punch and Shoot share the spot where Gas was. It goes away where you can do neither
+    const on = mode === 'touch'; if (on) $('shoot').hidden = me.foot && !me.gun && !me.fishing && !campus?.busy() && !boss?.busy() && !football?.holding() && !canPunch(); else $('shoot').hidden = false; // Punch and Shoot share the spot where Gas was. It goes away where you can do neither
     $('jump').hidden = !on || !(canJump() || me.leap); $('aim').hidden = !on || !sights?.able(); $('aim').classList.toggle('lit', !!sights?.on()); $('aim').setAttribute('aria-pressed', !!sights?.on());
     for (const b of TURN) { if (!on) { b.style.fontSize = ''; b.removeAttribute('aria-label'); continue; } const full = b.textContent.trim(), text = b.id === 'race' && /^Race /.test(full) ? 'Race' : full, long = Math.max(...text.split(' ').map(w => w.length)); b.setAttribute('aria-label', full); b.textContent = text; b.style.fontSize = (long < 6 && text.length < 11 ? 17 : long < 8 && text.length < 17 ? 14 : 11.5) + 'px'; }
   }
