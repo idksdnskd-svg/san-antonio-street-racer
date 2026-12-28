@@ -30,6 +30,7 @@ A 3D open-world driving game that runs in the browser. Plain HTML and JavaScript
 - `play/cars.js` and `play/bikes3d.js`: the 3D cars, and the motorcycles with their riders
 - `play/hunting.js` and `play/hunting3d.js`: the wild animals in the open country, shooting them, picking them up and selling them
 - `play/roadside.js` and `play/roadside3d.js`: the countryside along the freeways: real exits with frontage roads, shops and shopping centers, billboards, wind pumps and pump jacks
+- `play/sports.js` and `play/sports3d.js`: seeing your friends play sports: their moves, the balls they throw, hit and kick, who they play against, and their fishing lines
 - `play/together.js`: the traffic and the car crashes that friends near each other share
 - `play/net.js`: multiplayer. `play/p2p.js` connects players directly to each other through [PeerJS](https://peerjs.com) and its free public matchmaking server
 

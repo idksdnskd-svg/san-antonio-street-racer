@@ -378,7 +378,7 @@ function routeTo(start, end, ban) { // shortest route over the road network
 
 // ---------- Racing ----------
 let race = null, msgUntil = 0, clock = 0, phone = null, story = null, title = null; // phone.js, story.js and menu.js fill in the last three
-const extras = kind => [...(kind === 'folks' ? [...(campus?.folks() || []), ...(candelas?.folks() || []), ...(towns?.folks() || []), ...(boss?.folks() || []), ...(airport?.folks() || []), ...(football?.folks() || []), ...(police?.all() || [])] : []), ...(phone?.[kind]() || []), ...(story?.[kind]() || []), ...(kind === 'cars' ? [...(street?.still() || []), ...(crash?.cars() || []), ...(together?.cars() || [])] : []), ...(net?.[kind]?.() || [])]; // cars, people and boxes they add to the world
+const extras = kind => [...(kind === 'folks' ? [...(campus?.folks() || []), ...(candelas?.folks() || []), ...(towns?.folks() || []), ...(boss?.folks() || []), ...(airport?.folks() || []), ...(football?.folks() || []), ...(sports?.folks() || []), ...(police?.all() || [])] : []), ...(phone?.[kind]() || []), ...(story?.[kind]() || []), ...(kind === 'cars' ? [...(street?.still() || []), ...(crash?.cars() || []), ...(together?.cars() || [])] : []), ...(net?.[kind]?.() || [])]; // cars, people and boxes they add to the world
 function say(title, text = '', secs = 5) { $('msg').replaceChildren(Object.assign(document.createElement('b'), {textContent: title}), controls?.words(text) ?? text); msgUntil = clock + secs; }
 const nearby = () => [...RIVALS, ...traffic].filter(c => dist(c, me) < 230 && !c.crash && !(c.wreck > clock)).sort((a, b) => dist(a, me) - dist(b, me))[0];
 function raceKey(who) {
@@ -502,6 +502,7 @@ let police = null; // police.js fills this in: officers who get out of their car
 let wheel = null, sights = null, vitals = null; // wheel.js, sights.js and health.js fill these in: the weapon wheel, aiming your gun, and your health
 let pack = null, stores = null; // items.js: what you carry and your guns. stores.js: the gun store, Bass Pro Shops, Twin Peaks, Valero and H-E-B
 let street = null; // street.js fills this in: doors, taking cars and talking to strangers
+let sports = null; // sports.js fills this in: seeing your friends play sports
 let ambience = null; // ambience.js fills this in: the city and the wind around you, and your footsteps
 let festival = null; // festival.js fills this in: the Austin City Limits festival, its bands and its crowd
 let football = null; // football.js fills this in: playing catch and watching games, in the Alamodome, on every football field and at the Frost Bank Center
@@ -1014,7 +1015,7 @@ function updateFishing(dt) {
     if (f.won >= 1) { const {name, lb, value} = f.fish, best = lb > (save.best[name] || 0); f.stage = 'show'; f.t = 0; save.fish.push({name, lb, value}); if (best) save.best[name] = lb; say(`${name}, ${lb} lb`, `${best && name !== 'Old boot' ? 'Your biggest yet. ' : ''}Worth $${value} at the bait shop. Cooler: ${save.fish.length} of ${COOLER}.`, 5); }
   } else if (f.stage === 'show' && f.t > 3) stopFishing();
 }
-const floatAt = f => { const k = f.stage === 'reel' || f.stage === 'show' ? f.won * .72 : 0, side = f.stage === 'reel' ? Math.sin(f.t * 1.9) * 26 * (1 - f.won) : 0; return {x: f.x + (me.x - f.x) * k - Math.sin(me.a) * side, y: f.y + (me.y - f.y) * k + Math.cos(me.a) * side}; };
+const floatAt = (f, me) => { const k = f.stage === 'reel' || f.stage === 'show' ? f.won * .72 : 0, side = f.stage === 'reel' ? Math.sin(f.t * 1.9) * 26 * (1 - f.won) : 0; return {x: f.x + (me.x - f.x) * k - Math.sin(me.a) * side, y: f.y + (me.y - f.y) * k + Math.cos(me.a) * side}; };
 const fishPic = (a, b) => () => { g.fillStyle = a; g.beginPath(); g.ellipse(-2, 0, 13, 6, 0, 0, TAU); g.fill(); P(a, 9, 0, 17, -6, 17, 6); g.fillStyle = b; g.beginPath(); g.ellipse(-3, 2.4, 10, 3, 0, 0, TAU); g.fill(); C('#111', -10, -1.5, 1.2); };
 function openBait() {
   const worth = save.fish.reduce((s, f) => s + f.value, 0), cost = [150, 400, 900][save.rod], top = Object.entries(save.best).filter(([n]) => n !== 'Old boot').sort((a, b) => b[1] - a[1])[0];
@@ -1269,7 +1270,7 @@ function loop(now) {
   if (wheel?.open() && !net?.on()) dt *= .25; // time slows down while you pick a gun
   then = now; controls?.tick(now); wheel?.tick(now); sights?.tick(now); clock += dt; frame++; save.played = (save.played || 0) + dt; if (title?.shown()) for (const c of traffic) drive(c, .016); // the city stays busy behind the main menu
   no3d(); if (!in3d()) { net?.tick(); last = now; if (frame % 6 === 0) hud(); return requestAnimationFrame(loop); } // still loading, or nothing to draw with
-  net?.tick(); together?.tick(dt); updateMe(dt); for (const c of traffic) if (c !== race?.foe) drive(c, dt); if (race) updateRace(dt); crash?.tick(dt); runover?.tick(dt); updatePeople(dt); hunting?.tick(dt); updateBullets(dt); updatePolice(dt); vitals?.tick(); updateRob(dt); updateJob(dt); boss?.tick(dt); cities?.tick(dt); football?.tick(dt); festival?.tick(dt); campus?.tick(dt); cozy?.tick(dt); phone?.tick(dt); story?.tick(dt); street?.tick(dt); boats?.tick(dt); gore?.tick(dt); air?.tick(dt); pack?.tick(); towns?.tick(dt); engineSound(); updateRadio(); ambience?.tick(dt); save.time = (save.time + dt / 25) % 24; // one game hour takes 25 seconds
+  net?.tick(); together?.tick(dt); updateMe(dt); for (const c of traffic) if (c !== race?.foe) drive(c, dt); if (race) updateRace(dt); crash?.tick(dt); runover?.tick(dt); updatePeople(dt); hunting?.tick(dt); updateBullets(dt); updatePolice(dt); vitals?.tick(); updateRob(dt); updateJob(dt); boss?.tick(dt); cities?.tick(dt); football?.tick(dt); festival?.tick(dt); campus?.tick(dt); cozy?.tick(dt); phone?.tick(dt); story?.tick(dt); street?.tick(dt); boats?.tick(dt); gore?.tick(dt); air?.tick(dt); pack?.tick(); towns?.tick(dt); sports?.tick(); engineSound(); updateRadio(); ambience?.tick(dt); save.time = (save.time + dt / 25) % 24; // one game hour takes 25 seconds
   if (inside) view3d.room(dt); else view3d.render(dt); phone?.frame($('gl')); view3d.watch(); steady(now - last); last = now;
   { const f = me.fishing?.stage === 'reel' && me.fishing; $('reel').hidden = !f; if (f) { $('load').style.width = f.load * 100 + '%'; $('load').className = f.load > .7 ? 'hot' : ''; $('won').style.width = f.won * 100 + '%'; } }
   if (frame % 12 === 0) renderMap(); if (frame % 6 === 0) hud();
@@ -1315,6 +1316,7 @@ hud(); requestAnimationFrame(loop);
 <script src="peerjs.min.js"></script>
 <script src="p2p.js"></script>
 <script src="net.js"></script>
+<script src="sports.js"></script>
 <script src="runover.js"></script>
 <script src="together.js"></script>
 <script src="story.js"></script>
@@ -1347,4 +1349,5 @@ hud(); requestAnimationFrame(loop);
 <script src="football3d.js"></script>
 <script src="festival3d.js"></script>
 <script src="basketball3d.js"></script>
+<script src="sports3d.js"></script>
 <script src="rooms3d.js"></script></body></html>
