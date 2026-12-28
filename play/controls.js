@@ -26,7 +26,7 @@ controls = (() => {
   // ---------- The list of controls ----------
   const LIST = {
     pad: [['LS', 'Steer, walk'], ['RT', 'Gas. On foot, punch or shoot'], ['RS', 'Look around'], ['LT', 'Brake and reverse. Hold to aim when your gun is drawn'], ['A', 'Race, talk, go in, select'], ['B', 'Drift. On foot, jump, or sit down by a seat. In menus, back'], ['X', 'Hold to boost or run'], ['Y', 'Get in or out'], ['LB', 'Draw gun. Hold for the weapon wheel'], ['RB', 'Next radio station'], ['↑', 'Phone'], ['↓', 'This list'], ['←', 'Pick an item. Hold for inventory'], ['→', 'Use the item'], ['View', 'Map and travel. Hold to clock on or off work'], ['RT, LT', 'On the map, zoom in and out. The right stick moves it'], ['Menu', 'Pause and settings'], ['LS press', 'Players online'], ['RS press', 'Camera close, middle or far']],
-    keyboard: [['W A S D', 'Drive or walk'], ['Shift', 'Boost or run'], ['Space', 'Drift. On foot, punch or shoot'], ['B', 'Jump'], ['E', 'Race, talk, go in'], ['F', 'Get in or out'], ['C', 'Draw gun. Hold for the weapon wheel'], ['Right mouse', 'Hold to aim when your gun is drawn. The left button shoots'], ['Z', 'Camera close, middle or far'], ['X', 'Sit down'], ['1 to 6', 'Pick an item'], ['U', 'Use the item'], ['I', 'Inventory and guns'], ['M', 'Map and travel'], ['+ and −', 'Zoom the map. Scrolling works too, and dragging moves it'], ['P', 'Phone'], ['G', 'Pause and settings'], ['R', 'Next radio station'], ['V', 'Sound on or off'], ['J', 'Clock on or off work'], ['O', 'Players online'], ['T', 'Chat online'], ['Esc', 'Main menu']],
+    keyboard: [['W A S D', 'Drive. On foot, walk forward, back or sideways'], ['Shift', 'Boost or run'], ['Space', 'Drift. On foot, punch or shoot'], ['B', 'Jump'], ['E', 'Race, talk, go in'], ['F', 'Get in or out'], ['C', 'Draw gun. Hold for the weapon wheel'], ['Right mouse', 'Hold to look around. When your gun is drawn it aims, and the left button shoots'], ['Z', 'Camera close, middle or far'], ['X', 'Sit down'], ['1 to 6', 'Pick an item'], ['U', 'Use the item'], ['I', 'Inventory and guns'], ['M', 'Map and travel'], ['+ and −', 'Zoom the map. Scrolling works too, and dragging moves it'], ['P', 'Phone'], ['G', 'Pause and settings'], ['R', 'Next radio station'], ['V', 'Sound on or off'], ['J', 'Clock on or off work'], ['O', 'Players online'], ['T', 'Chat online'], ['Esc', 'Main menu']],
     touch: [['Thumbstick', 'Steer, walk'], ['Drag', 'Look around'], ['Gas', 'Drive'], ['Brake', 'Slow down, then reverse'], ['Boost', 'Go faster. Slide your thumb here from Gas to use both. On foot, run'], ['Drift', 'Slide. On foot, punch or shoot'], ['Jump', 'Jump, on foot'], ['Pink button', 'Race, talk, go in'], ['Purple button', 'Get in or out'], ['Draw gun', 'Tap to draw. Hold for the weapon wheel'], ['Aim', 'Zoom in when your gun is drawn. Tap again to stop'], ['Camera', 'Close, middle or far'], ['Teal button', 'Sit down'], ['Map', 'Tap to travel. Pinch to zoom, drag to move it'], ['Phone', 'Calls, story, shops'], ['Bag', 'Inventory and guns'], ['Gear', 'Pause and settings']]};
   const guiding = () => !$('menu').hidden && !$('guide').hidden;
   function guide(note = '') {
@@ -46,15 +46,14 @@ controls = (() => {
   let held = {};
   function hold(now) { for (const k in held) if (!now[k]) keys[k] = false; for (const k in now) if (now[k]) keys[k] = now[k]; held = {}; for (const k in now) if (now[k]) held[k] = 1; }
   const release = () => hold({});
-  function lean(x, y) { // a stick as keys, from 0 to 1. The camera is behind your back, so pushing sideways walks you around in a curve
-    const out = {left: Math.max(0, -x), right: Math.max(0, x)}; if (!afoot()) return out; if (sights?.on()) return {...out, up: Math.max(0, -y), down: Math.max(0, y)}; if (still()) return {up: Math.min(1, Math.hypot(x, y))}; const chase = !campus?.busy() && !cozy?.busy();
-    out.up = chase && y < .5 ? Math.min(1, Math.max(-y, Math.abs(x) * .8)) : Math.max(0, -y); out.down = chase && y < .5 ? 0 : Math.max(0, y); return out;
+  function lean(x, y) { // a stick as keys, from 0 to 1. In a car the pedals do up and down
+    const out = {left: Math.max(0, -x), right: Math.max(0, x)}; return afoot() ? {...out, up: Math.max(0, -y), down: Math.max(0, y)} : out;
   }
   const dead = (x, y, edge) => { const d = Math.hypot(x, y); if (d < edge) return [0, 0]; const m = Math.min(1, (d - edge) / (1 - edge)) / d; return [x * m, y * m]; };
 
   // ---------- Controller ----------
   const B = {A: 0, B: 1, X: 2, Y: 3, LB: 4, RB: 5, LT: 6, RT: 7, VIEW: 8, MENU: 9, L3: 10, R3: 11, UP: 12, DOWN: 13, LEFT: 14, RIGHT: 15};
-  let was = [], pointer = null, turbo = 0, going = '', seen = false, reeling = false, hopped = false, bagAt = 0, viewAt = 0, armed = false, strolling = false;
+  let was = [], pointer = null, turbo = 0, going = '', seen = false, reeling = false, hopped = false, bagAt = 0, viewAt = 0, armed = false;
   const pads = () => { try { return [...(navigator.getGamepads?.() || [])].filter(p => p?.connected); } catch { return []; } }, find = () => { const all = pads(); return all.find(p => p.mapping === 'standard') || all[0] || null; };
   const press = code => dispatchEvent(new KeyboardEvent('keydown', {code, cancelable: true})), lift = code => dispatchEvent(new KeyboardEvent('keyup', {code}));
   const chatting = () => !$('chat').hidden, layer = () => !$('no3d').hidden ? $('no3d') : !$('finale').hidden ? $('finale') : title?.shown() ? $('title') : !$('talk').hidden ? $('talk') : !$('menu').hidden ? $('menu') : null;
@@ -74,7 +73,7 @@ controls = (() => {
     dot.hidden = false; dot.style.transform = `translate(${pointer.x}px,${pointer.y}px)`; const at = {clientX: pointer.x, clientY: pointer.y, detail: 1, pointerType: 'mouse'}; if (tap) atlas.click(at); else if (x || y || slideX || slideY || pull) $('map').dispatchEvent(new PointerEvent('pointermove', at));
   }
   function readPad(p, now, dt) {
-    const v = i => p.buttons[i]?.value || (p.buttons[i]?.pressed ? 1 : 0), down = i => v(i) > .35, hit = i => down(i) && was[i] === false, [x, y] = dead(p.axes[0] || 0, p.axes[1] || 0, .18), [rx, ry] = p.mapping === 'standard' ? dead(p.axes[2] || 0, p.axes[3] || 0, .18) : [0, 0], fresh = p.buttons.some((b, i) => hit(i)); strolling = false; if (!down(B.LT)) sights?.hold('pad', false); if (armed && !down(B.LB)) { armed = false; lift('KeyC'); } if (fresh || x || y || rx || ry) { seen = true; body.classList.add('padnav'); } if (fresh) startAudio();
+    const v = i => p.buttons[i]?.value || (p.buttons[i]?.pressed ? 1 : 0), down = i => v(i) > .35, hit = i => down(i) && was[i] === false, [x, y] = dead(p.axes[0] || 0, p.axes[1] || 0, .18), [rx, ry] = p.mapping === 'standard' ? dead(p.axes[2] || 0, p.axes[3] || 0, .18) : [0, 0], fresh = p.buttons.some((b, i) => hit(i)); if (!down(B.LT)) sights?.hold('pad', false); if (armed && !down(B.LB)) { armed = false; lift('KeyC'); } if (fresh || x || y || rx || ry) { seen = true; body.classList.add('padnav'); } if (fresh) startAudio();
     const box = layer(), big = atlas?.isBig(), menuing = box || phone?.shown(), playing = mode === 'pad' && !box && !chatting(); let way = down(B.UP) ? 'up' : down(B.DOWN) ? 'down' : down(B.LEFT) ? 'left' : down(B.RIGHT) ? 'right' : '';
     if (!way && box && Math.hypot(x, y) > .5) way = Math.abs(x) > Math.abs(y) ? x < 0 ? 'left' : 'right' : y < 0 ? 'up' : 'down'; let step = ''; if (way !== going) { going = way; step = way; turbo = now + 380; } else if (way && now > turbo) { step = way; turbo = now + 130; }
     if (!big || box) { pointer = null; $('cross').hidden = true; eager = true; } else if (v(B.RT) < .1 && v(B.LT) < .1) eager = false;
@@ -88,7 +87,7 @@ controls = (() => {
     if (big && !menuing) { const squeeze = i => v(i) > .1 ? v(i) : 0; aim(x, y, dt, hit(B.A), rx, ry, eager ? 0 : squeeze(B.RT) - squeeze(B.LT)); if (hit(B.B) || hit(B.VIEW)) bigMap(); return release(); }
     if (wheel?.open()) { // the right stick points at a gun, and letting go of LB takes it. You can keep walking
       wheel.point(rx, ry, .5); if (step === 'left' || step === 'right') wheel.step(step === 'right' ? 1 : -1); if (hit(B.B)) wheel.close();
-      const go = lean(x, y); if (!afoot()) { go.up = v(B.RT); go.down = v(B.LT); } strolling = !!(x || y); return hold(go);
+      const go = lean(x, y); if (!afoot()) { go.up = v(B.RT); go.down = v(B.LT); } return hold(go);
     }
     if ((rx || ry) && !campus?.busy() && !boss?.busy() && !cozy?.busy()) { // the right stick looks around, slowly at first and faster the further you push it
       const quick = Math.hypot(rx, ry); if (sights?.on()) sights.turn(rx * quick * 2.8 * dt, -ry * quick * 1.7 * dt); else { gaze.yaw = angle(gaze.yaw + rx * quick * 3.2 * dt); gaze.pitch = clamp(gaze.pitch + ry * quick * 1.8 * dt, -.55, .8); gaze.idle = 0; }
@@ -98,10 +97,10 @@ controls = (() => {
     }
     if (reeling && !down(B.A)) { reeling = false; lift('KeyE'); }
     if (hit(B.Y)) press('KeyF'); if (hit(B.LB)) { armed = true; press('KeyC'); } if (hit(B.RB)) press('KeyR'); if (hit(B.VIEW)) viewAt = now; if (viewAt && !down(B.VIEW)) { viewAt = 0; press('KeyM'); } else if (viewAt && now - viewAt > 500) { viewAt = 0; press('KeyJ'); } if (hit(B.L3)) press('KeyO'); if (hit(B.R3)) press('KeyZ'); if (hit(B.MENU)) return settings.show(); if (layer()) return release();
-    const now2 = lean(x, y), gas = v(B.RT), stop = v(B.LT); if (afoot()) now2.drift = gas > .35; else { now2.up = gas > .06 ? gas : 0; now2.down = stop > .06 ? stop : 0; now2.drift = down(B.B) && !menuing; } now2.boost = down(B.X); if (!down(B.B)) hopped = false; now2.jump = hopped && afoot(); strolling = !!(x || y); sights?.hold('pad', afoot() && stop > .3); hold(now2);
+    const now2 = lean(x, y), gas = v(B.RT), stop = v(B.LT); if (afoot()) now2.drift = gas > .35; else { now2.up = gas > .06 ? gas : 0; now2.down = stop > .06 ? stop : 0; now2.drift = down(B.B) && !menuing; } now2.boost = down(B.X); if (!down(B.B)) hopped = false; now2.jump = hopped && afoot(); sights?.hold('pad', afoot() && stop > .3); hold(now2);
   }
   addEventListener('gamepadconnected', () => { if (title?.shown()) title.refresh(); else if (mode === 'pad') say('Controller connected', 'Press D-pad down for the controls list.', 4); });
-  addEventListener('gamepaddisconnected', () => { release(); sights?.hold('pad', false); was = []; armed = strolling = false; bagAt = viewAt = 0; wheel?.close(); if (mode !== 'pad' || find()) return; if (title?.shown()) title.refresh(); else if ($('menu').hidden && !story?.talking()) guide('Your controller disconnected, so the game is paused. Turn it back on and press any button.'); });
+  addEventListener('gamepaddisconnected', () => { release(); sights?.hold('pad', false); was = []; armed = false; bagAt = viewAt = 0; wheel?.close(); if (mode !== 'pad' || find()) return; if (title?.shown()) title.refresh(); else if ($('menu').hidden && !story?.talking()) guide('Your controller disconnected, so the game is paused. Turn it back on and press any button.'); });
   for (const type of ['pointermove', 'pointerdown']) addEventListener(type, e => { if (e.isTrusted) body.classList.remove('padnav'); }, true);
 
   // ---------- Phone: the thumbstick shows up wherever your thumb lands on the left side ----------
@@ -125,7 +124,7 @@ controls = (() => {
     if (over === other && !both.has(t.identifier)) { both.set(t.identifier, other); other.classList.add('down'); keys[other.dataset.k] = true; } else if (over === b && both.has(t.identifier)) { both.delete(t.identifier); free(other); }
   }
   const letGo = () => { for (const id of [...fingers.keys()]) raise(id); };
-  // Drag anywhere that is not a button to look around, or use the right stick of a controller. With a controller it swings back behind the car once you drive on, and on foot you walk the way you look
+  // Drag anywhere that is not a button to look around, use the right stick of a controller, or hold the right mouse button. With a keyboard it swings back behind the car once you drive on
   const gaze = {yaw: 0, pitch: 0, id: null, x: 0, y: 0, far: 0, at: 0, idle: 9}, occupied = () => campus?.busy() || boss?.busy() || cozy?.busy() || me.fishing;
   const center = () => { gaze.yaw = gaze.pitch = 0; };
   function look(e) { // true when this finger is for the camera, and not for shooting or a sport
@@ -140,19 +139,21 @@ controls = (() => {
   for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) cv.addEventListener(type, lookAway);
   function swing(dt) { // every frame of the 3D camera: how far you turn toward where you look
     if (gaze.id === null) gaze.idle += dt; if (!gaze.yaw && !gaze.pitch) return 0; if (sights?.on()) { const d = gaze.yaw; gaze.yaw = 0; gaze.pitch *= Math.exp(-13 * dt); me.a += d; return d; } // you aim where you were already looking
-    if (afoot()) { if (!(Math.hypot(...tilt) > 0 || strolling || keys.drift) || occupied()) return 0; const d = gaze.yaw * (1 - Math.exp(-10 * dt)); gaze.yaw -= d; me.a += d; return d; }
-    if (gaze.idle > 1 && gaze.id === null && Math.hypot(me.vx, me.vy) > 40) { const k = Math.exp(-3 * dt); gaze.yaw *= k; gaze.pitch *= k; if (Math.abs(gaze.yaw) + Math.abs(gaze.pitch) < .002) center(); } return 0;
+    if (afoot()) return 0; if (gaze.idle > 1 && gaze.id === null && Math.hypot(me.vx, me.vy) > 40) { const k = Math.exp(-3 * dt); gaze.yaw *= k; gaze.pitch *= k; if (Math.abs(gaze.yaw) + Math.abs(gaze.pitch) < .002) center(); } return 0;
   }
-  // On a phone only a finger drag turns the camera. The thumbstick drives, and on foot it walks you up, down, left or right as you see it on the screen
-  let facing = 0, spot = null; const still = () => mode === 'touch' && !sights?.on() && !occupied(); let wasStill = false;
+  addEventListener('mousedown', e => { if (e.button === 2 && e.target === cv && mode === 'keyboard' && in3d() && !layer() && !occupied() && !sights?.able()) peek = true; }); // with your gun drawn the right button aims instead. sights.js
+  addEventListener('mouseup', e => { if (e.button === 2) peek = false; }); addEventListener('blur', () => { peek = false; });
+  addEventListener('mousemove', e => { if (!peek) return; if (!(e.buttons & 2) || layer() || sights?.on()) { peek = false; return; } gaze.yaw = angle(gaze.yaw + e.movementX * .005); gaze.pitch = clamp(gaze.pitch + e.movementY * .0035, -.55, .8); gaze.idle = 0; });
+  // On a phone only a finger drag turns the camera, and on a controller only the right stick. The other stick drives, and on foot it walks you up, down, left or right as you see it on the screen.
+  // The keyboard walks the same way, but has no stick to look around with, so there the camera comes around slowly while you walk sideways
+  let facing = 0, spot = null, peek = false; const still = () => (mode === 'touch' || mode === 'pad' || afoot()) && !sights?.on() && !occupied(); let wasStill = false;
+  const DRIFT = 1.3, trail = dt => { if (mode === 'touch' || mode === 'pad' || !afoot() || peek) return 0; const x = (+keys.right || 0) - (+keys.left || 0), y = (+keys.down || 0) - (+keys.up || 0); return x ? x / Math.hypot(x, y) * DRIFT * dt : 0; };
   function follow(look, rate, dt) { // every frame of the 3D camera: the way it points now
     const moved = spot && dist(spot, me) > 150; spot = {x: me.x, y: me.y}; // put somewhere new, such as the start of a race: begin behind you
-    if (still()) { if (moved) { look = me.a; center(); } facing = angle(look + gaze.yaw); gaze.yaw = 0; wasStill = true; return facing; }
-    if (wasStill) { wasStill = false; if (sights?.on()) me.a = look; } return look + angle(me.a - look) * (1 - Math.exp(-rate * dt)) + swing(dt); // you aim where you were looking
+    if (still()) { if (moved) { look = me.a; center(); } facing = angle(look + gaze.yaw + trail(dt)); gaze.yaw = 0; wasStill = true; return facing; }
+    if (wasStill) { wasStill = false; if (sights?.on()) me.a = look; } return facing = look + angle(me.a - look) * (1 - Math.exp(-rate * dt)) + swing(dt); // you aim where you were looking
   }
-  function steer(dt) { // turn to walk where the thumbstick points, or to face where you look when you shoot
-    if (!still()) return; const push = Math.hypot(...tilt) > 0; if (push || (keys.drift && !me.fight?.foe)) me.a += angle(facing + (push ? Math.atan2(tilt[0], -tilt[1]) : 0) - me.a) * (1 - Math.exp(-14 * dt));
-  }
+  const ahead = () => still() ? facing : me.a; // the way that pushing the stick up, or pressing W, walks you
   let scale = 1; // the camera angle: how much closer or further away than usual. It glides from one to the next
   function zoom(dt) { const to = [.66, 1, 1.55][settings?.angle() ?? 1]; scale += (to - scale) * (1 - Math.exp(-6 * (dt || .016))); if (Math.abs(to - scale) < .002) scale = to; return scale; }
   function orbit(back, up) { // [turn, distance behind, height, how much higher to look] for a camera that is normally this far back and up
@@ -174,7 +175,7 @@ controls = (() => {
   // The words inside the round buttons: short enough to fit, with the full name kept for screen readers
   const TURN = ['race', 'foot', 'gun', 'sit'].map($);
   function round() {
-    const on = mode === 'touch'; if (on) $('shoot').hidden = me.foot && !me.gun && !me.fishing && !campus?.busy() && !boss?.busy() && !canPunch(); else $('shoot').hidden = false; // Punch and Shoot share the spot where Gas was. It goes away where you can do neither
+    const on = mode === 'touch'; if (on) $('shoot').hidden = me.foot && !me.gun && !me.fishing && !campus?.busy() && !boss?.busy() && !football?.holding() && !canPunch(); else $('shoot').hidden = false; // Punch and Shoot share the spot where Gas was. It goes away where you can do neither
     $('jump').hidden = !on || !(canJump() || me.leap); $('aim').hidden = !on || !sights?.able(); $('aim').classList.toggle('lit', !!sights?.on()); $('aim').setAttribute('aria-pressed', !!sights?.on());
     for (const b of TURN) { if (!on) { b.style.fontSize = ''; b.removeAttribute('aria-label'); continue; } const full = b.textContent.trim(), text = b.id === 'race' && /^Race /.test(full) ? 'Race' : full, long = Math.max(...text.split(' ').map(w => w.length)); b.setAttribute('aria-label', full); b.textContent = text; b.style.fontSize = (long < 6 && text.length < 11 ? 17 : long < 8 && text.length < 17 ? 14 : 11.5) + 'px'; }
   }
@@ -198,6 +199,6 @@ controls = (() => {
     const dt = Math.min(.05, (now - then) / 1000); then = now; const p = find(); if (p) { readPad(p, now, dt); was = p.buttons.map(b => b.pressed || b.value > .35); } else was = [];
     if (trigger) mouse.down = --trigger > 0; if (mode === 'touch') { for (const [id, b] of fingers) if (!showing(b)) raise(id); for (const [id, b] of both) if (!showing(b) || me.foot) { both.delete(id); free(b); } if (layer() || chatting()) { letGo(); release(); } else if (thumb || Object.keys(held).length) hold(lean(...tilt)); }
   }
-  return {tick, set, walk, round, look, follow, still, steer, orbit, zoom, center, words, guide, fill, filled, mode: () => mode, last: () => XBOX ? 'pad' : last || (find() ? 'pad' : matchMedia('(pointer:coarse)').matches ? 'touch' : 'keyboard'), name: () => NAMES[mode], touch: () => mode === 'touch', pad: () => mode === 'pad', ready: () => !!find(), seen: () => seen, canFill: () => !installed,
+  return {tick, set, walk, round, look, follow, still, ahead, orbit, zoom, center, words, guide, fill, filled, mode: () => mode, last: () => XBOX ? 'pad' : last || (find() ? 'pad' : matchMedia('(pointer:coarse)').matches ? 'touch' : 'keyboard'), name: () => NAMES[mode], touch: () => mode === 'touch', pad: () => mode === 'pad', ready: () => !!find(), seen: () => seen, canFill: () => !installed,
     aims: () => !(XBOX && mode === 'pad') && (mode !== 'touch' || !me.foot || me.gun || me.fishing || campus?.busy() || boss?.busy())}; // on a phone, a stray tap on the street does not draw your gun, and on an Xbox neither does the browser's cursor
 })();
