@@ -91,7 +91,8 @@
     carbine: {at: [7.1, .3, 2.9], yaw: -.38, left: [5.4, 1.1, 0], parts: [[unit, '#4a4f3a', -4.1, 1, 0, 2.6, 2.1, 1], [unit, DARK, -1.9, 1.5, 0, 3, .8, .7], [unit, DARK, 1.9, 1.5, 0, 5, 1.6, .95], [unit, '#4a4f3a', 6.8, 1.45, 0, 5.4, 1.35, 1.2], [wheel, DARK, 11.8, 1.5, 0, 6, .32, .32], [wheel, DARK, 14.6, 1.5, 0, 1.2, .45, .45], [unit, DARK, -.1, -.5, 0, 1.2, 2.6, .85, -.2], [unit, STEEL, 2.9, -.5, 0, 1.2, 3, .75, .14], [unit, DARK, 1.6, 2.6, 0, 2.6, .45, .5], [unit, DARK, 9.2, 2.5, 0, .3, .8, .25], [HOOP, DARK, 1.4, .4, 0, .6, .55, .6]]}};
   const turned = new T.Quaternion(), undo = new T.Quaternion(), level = new T.Quaternion(), limb1 = new T.Quaternion(), FWD = new T.Vector3(0, 0, 1), spot = new T.Vector3(), pole = new T.Vector3(), PALM = new T.Vector3(), WRIST = new T.Vector3(), ALONG = new T.Vector3(), MIDDLE = 7.2; // MIDDLE: how high the shoulders are above the waist
   function hold(m, p) { // the last step of a pose. The gun points where you aim whatever the body is doing, and both hands go to it
-    const on = m.aim && p.gun; m.gun.visible = false; if (m.long) m.long.visible = false;
+    const on = m.aim && p.gun; if (m.bat) m.bat.visible = false; m.gun.visible = false; if (m.long) m.long.visible = false;
+    if (m.batting) return holdBat(m, p);
     if (!on) { if (m.grips?.[0].visible) for (const i of [0, 1]) { m.grips[i].visible = false; m.hands[i].visible = !m.fists?.[i].visible; } return; }
     const id = p.hero && GUNS[pack?.gun().id] ? pack.gun().id : 'pistol', G = GUNS[id], tip = p === me ? sights?.tip() || 0 : 0; let gun = m.gun;
     if (id !== 'pistol') { if (m.longId !== id) { if (m.long) { m.chest.remove(m.long); m.long.geometry.dispose(); } m.long = bake(G.parts, hardMat); m.longId = id; m.chest.add(m.long); } gun = m.long; } gun.visible = true;
@@ -101,9 +102,36 @@
     for (const i of [1, 0]) {
       const long = !!G.yaw, side = i ? 1 : -1; if (i) { PALM.set(0, 0, -1); WRIST.set(-1, 0, 0); spot.set(-.1, -.1, .5); } else if (long) { PALM.set(0, 1, 0); WRIST.set(-.72, 0, -.69); spot.set(G.left[0], G.left[1] - 1, G.left[2]); } else { PALM.set(0, 0, 1); WRIST.set(-1, 0, 0); spot.set(G.left[0], G.left[1], G.left[2] - .95); }
       spot.applyQuaternion(turned).add(gun.position); pole.set(-.1, -1, long ? i ? .75 : -.1 : side * .45).applyQuaternion(undo); reachTo(m, i, spot.x, spot.y - MIDDLE, spot.z - side * 4.7, pole.x, pole.y, pole.z);
-      if (!m.hands) continue; m.grips ||= m.elbows.map((e, n) => { const g = bake(FIST(n ? -1 : 1).map(([shape, x, y, z, ...rest]) => [shape, m.skin, x, y + MIDDLE, z, ...rest]), skinMat); e.add(g); return g; });
-      ALONG.crossVectors(PALM, WRIST); const g = m.grips[i]; g.quaternion.setFromRotationMatrix(M1.makeBasis(PALM, WRIST, ALONG)).premultiply(turned).premultiply(limb1.copy(m.arms[i].quaternion).multiply(m.elbows[i].quaternion).invert()); g.position.set(0, -7.4, 0); g.visible = true; m.hands[i].visible = false;
+      clasp(m, i, turned);
     }
+  }
+  function clasp(m, i, from) { // close a hand. PALM is the way the palm faces and WRIST the way back to the arm. from: turns those directions into the chest's
+    if (!m.hands) return; m.grips ||= m.elbows.map((e, n) => { const g = bake(FIST(n ? -1 : 1).map(([shape, x, y, z, ...rest]) => [shape, m.skin, x, y + MIDDLE, z, ...rest]), skinMat); e.add(g); return g; });
+    ALONG.crossVectors(PALM, WRIST); const g = m.grips[i]; g.quaternion.setFromRotationMatrix(M1.makeBasis(PALM, WRIST, ALONG)).premultiply(from).premultiply(limb1.copy(m.arms[i].quaternion).multiply(m.elbows[i].quaternion).invert()); g.position.set(0, -7.4, 0); g.visible = true; m.hands[i].visible = false;
+  }
+
+  // ---------- The baseball bat: both hands stay on the handle, right above left, and the arms follow them through the swing ----------
+  // [seconds after you swing, how far the body is turned toward the pitcher, where the hands are from the middle of the shoulders, which way the bat points around you, how far up it points]. campus.js hits the ball at .09
+  const SWING = [[0, -.42, 5, .4, 5.4, -2.3, 1], [.045, .1, 6.8, -2.2, 2.4, -1.15, .22], [.09, .72, 7.6, -3.9, -4.8, 0, .08], [.15, 1.08, 6.2, -2.6, -7.4, 1.25, .12], [.27, 1.42, -1.6, .8, -7.4, 3.3, .4], [.55, 1.45, -2.2, 1.2, -7.2, 3.55, .5], [.85, .5, 6.4, -.6, -2, 3.8, 1.38], [1.15, -.42, 5, .4, 5.4, TAU - 2.3, 1]], frame = [], NONE = new T.Quaternion(), axis1 = new T.Vector3(), UP = new T.Vector3(0, 1, 0);
+  function swingAt(t) { // a smooth line through the places above
+    const n = SWING.length - 1; if (t >= SWING[n][0]) t = 0; let i = 0; while (SWING[i + 1][0] <= t) i++; const a = SWING[Math.max(0, i - 1)], b = SWING[i], c = SWING[i + 1], d = SWING[Math.min(n, i + 2)], u = (t - b[0]) / (c[0] - b[0]), u2 = u * u, u3 = u2 * u;
+    for (let k = 1; k < 7; k++) frame[k - 1] = .5 * (2 * b[k] + (c[k] - a[k]) * u + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * u2 + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * u3); return frame;
+  }
+  function holdBat(m, p) {
+    if (!m.bat) { const wood = '#d9b27a'; m.bat = bake([[new T.LatheGeometry([[0, 1.6], [.46, 1.6], [.5, 5], [.78, 9], [1.02, 12.5], [1.05, 16], [.86, 17.1], [0, 17.4]].map(q => new T.Vector2(...q)), 16), wood, 0, 0, 0], [new T.CylinderGeometry(.47, .44, 5, 12), '#17161a', 0, -.8, 0], [new T.CylinderGeometry(.78, .78, .5, 14), wood, 0, -3.4, 0]], hardMat); m.chest.add(m.bat); } m.bat.visible = true;
+    const t = clock - (p.actAt || -9), still = t < 0 || t > 1.15, [yaw, x, y, z, around, up] = swingAt(Math.max(0, t)), idle = still ? Math.sin(clock * 3.4) : 0;
+    m.inner.rotation.y = yaw * .35; m.chest.rotation.y = yaw * .65; m.chest.rotation.z = -.1; m.head.rotation.set(0, clamp(1 - yaw, -.35, 1.35), .04); m.inner.position.y -= 1.1; for (const i of [0, 1]) { const side = i ? 1 : -1; m.legs[i].rotation.set(side * -.24, 0, .2); m.knees[i].rotation.z = -.42; }
+    undo.copy(m.inner.quaternion).multiply(m.chest.quaternion).invert(); const lift = up + idle * .05, flat = Math.cos(lift); axis1.set(Math.cos(around) * flat, Math.sin(lift), -Math.sin(around) * flat).applyQuaternion(undo).normalize();
+    m.bat.position.set(x, y + idle * .15, z).applyQuaternion(undo); m.bat.quaternion.setFromUnitVectors(UP, axis1);
+    for (const i of [0, 1]) {
+      const side = i ? 1 : -1; spot.copy(m.bat.position).addScaledVector(axis1, side * 1.1); if (i) pole.set(-.3, -.8, .8); else pole.set(.2, -1, -.35); // the left hand is next to the knob
+      for (let pass = 0; pass < 2; pass++) { // once to learn where the forearm comes from, and again with the palm beside the handle instead of inside it
+        reachTo(m, i, spot.x, spot.y, spot.z - side * 4.7, pole.x, pole.y, pole.z); if (pass) break;
+        WRIST.set(0, -5.8, 0).applyQuaternion(m.arms[i].quaternion); WRIST.z += side * 4.7; WRIST.sub(spot); WRIST.addScaledVector(axis1, -WRIST.dot(axis1)).normalize(); PALM.crossVectors(WRIST, axis1).multiplyScalar(side); spot.addScaledVector(PALM, -.45);
+      }
+      clasp(m, i, NONE);
+    }
+    m.bat.position.y += MIDDLE;
   }
 
   // ---------- Lifting: where the weight is, and arms that reach for it ----------
@@ -169,7 +197,7 @@
   const ease = (v, to, rate, dt) => v + (to - v) * (1 - Math.exp(-rate * dt));
   function pose(m, p) {
     const t = p.step || 0, d = Math.abs(t - m.last), dt = clamp(clock - (m.when ?? clock), 0, .1), moving = d > .002, still = clock + m.seed; m.last = t; m.when = clock; m.swing += ((moving ? 1 : 0) - m.swing) * .22; if (dt > .001) m.run = ease(m.run, clamp((d * 14 / dt - 170) / 80, 0, 1), 8, dt);
-    const q = m.swing, r = m.run, breathe = Math.sin(still * 1.8) * (1 - q), f = p.fishing, lean = (.05 + .17 * r) * q; m.aim = false; if (m.bells) for (const b of m.bells) b.visible = p.act === 'curl' || p.act === 'ohp'; if (p.medal || m.medal) wearMedal(m, p.medal); if (m.rod) m.rod.visible = !!f;
+    const q = m.swing, r = m.run, breathe = Math.sin(still * 1.8) * (1 - q), f = p.fishing, lean = (.05 + .17 * r) * q; m.aim = m.batting = false; if (m.bells) for (const b of m.bells) b.visible = p.act === 'curl' || p.act === 'ohp'; if (p.medal || m.medal) wearMedal(m, p.medal); if (m.rod) m.rod.visible = !!f;
     m.inner.rotation.set(0, 0, -lean); m.inner.position.set(0, Math.abs(Math.cos(t)) * (.8 + .7 * r) * q, 0); m.chest.rotation.set(0, Math.sin(t) * (.13 + .1 * r) * q, breathe * .012); m.head.rotation.set(0, -m.chest.rotation.y + (p.hero ? 0 : Math.sin(still * .45) * Math.sin(still * .17) * .7 * (1 - q)), lean * .7 - .02);
     for (const i of [0, 1]) { const phase = t + i * Math.PI, s = Math.sin(phase); m.legs[i].rotation.set(0, 0, (s * (.52 + .32 * r) + .1 * r) * q); m.knees[i].rotation.z = -Math.max(0, Math.cos(phase)) * (.95 + .75 * r) * q - .05; m.arms[i].rotation.set(i ? -.1 : .1, 0, -s * (.5 + .4 * r) * q + breathe * .03); m.elbows[i].rotation.set(0, 0, .2 + q * (.3 + 1.05 * r)); }
     if (p.wound) bleed(m, p); else if (m.wound) m.wound.visible = false;
@@ -213,7 +241,7 @@
     if (!m.rod) addRod(m); m.rod.visible = true; const cast = f.stage === 'wait' && f.t < .8 && !f.again, k = f.t / .8, held = f.stage === 'reel', shake = held ? Math.sin(clock * 31) * .02 * (f.pull || 0) : 0, tilt = cast ? k < .45 ? lerp(.8, 2.3, k / .45) : lerp(2.3, .55, Math.min(1, (k - .45) / .22)) : f.stage === 'bite' ? .62 + Math.sin(clock * 26) * .05 : held ? 1 + .16 * Math.sin(f.t * 1.7) + shake : f.stage === 'show' ? 1.25 : .72 + Math.sin(still * .9) * .02, bend = cast ? (k < .45 ? .25 : -.35) * (1 - Math.abs(k * 2 - 1)) : f.stage === 'bite' ? -.35 : held ? -.3 - f.load * .75 : -.06;
     m.rod.rotation.z = tilt; for (const j of m.bends) j.rotation.z = bend / 5; m.inner.rotation.z = held ? .1 + .05 * f.load : 0; const lift = (tilt - .72) * .55, wind = held ? clock * 13 : 0; m.arms[1].rotation.set(.5, 0, .62 + lift); m.elbows[1].rotation.set(0, 0, 1.25 + lift * .4); m.arms[0].rotation.set(-.66, 0, .5 + lift + Math.sin(wind) * .05); m.elbows[0].rotation.set(0, 0, 1.2 + lift * .4 + Math.cos(wind) * .1); m.legs[0].rotation.z = .14; m.legs[1].rotation.z = -.12; m.head.rotation.set(0, 0, f.stage === 'show' ? .25 : -.1);
   }
-  // ---------- Sports: the bat, and how each move looks ----------
+  // ---------- Sports: how each move looks ----------
   function seated(m, p) { // small things you do from a chair
     const t = clock - (p.actAt || -9), [L, Rt] = m.arms, [l, e] = m.elbows, fast = Math.sin(clock * 16);
     if (p.act === 'hand') { Rt.rotation.set(.08, 0, 3); e.rotation.z = .1 + Math.sin(clock * 6) * .1; } if (p.act === 'type') { for (const i of [0, 1]) { m.arms[i].rotation.set(0, 0, .85 + fast * (i ? .06 : -.06)); m.elbows[i].rotation.z = .75; } m.head.rotation.z = -.15; }
@@ -233,8 +261,7 @@
     if (p.act === 'bow') { const w = Math.sin(clamp((clock - (p.actAt || -9)) / 1.5, 0, 1) * Math.PI); m.chest.rotation.z = -.95 * w; m.arms[1].rotation.set(0, 0, .9 * w); m.elbows[1].rotation.z = 1.4 * w; return; }
     if (p.act === 'cue') { const w = clamp((clock - (p.actAt || -9)) / .16, 0, 1), u = p.actAt ? (w < 1 ? w : 0) : 0; m.chest.rotation.z = -.7; m.head.rotation.z = .5; m.arms[0].rotation.set(-.1, 0, 2.1); m.elbows[0].rotation.z = .05; m.arms[1].rotation.set(.25, 0, .2 + u * .8 + Math.sin(clock * 2) * .08); m.elbows[1].rotation.z = 1.3; m.legs[0].rotation.z = .3; m.knees[0].rotation.z = -.35; return; }
     if (p.act === 'dance') { const n = (cozy?.moves() || 0) % 4, b = clock * 7.5, s = Math.sin(b), c = Math.cos(b); m.inner.position.y -= Math.abs(s) * 1.1; m.chest.rotation.y = s * .3; m.inner.rotation.y = n === 2 ? clock * 5 : s * .15; for (const i of [0, 1]) { const q = i ? 1 : -1; m.legs[i].rotation.set(q * -.08, 0, .16 + q * s * .32); m.knees[i].rotation.z = -.4 - q * s * .3; if (n === 0) { m.arms[i].rotation.set(q * -.3, 0, .8 + q * s * .7); m.elbows[i].rotation.z = 1.5; } else if (n === 1) { m.arms[i].rotation.set(q * -.35, 0, 2.7 + s * .25); m.elbows[i].rotation.z = .4 + c * .3; } else if (n === 2) { m.arms[i].rotation.set(q * -1.3, 0, .2); m.elbows[i].rotation.z = .3; } else { m.arms[i].rotation.set(q * -.2, 0, i ? 2.4 + s * .5 : .5 - s * .5); m.elbows[i].rotation.z = i ? .1 : 1.2; } } return; }
-    const t = clock - (p.actAt || -9), [L, Rt] = m.arms, [l, e] = m.elbows, u = clamp(t / .28, 0, 1); if (p.act === 'bat' && !m.bat) { m.bat = bake([[new T.CylinderGeometry(.95, .5, 17, 12), '#d9b27a', 0, -14, 0], [new T.CylinderGeometry(.55, .55, 4, 10), '#17161a', 0, -6, 0]], hardMat); m.elbows[1].add(m.bat); } if (m.bat) m.bat.visible = p.act === 'bat';
-    if (p.act === 'bat') { const w = t < .7 ? u : 0, turn = 1.1 - w * 2.6; m.chest.rotation.y = -turn; m.head.rotation.y = turn * .4 + 1.2 * (1 - w); L.rotation.set(-.55, 0, 1.35); l.rotation.set(-.5, 0, .5); Rt.rotation.set(.35, 0, 1.3 + .3 * (1 - w)); e.rotation.set(.3, 0, .5 + .9 * (1 - w)); m.legs[0].rotation.set(-.2, 0, .16); m.legs[1].rotation.set(.2, 0, -.1); m.knees[0].rotation.z = m.knees[1].rotation.z = -.25; return; }
+    const t = clock - (p.actAt || -9), [L, Rt] = m.arms, [l, e] = m.elbows, u = clamp(t / .28, 0, 1); if (p.act === 'bat') { m.batting = true; return; } // hold() puts it in both hands
     if (p.act === 'throw') { const w = t < 1 ? u : 1; m.chest.rotation.y = .7 - w * 1.2; m.inner.rotation.z = -.16 * w; Rt.rotation.set(.1, 0, 2.6 - w * 1.1); e.rotation.z = 1.7 * (1 - w) + .1; L.rotation.set(-.1, 0, 1.2 - w); m.legs[0].rotation.z = .5; m.knees[0].rotation.z = -.4; m.legs[1].rotation.z = -.35; return; }
     if (p.act === 'spin') { L.rotation.set(-1.45, 0, .2); Rt.rotation.set(1.45, 0, .1); e.rotation.z = l.rotation.z = .05; for (const i of [0, 1]) { m.legs[i].rotation.set(i ? .25 : -.25, 0, .35); m.knees[i].rotation.z = -.7; } m.inner.position.y = -1.2; return; }
     if (p.act === 'aim') { L.rotation.set(-.1, 0, 2.2); Rt.rotation.set(.1, 0, 2.3); l.rotation.z = .5; e.rotation.z = .9; for (const i of [0, 1]) { m.legs[i].rotation.z = .35; m.knees[i].rotation.z = -.7; } m.inner.position.y = -1; return; }
