@@ -76,7 +76,7 @@ torta = (() => {
   const speak = words => { if (clock < msgUntil && date.quiet > -8) return; say(date.p.name, words, 4); date.quiet = 13 + rand(12); };
   function follow(dt) { // on foot she walks where you walked, a few steps behind
     const {her, path} = date; if (!me.swim && (!path.length || dist(path.at(-1), me) > 9)) path.push({x: me.x, y: me.y}); while (path.length > 90) path.shift(); if (dist(her, me) > 700 && path.length) Object.assign(her, path[0]);
-    const go = path[0], far = dist(her, me); if (!go || far < 34) { her.a += angle(Math.atan2(me.y - her.y, me.x - her.x) - her.a) * Math.min(1, dt * 5); return; } const d = dist(her, go), v = Math.min(d, clamp(far * 2.4, 90, 300) * dt); her.a += angle(Math.atan2(go.y - her.y, go.x - her.x) - her.a) * Math.min(1, dt * 9); if (d > .01) { her.x += (go.x - her.x) / d * v; her.y += (go.y - her.y) / d * v; her.step += v / 14; } if (d < 7) path.shift();
+    const go = path[0], far = dist(her, me); if (!go || far < 34) { her.a += angle(Math.atan2(me.y - her.y, me.x - her.x) - her.a) * Math.min(1, dt * 5); return; } const d = dist(her, go), v = Math.min(d, clamp(far * 1.6, 40, 300) * dt); her.a += angle(Math.atan2(go.y - her.y, go.x - her.x) - her.a) * Math.min(1, dt * 9); if (d > .01) { her.x += (go.x - her.x) / d * v; her.y += (go.y - her.y) / d * v; her.step += v / strideOf(dt ? v / dt : 0); } if (d < 7) path.shift();
   }
   const beside = c => ({x: c.x - Math.sin(c.a) * 34, y: c.y + Math.cos(c.a) * 34}); // the passenger's side
   function out(dt) {
@@ -157,7 +157,7 @@ torta = (() => {
   // ---------- Every frame ----------
   function tick(dt) {
     if (!dt) return; if ((slow += dt) > .5) { slow = 0; upkeep(); } if (soon.length) { const due = soon.filter(q => clock > q.t); soon = soon.filter(q => clock <= q.t); for (const q of due) q.run(); }
-    if (leaving) { const h = leaving.her; h.act = clock < leaving.t - 12 ? 'wave' : null; if (!h.act) { h.x += Math.cos(h.a) * 60 * dt; h.y += Math.sin(h.a) * 60 * dt; h.step += 60 * dt / 14; } if (clock > leaving.t || dist(h, me) > 900) leaving = null; }
+    if (leaving) { const h = leaving.her; h.act = clock < leaving.t - 12 ? 'wave' : null; if (!h.act) { h.x += Math.cos(h.a) * 60 * dt; h.y += Math.sin(h.a) * 60 * dt; h.step += 60 * dt / 8; } if (clock > leaving.t || dist(h, me) > 900) leaving = null; }
     if (!date) return; if (date.rest && clock > date.rest) { date.rest = 0; date.her.act = null; } if (date.mine && clock > date.mine) { date.mine = 0; me.act = null; }
     if (date.stage === 'dinner' || date.stage === 'view') { const {p} = date; if (date.her.down) return bail('What did you do?', `${p.name} is hurt, and it is your fault.`, 100); if (date.stage === 'dinner' ? inside !== date.indoors : inside || !me.foot) return date.done ? (shut(), date = null) : bail(`${p.name} is still at the table`, 'You walked out in the middle of your date.', 25); if (stars()) return bail('Date over', `${p.name} saw the police and left.`, 20); return; } out(dt);
   }

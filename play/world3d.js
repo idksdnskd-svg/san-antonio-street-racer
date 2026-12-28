@@ -333,6 +333,7 @@
         { const x = H + 10; for (const s of [-1, 1]) k.tube('#8d969b', x + s * 13, 0, 176, 1.8, 2.2, 84, 8); k.box(p.sign, x, 80, 176, 44, 24, 5); k.box('#1b1d22', x, 42, 176, 40, 36, 4); for (const turn of [0, 1]) { const z = 176 + (turn ? -2.8 : 2.8); board(k, p.brand === 'Valero' ? 'VALERO' : 'GAS', p.sign, '#fff', x, 92, z, 42, 21, turn * Math.PI); board(k, 'REG 2.79/MID 3.19/PREM 3.49', '#17181c', '#ffb84a', x, 60, z - (turn ? -.4 : .4), 38, 33, turn * Math.PI); } } continue; }
       if (p.room === 'candelas') { shack(k, H, W); continue; }
       if (['threads', 'crockett'].includes(p.room)) { GFX.tailor.front(k, p, H, {door, board, warm}); continue; }
+      if (p.room === 'gym') { GFX.gym.front(k, p, H, {door, board, warm}); continue; }
       if (['heb', 'basspro', 'twinpeaks', 'guns'].includes(p.room)) { STORE3D.front(k, p, H, {door, board, warm, glassy, planters}); continue; }
       if (p.brand === 'Panera Bread' || p.room === 'jersey') { eatery(k, p, H, W, glassy, doors); continue; }
       const c = p.brand === 'Walmart' ? ['#c3ccd3', '#1c63c7', '#9aa7b1'] : p.brand === 'Target' ? ['#efe9e2', '#cc1f2d', '#cbbfb2'] : ['#cdb893', '#ffd400', '#a8946f'], big = H > 120, tall = big ? 86 : 62; k.box(c[0], 0, 0, 0, W, tall, 70); k.box(c[2], 0, 0, .5, W + 1, 11, 71); k.box(c[2], 0, tall, 0, W + 4, 4, 74); for (let i = 0; i < (big ? 3 : 1); i++) k.box('#a7adb1', -H * .55 + i * H * .55, tall + 4, -10, 26, 12, 20);

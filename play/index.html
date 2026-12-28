@@ -335,7 +335,9 @@ settle(DOWN); for (let cx = SOUTH.x0 + 65; cx < SOUTH.x1; cx += 130) { const nea
   build(1977, [[GUNS, 'DE', 'NB'], [GUNS, 'EJ', 'CN'], [HEB, 'H1', 'H2'], [HEB, 'M2', 'M3'], [HEB, 'SE', 'EC'], [VAL, 'H2', 'H3'], [VAL, 'M1', 'M2'], [VAL, 'HW', 'H1'], [BASS, 'N1', 'N2'], [PEAKS, 'N2', 'N3'],
     [HEB, 'd6', 'n3'], [VAL, 'q5', 'm3'], [BASS, 't2', 'ap'], [PEAKS, 'l1', 'g1'], [GUNS, 'q4', 'e3'], [HEB, 'D22', 'D23'], [VAL, 'D41', 'D42'], [BASS, 'D40', 'D41'], [PEAKS, 'D13', 'D14'], [GUNS, 'D30', 'D31'],
     [HEB, 'Q43', 'Q44'], [VAL, 'Q12', 'Q13'], [BASS, 'Q03', 'Q04'], [PEAKS, 'Q11', 'Q12'], [GUNS, 'Q30', 'Q31'], [HEB, 'R11', 'R12'], [VAL, 'R31', 'R32'], [BASS, 'R01', 'R02'], [PEAKS, 'R42', 'R43'], [GUNS, 'R33', 'R34']]);
+  const GYM = {room: 'gym', brand: 'Armadillo Gym', half: 104, high: 135, dot: '#f2701d', look: ['#33363d', '#1d1f24', '#ff9a4d']}; // gym.js runs these
   build(2026, [[THREADS, 'H3', 'H4'], [THREADS, 'ZM', 'DW'], [THREADS, 'M3', 'M4'], [CROCKETT, 'H1', 'H2'], [CROCKETT, 'DE', 'NB'], [CROCKETT, 'W1', 'M1'], [THREADS, 'd3', 'g3'], [CROCKETT, 'g4', 'q4'], [THREADS, 'D21', 'D22'], [CROCKETT, 'D12', 'D13'], [THREADS, 'Q21', 'Q22'], [CROCKETT, 'Q11', 'Q12'], [THREADS, 'R21', 'R22'], [CROCKETT, 'R12', 'R13']]);
+  build(1903, [[GYM, 'DNE', 'DE'], [GYM, 'M3', 'M4'], [GYM, 'H2', 'H3'], [GYM, 'V1', 'V3'], [GYM, 'F1', 'F3'], [GYM, 'b1', 'b3'], [GYM, 'x2', 'x4'], [GYM, 'd5', 'd6'], [GYM, 'D22', 'D32'], [GYM, 'Q22', 'Q32'], [GYM, 'R22', 'R32']]); // three in San Antonio, then La Vernia, Floresville, New Braunfels, San Marcos, Austin, Dallas, Houston and Harlingen
 }
 
 const cells = new Map(), cellKey = (x, y) => Math.floor(x / 200) * 1000 + Math.floor(y / 200); // quick lookup for collisions
@@ -515,6 +517,7 @@ let crash = null; // crash.js fills this in: what happens to a car when you hit 
 let runover = null; // runover.js fills this in: getting hit by a car while you are on foot
 let police = null; // police.js fills this in: officers who get out of their cars and chase you on foot
 let wheel = null, sights = null, vitals = null; // wheel.js, sights.js and health.js fill these in: the weapon wheel, aiming your gun, and your health
+let gym = null; // gym.js: the gyms, the lifts and what they do for you
 let clothes = null; // clothes.js: everything you can wear, and the clothing stores
 let pack = null, stores = null; // items.js: what you carry and your guns. stores.js: the gun store, Bass Pro Shops, Twin Peaks, Valero and H-E-B
 let torta = null; // torta.js fills this in: the Torta Finder app, and the dates it leads to
@@ -571,13 +574,17 @@ function boxing(dt) { // true while a punch is in the air. Called every frame on
 function thud(n) { if (!au) return; const t = au.ctx.currentTime; note(au.fx, t, 150 - n * 18, .5 + n * .1, .13, 'triangle', .002, 48); hiss(au.fx, t, .3 + n * .08, .07, 'lowpass', 1100); }
 function land(p, n, big) { // a punch connects
   thud(n); const a = me.a, h = 27 * big; puffs.push({x: p.x - Math.cos(a) * 5, y: p.y - Math.sin(a) * 5, color: '#fff3d0', life: .12, full: .12, h, q: 2.2 * big}); if (p.mate || net?.all().includes(p)) { p.hurt = {at: clock, n}; return; }
-  const front = Math.cos(angle(a - p.a)) < 0; p.hurt = {at: clock, n, back: !front, a}; p.blows = (p.blowsAt > clock - 12 ? p.blows || 0 : 0) + 1; p.blowsAt = clock; if (n) gore?.spray(p.x, p.y, 27, a, n * 3, 80, .8); if (police?.has(p)) return police.punched(p, n, a); crime(BLOWS[n].crime);
-  if (p.blows > 2) { p.blows = 0; if (inside) p.down = 1; else p.down = clock + 20; crime(.3); if (gore) gore.floor(p, a); } else if (!inside) scare(p, 6); if (!inside) for (const q of people) if (q !== p && dist(q, me) < 260) scare(q, 4);
+  const front = Math.cos(angle(a - p.a)) < 0, force = gym?.power() || 1; p.hurt = {at: clock, n, back: !front, a, force}; p.blows = (p.blowsAt > clock - 12 ? p.blows || 0 : 0) + force; p.blowsAt = clock; if (n) gore?.spray(p.x, p.y, 27, a, n * 3, 80, .8); if (police?.has(p)) return police.punched(p, n, a, force); crime(BLOWS[n].crime);
+  if (p.blows > 2.99) { p.blows = 0; if (inside) p.down = 1; else p.down = clock + 20; crime(.3); if (gore) gore.floor(p, a); } else if (!inside) scare(p, 6); if (!inside) for (const q of people) if (q !== p && dist(q, me) < 260) scare(q, 4);
 }
+// How fast people get about on foot. 5 units a second is 1 mph, so you walk at 10 and sprint at 20. Lifting weights makes you a little quicker (gym.js)
+const FEET = {walk: 50, run: 100, aim: 40, flee: 80 /* somebody running from trouble */}, INDOORS = 1.45, taller = () => inside && !inside.room.arena ? INDOORS : 1; // rooms are built bigger than the street, and so are the people in them
+const footSpeed = quick => (quick ? FEET.run : FEET.walk) + (gym?.speed() || 0) * (quick ? 1 : .5);
+const strideOf = v => 8 + Math.max(0, v - 100) * .05; // how far you go for one count of step, which swings the legs: longer strides the faster you run
 // Jumping: a quick crouch, up, down, and a bend of the knees as you land. people.js draws it from hop, how high off the ground you are, and leap
 const LEAP = {crouch: .07, up: 142, pull: 480, land: .24}; let sprung = false, wantJump = -9;
 const canJump = () => me.foot && !runover?.busy() && !me.boat && !me.swim && !me.fishing && !me.hidden && !me.act && !race && !street?.busy() && !campus?.busy() && !boss?.busy() && !cozy?.busy() && !air?.busy();
-const spring = (p, speed) => { p.leap = {at: clock, vh: 0, off: false, land: 0, pace: clamp(speed / 270, 0, 1), side: Math.sin(p.step || 0) > 0 ? 1 : -1}; };
+const spring = (p, speed) => { p.leap = {at: clock, vh: 0, off: false, land: 0, pace: clamp(speed / FEET.run, 0, 1), side: Math.sin(p.step || 0) > 0 ? 1 : -1}; };
 function hopping(p, dt) { // moves anyone who is in the middle of a jump: you, and other players online
   const l = p.leap; if (!l) return; if (l.land) { if (clock - l.land > LEAP.land) p.leap = null; return; }
   if (!l.off) { if (clock - l.at < LEAP.crouch) return; l.off = true; l.vh = LEAP.up; } p.hop = (p.hop || 0) + l.vh * dt - LEAP.pull * dt * dt / 2; l.vh -= LEAP.pull * dt; if (p.hop > 0) return; p.hop = 0; l.land = clock;
@@ -585,7 +592,7 @@ function hopping(p, dt) { // moves anyone who is in the middle of a jump: you, a
 }
 function jumping(dt) {
   const want = !!keys.jump; if (want && !sprung) wantJump = clock; sprung = want; if (me.leap && !me.leap.land && me.swim) { me.leap = null; me.hop = 0; }
-  if (clock - wantJump < .15 && (!me.leap || (me.leap.land && clock - me.leap.land > .08)) && !(me.fight && clock - me.fight.at < BLOWS[me.fight.n].t) && canJump()) { wantJump = -9; const moving = keys.up || keys.down || keys.left || keys.right; spring(me, moving ? keys.boost ? 270 : 150 : 0); if (au) hiss(au.fx, au.ctx.currentTime + LEAP.crouch, .07, .12, 'bandpass', 520); }
+  if (clock - wantJump < .15 && (!me.leap || (me.leap.land && clock - me.leap.land > .08)) && !(me.fight && clock - me.fight.at < BLOWS[me.fight.n].t) && canJump()) { wantJump = -9; const moving = keys.up || keys.down || keys.left || keys.right; spring(me, moving ? keys.boost ? FEET.run : FEET.walk : 0); if (au) hiss(au.fx, au.ctx.currentTime + LEAP.crouch, .07, .12, 'bandpass', 520); }
   hopping(me, dt);
 }
 // Walking: the stick or the keys say which way on the screen, and you pick up speed, slow down and turn over a moment. You can move one way while you face another
@@ -596,7 +603,7 @@ function stride(dt, top) { // your speed as [x, y], with your body and legs turn
   const v = top * push * (aimed ? 1 - .2 * Math.abs(Math.sin(way - me.a)) - .4 * Math.max(0, -Math.cos(way - me.a)) : 1), k = 1 - Math.exp(-(push ? 10 : 14) * dt); gait.x += (Math.cos(way) * v - gait.x) * k; gait.y += (Math.sin(way) * v - gait.y) * k; if (!push && Math.hypot(gait.x, gait.y) < 5) gait.x = gait.y = 0;
   const float = me.supine = !!(me.swim && push && y / Math.hypot(x, y) > (me.supine ? .5 : .85)); // straight down in the water is backstroke
   if (!aimed && (near || push || keys.drift)) me.a = angle(me.a + angle((near ? Math.atan2(foe.y - here.y, foe.x - here.x) : way + (float ? Math.PI : 0)) - me.a) * (1 - Math.exp(-12 * dt)));
-  me.step += legs(me, gait.x, gait.y, dt) * Math.hypot(gait.x, gait.y) * dt / 14; me.back = me.swim ? float : Math.cos(Math.atan2(gait.y, gait.x) - me.a) < -.2 && push > 0; return [gait.x, gait.y];
+  const go = Math.hypot(gait.x, gait.y) / taller(); me.step += legs(me, gait.x, gait.y, dt) * go * dt / strideOf(go); me.back = me.swim ? float : Math.cos(Math.atan2(gait.y, gait.x) - me.a) < -.2 && push > 0; return [gait.x, gait.y];
 }
 function legs(p, vx, vy, dt) { // points the hips where you are going while the chest stays where you face. Gives -1 when the legs walk backward. people.js draws it from slant
   const v = Math.hypot(vx, vy); let to = v > 12 ? angle(Math.atan2(vy, vx) - p.a) : 0; const back = Math.abs(to) > (p.reverse ? 1.5 : 1.8); if (v > 12) p.reverse = back; if (back) to = angle(to + Math.PI); p.slant = (p.slant || 0) + (clamp(to, -1.35, 1.35) - (p.slant || 0)) * (1 - Math.exp(-12 * dt)); return p.reverse ? -1 : 1;
@@ -606,7 +613,7 @@ function walkMe(dt) {
   jumping(dt);
   if (street?.hold() || torta?.hold()) return; if (cozy?.hold(dt)) return; if (inside) return walkRoom(dt);
   if (me.fishing) { me.vx = me.vy = 0; return updateFishing(dt); } if (campus?.locks() || boss?.busy()) return; if (me.boat) return boats.drive(dt); // campus.js moves you while you play a sport
-  const wet = !me.hop && (me.under || !roadAt(me)) && inRiver(me), aimed = sights?.on(), v = (market?.pace() || (aimed ? 95 : keys.boost ? 270 : 150) * (market?.quick() || 1)) * (wet ? .62 : 1) * arsenal.pace(); if (wet && !me.swim && !save.swam) { save.swam = true; say('You are swimming', 'Hold run to swim fast. Down is backstroke. Grab any gold coins you see.', 4); } me.swim = wet;
+  const wet = !me.hop && (me.under || !roadAt(me)) && inRiver(me), aimed = sights?.on(), v = (market?.pace() || (aimed ? FEET.aim : footSpeed(keys.boost)) * (market?.quick() || 1)) * (wet ? .62 : 1) * arsenal.pace(); if (wet && !me.swim && !save.swam) { save.swam = true; say('You are swimming', 'Hold run to swim fast. Down is backstroke. Grab any gold coins you see.', 4); } me.swim = wet;
   [me.vx, me.vy] = stride(dt, v);
   if (boxing(dt)) { me.vx *= .3; me.vy *= .3; const s = me.fight.step; if (s && dt) { me.vx += s[0] / dt; me.vy += s[1] / dt; } }
   moveMe(dt); reload -= dt;
@@ -624,7 +631,7 @@ function walkMe(dt) {
 const splash = (x, y, life = .4) => puffs.push({x: x + rand(16) - 8, y: y + rand(16) - 8, color: '#e9f7f8', life, full: life, wet: true});
 const spurt = (x, y, n, up, wide, a = rand(TAU), v = 0) => { for (let i = 0; i < n; i++) { const b = rand(TAU), w = rand(wide), life = .3 + rand(.28); puffs.push({x: x + Math.cos(b) * 2, y: y + Math.sin(b) * 2, vx: Math.cos(b) * w + Math.cos(a) * v, vy: Math.sin(b) * w + Math.sin(a) * v, color: '#f1fbfb', life, full: life, wet: true, up: up * (.4 + rand(.8)), q: .28 + rand(.5)}); } }; // drops thrown up from one place
 function paddle(p, dt) { // moves a swimmer's arms along and splashes where each hand goes in and where the feet kick. people.js draws the arms from the same count
-  const step = p.step || 0, d = Math.abs(step - (p.paddled ?? step)), v = dt ? d * 14 / dt : 0; p.paddled = step; const was = (p.stroke || 0) / TAU; p.stroke = (p.stroke || 0) + d * .58; if (v < 25) return; const now = p.stroke / TAU, quick = v > 130, c = Math.cos(p.a), s = Math.sin(p.a), way = p.back ? -1 : 1;
+  const step = p.step || 0, d = Math.abs(step - (p.paddled ?? step)), v = dt ? d / dt : 0; p.paddled = step; const was = (p.stroke || 0) / TAU; p.stroke = (p.stroke || 0) + d * .58; if (v < 1.5) return; const now = p.stroke / TAU, quick = v > 5.8, c = Math.cos(p.a), s = Math.sin(p.a), way = p.back ? -1 : 1;
   for (const i of [0, 1]) if (Math.floor(now + i / 2) !== Math.floor(was + i / 2)) { const side = (i ? 5 : -5) * way, x = p.x + c * 20 * way - s * side, y = p.y + s * 20 * way + c * side; spurt(x, y, quick ? 9 : 5, quick ? 9 : 5, quick ? 26 : 16, p.a, 14 * way); view3d?.ring?.(x, y, quick ? .34 : .26, .8); if (p === me && au) hiss(au.fx, au.ctx.currentTime, quick ? .07 : .04, .16, 'bandpass', 900 + rand(500)); }
   if (Math.random() < dt * (quick ? 34 : 12)) { const side = rand(8) - 4; spurt(p.x - c * 19 * way - s * side, p.y - s * 19 * way + c * side, quick ? 2 : 1, quick ? 9 : 4, 16, p.a + (p.back ? 0 : Math.PI), 10); }
 }
@@ -656,12 +663,12 @@ function updatePeople(dt) {
   for (let n = 0; n < 12 && people.length < crowd; n++) { const q = newPerson(1000); if (q) people.push(q); }
   people.forEach(p => {
     const d = dist(p, me);
-    if (!p.down && p.hurt && clock - p.hurt.at < .5) { const k = 1 - (clock - p.hurt.at) / .5; p.x += Math.cos(p.hurt.a) * 60 * k * k * dt; p.y += Math.sin(p.hurt.a) * 60 * k * k * dt; bump(p, 12, 26); p.loose = true; return; }
+    if (!p.down && p.hurt && clock - p.hurt.at < .5) { const k = 1 - (clock - p.hurt.at) / .5; p.x += Math.cos(p.hurt.a) * 60 * (p.hurt.force || 1) * k * k * dt; p.y += Math.sin(p.hurt.a) * 60 * (p.hurt.force || 1) * k * k * dt; bump(p, 12, 26); p.loose = true; return; }
     if (!p.down && street?.with(p)) return; if (p.was !== undefined) { p.act = p.was; delete p.was; }
     if (p.down) { if (me.foot && d < 34 && p.cash) { save.cash += p.cash; say('Picked up $' + p.cash, '', 2); p.cash = 0; } return; }
     if (!me.foot && d < 30 && speed > 110) { crime(.3); knock(p, Math.atan2(me.vy, me.vx), speed); me.vx *= .9; me.vy *= .9; return; }
     if (me.gun && d < 260) scare(p, 2); else if (!me.foot && d < 130 && speed > 120 && !onRoad) scare(p, 1); // a car up on the sidewalk
-    p.step += stroll(p, dt) * dt / 14;
+    const v = stroll(p, dt); p.step += v * dt / strideOf(v);
   });
 }
 // A bullet you aimed also climbs or drops: h is how high it is and up how much it climbs for every step forward. The others have neither, and fly flat
@@ -748,7 +755,7 @@ function updatePolice(dt) {
     if (level >= 3 && sees && !me.foot && d < 520 && (c.reload -= dt) < 0) { c.reload = 1.5 - level * .15 + rand(.4); const a = Math.atan2(me.y - c.y, me.x - c.x) + rand(.2) - .1; gunshot(.45); bullets.push({x: c.x, y: c.y, a, life: .5, cop: true}); }
   }
   if (police?.indoors()) holding = false; // not while you are coming out of a door either
-  bust = clamp(bust + (holding ? dt / (me.foot && speed > 200 ? 4 : 2.2) : -dt * .6), 0, 1);
+  bust = clamp(bust + (holding ? dt / (me.foot && speed > 75 ? 4 : 2.2) : -dt * .6), 0, 1);
   if (bust >= 1) arrest();
   raid = !!inside && (active.some(c => dist(c, me) < 420) || !!police?.near(420)); // nobody arrests you indoors. They wait for you outside, and your stars stay until you get away from them
 }
@@ -929,7 +936,7 @@ const roomThing = () => inside.room.items.map(([kind, x, y, w, h, act], item) =>
 function walkRoom(dt) {
   if (campus?.stuck() || (inside.ride && clock - inside.ride < 9)) return;
   const q = inside, aimed = sights?.on(), hitting = boxing(dt); if (hitting) { const s = me.fight.step; if (s) { q.x += s[0]; q.y += s[1]; } }
-  const [vx, vy] = stride(dt, (aimed ? 110 : keys.boost ? 260 : 170) * arsenal.pace() * (hitting ? .3 : 1)), out = vy > 0; q.x += vx * dt; q.y += vy * dt;
+  const [vx, vy] = stride(dt, (aimed ? FEET.aim : footSpeed(keys.boost)) * taller() * arsenal.pace() * (hitting ? .3 : 1)), out = vy > 0; q.x += vx * dt; q.y += vy * dt;
   if (out && q.y > roomH() - 8 && Math.abs(q.x - roomW() / 2) < 42) return street ? street.leave() : leaveRoom();
   for (const [kind, bx, by, w, h] of q.room.items) { if (FLAT.has(kind)) continue;
     const cx = clamp(q.x, bx, bx + w), cy = clamp(q.y, by, by + h), dx = q.x - cx, dy = q.y - cy, d = Math.hypot(dx, dy); if (d > 0 && d < 15) { q.x = cx + dx / d * 15; q.y = cy + dy / d * 15; } else if (!d) q.y = by + h + 15; }
@@ -950,7 +957,7 @@ function roomAction() {
     bait: () => ({label: 'Bait shop', run: openBait}), learn: () => ({label: 'Look closer', run: () => say(inside.name, FACTS[LANDMARKS.indexOf(place)], 7)}), cut: () => ({label: 'Get a haircut', run: openBarber}), outlet: () => ({label: 'Shop the outlets', run: towns.shop}), jobs: () => ({label: 'See jobs', run: openJobs}),
     hoop: () => ({label: 'Shoot a hoop', run: () => { const hit = Math.random() < .55; inside.toss = {t: clock, x: inside.x, y: inside.y, hit}; if (hit) { inside.streak = (inside.streak || 0) + 1; say('Swish!', inside.streak > 1 ? inside.streak + ' in a row.' : 'Nothing but net.', 2); } else { inside.streak = 0; say('Off the rim', 'Try again.', 2); } }}),
     ride: () => ({label: 'Ride the coaster $10', run: () => { if (save.cash < 10) return say('Not enough cash', 'A ride costs $10.', 3); save.cash -= 10; health = 1; inside.ride = clock; say('Hands up!', 'What a ride. You feel great.', 4); }}),
-    sleep: () => ({label: 'Sleep', run: sleep}), stash: () => ({label: 'Open stash', run: openStash}), garage: () => ({label: 'Garage', run: () => openGarage(place)})}[act]?.() || clothes?.action(act, place) || stores?.act(act, place) || cozy?.room() || idle;
+    sleep: () => ({label: 'Sleep', run: sleep}), stash: () => ({label: 'Open stash', run: openStash}), garage: () => ({label: 'Garage', run: () => openGarage(place)})}[act]?.() || clothes?.action(act, place) || gym?.action(act) || stores?.act(act, place) || cozy?.room() || idle;
 }
 function fillUp() { // premium gas: the boost bar fills up three times faster for a while
   if (Math.hypot(me.vx, me.vy) > 60) return say('Pull up to the pump', 'Stop the car first.', 3); if (save.cash < 12) return say('Not enough cash', 'A tank costs $12.', 3);
@@ -996,7 +1003,7 @@ function stopJob() { job = null; say('Clocked off', 'Press J to go back to work.
 function jobKey() { if (race) return; if (job) stopJob(); else if (save.job) startJob(save.job); else say('No job yet', 'Visit the Job Center on Commerce Street, west of downtown.'); }
 function nextTask() {
   Object.assign(job, {stage: 0, hold: 0, path: null, replan: 0});
-  if (job.kind === 'river') { const start = inWater(); job.items = [start]; for (let i = 0; i < 300 && job.items.length < 5; i++) { const p = inWater(); if (dist(p, start) < 900 && job.items.every(q => dist(p, q) > 90)) job.items.push(p); } job.total = job.items.length; job.time = 150; return say('River cleaner', `Swim out and collect ${job.total} pieces of trash.`, 5); }
+  if (job.kind === 'river') { const start = inWater(); job.items = [start]; for (let i = 0; i < 300 && job.items.length < 5; i++) { const p = inWater(); if (dist(p, start) < 900 && job.items.every(q => dist(p, q) > 90)) job.items.push(p); } job.total = job.items.length; job.limit = job.time = 320; return say('River cleaner', `Swim out and collect ${job.total} pieces of trash.`, 5); }
   job.target = job.kind === 'tacos' ? pick(SHOPS.filter(p => p.type === 'store').sort((a, b) => dist(a, me) - dist(b, me)).slice(0, 14)).road : curb(me, 500, 2600); job.who = {shirt: pick(CAR_COLORS), skin: pick(SKIN), hair: pick(HAIR), cut: pick(Object.keys(CUTS)), step: 0, a: 1};
   say(JOBS[job.kind].name, job.kind === 'taxi' ? 'A passenger is waiting. Follow the line and stop beside them.' : 'Pick up the order. Follow the line and stop at the store.', 5);
 }
@@ -1295,7 +1302,7 @@ function hud() {
   $('cops').textContent = !level ? '' : raid ? 'Police waiting outside' : bust > .05 ? 'Being arrested, move!' : hidden < .1 ? 'Police see you' : hidden > COOL_AFTER ? 'Stars fading' : 'Police searching';
   const act = action(); $('race').hidden = !act.label; $('foot').hidden = !!race || !!air?.busy(); $('gun').hidden = !me.foot || !!me.boat || !!air?.busy(); $('foot').textContent = W(inside ? 'Go outside (F)' : me.foot && !me.boat ? (street?.label() || 'Get in') + ' (F)' : isBike(me) && !me.boat ? 'Get off (F)' : 'Get out (F)'); $('gun').textContent = W(me.gun ? 'Put gun away (C)' : 'Draw gun (C)');
   $('shoot').textContent = me.fishing ? 'Reel' : football?.holding() ? 'Throw' : afoot() ? me.gun ? 'Shoot' : 'Punch' : 'Drift'; if (me.fishing) { $('gun').hidden = true; $('foot').textContent = W('Stop fishing (F)'); } if (campus?.busy() || boss?.busy()) { $('gun').hidden = true; $('foot').textContent = W('Leave (F)'); $('shoot').textContent = act.label || 'Wait'; } else if (inside?.room.calm || calm(me)) $('gun').hidden = true; if (festival?.busy()) $('foot').textContent = W('Stop watching (F)'); $('run').textContent = afoot() ? 'Run' : 'Boost'; $('up').textContent = afoot() ? 'Up' : 'Gas'; $('down').textContent = afoot() ? 'Down' : 'Brake';
-  { const alt = me.foot && !race ? cozy?.alt() : null; $('sit').hidden = !alt || !!alt.plain; if (alt) $('sit').textContent = W(alt.label + ' (X)'); if (cozy?.busy()) { $('foot').textContent = W('Get up (F)'); $('gun').hidden = true; } }
+  { const alt = me.foot && !race ? cozy?.alt() : null; $('sit').hidden = !alt || !!alt.plain; if (alt) $('sit').textContent = W(alt.label + ' (X)'); if (cozy?.busy()) { $('foot').textContent = W(['squat', 'dead', 'curl', 'run'].includes(cozy.state()?.mode) ? 'Stop (F)' : 'Get up (F)'); $('gun').hidden = true; } }
   if (market?.busy()) $('foot').textContent = W(market.off());
   if (runover?.busy()) $('foot').hidden = $('gun').hidden = true;
   $('arm').textContent = pack?.status() || ''; $('race').textContent = W(act.label + ' (E)'); controls?.round(); if (clock > msgUntil) $('msg').replaceChildren(); net?.hud();
@@ -1351,6 +1358,7 @@ hud(); requestAnimationFrame(loop);
 <script src="towns.js"></script>
 <script src="interiors.js"></script>
 <script src="clothes.js"></script>
+<script src="gym.js"></script>
 <script src="boss.js"></script>
 <script src="cities.js"></script>
 <script src="peerjs.min.js"></script>
@@ -1378,6 +1386,7 @@ hud(); requestAnimationFrame(loop);
 <script src="bikes3d.js"></script>
 <script src="people.js"></script>
 <script src="clothes3d.js"></script>
+<script src="gym3d.js"></script>
 <script src="stores3d.js"></script>
 <script src="interiors3d.js"></script>
 <script src="world3d.js"></script>
