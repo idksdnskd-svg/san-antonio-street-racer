@@ -168,7 +168,8 @@ const fromShore = p => { const d = dist(p, LAKE); return d - (d > LAKE.top + 200
 const lakeRing = (grow = 0, n = 120) => Array.from({length: n}, (_, i) => { const a = i * TAU / n, q = shore(a) + grow; return {x: LAKE.x + Math.cos(a) * q, y: LAKE.y + Math.sin(a) * q}; });
 const DOCK = LAKE.y - shore(-Math.PI / 2), PIER = [{a: {x: LAKE.x, y: DOCK - 60}, b: {x: LAKE.x, y: DOCK + 330}}, {a: {x: LAKE.x - 90, y: DOCK + 330}, b: {x: LAKE.x + 90, y: DOCK + 330}}];
 const deepWater = p => (riverSegs.some(s => within(p, s, 34)) && !rivers?.onDock(p)) || (fromShore(p) < -45 && !onPier(p));
-const roadAt = p => segs.find(s => within(p, s, s.w / 2 + 12)), onPier = p => p.x > LAKE.x - 130 && p.x < LAKE.x + 130 && PIER.some(s => within(p, s, 24));
+const RAMPS = []; // the freeway exits, their frontage roads and the ways into the shops. roadside.js fills this in
+const roadAt = p => segs.find(s => within(p, s, s.w / 2 + 12)) || RAMPS.find(s => within(p, s, s.w / 2 + 8)), onPier = p => p.x > LAKE.x - 130 && p.x < LAKE.x + 130 && PIER.some(s => within(p, s, 24));
 const inLake = p => fromShore(p) < 0 && !onPier(p), inRiver = p => (riverSegs.some(s => within(p, s, 45)) && !rivers?.onDock(p)) || inLake(p); // any water you can swim or fish in
 
 // ---------- Drawing with rectangles, circles and polygons, and the landmarks ----------
@@ -664,11 +665,12 @@ function arrest() { const had = save.weed; save.weed = 0; caught('Busted', had ?
 const chaseRoute = (c, goal) => pathTo(c, goal).find(n => dist(n, c) > 150) || goal;
 function pathTo(c, goal) { // follow the roads, using whichever ends of each road are quickest
   const nearest = p => segs.reduce((a, b) => segDist(p, a) - a.w / 2 < segDist(p, b) - b.w / 2 ? a : b), from = nearest(c), to = nearest(goal);
-  if (from === to) return [goal];
+  if (from === to) return [...roadside.via(c, goal), goal];
   let best = Infinity, path = [goal];
   for (const a of [from.a, from.b]) for (const b of [to.a, to.b]) {
     const p = [c, ...routeTo(a, b), goal], len = p.slice(1).reduce((sum, n, i) => sum + dist(p[i], n), 0); if (len < best) { best = len; path = p.slice(1); }
   }
+  if (path.length > 1) path.splice(-1, 0, ...roadside.via(path.at(-2), goal)); // off the freeway at the right exit
   return path;
 }
 function spawnCop() {
@@ -1201,7 +1203,7 @@ const guide = () => race ? race.route.slice(race.mine) : job ? job.path || [] : 
 const GOODS = ['#d81e6a', '#ffd23f', '#2fa39b', '#ff7a2f', '#3f62d8', '#f7f1e6', '#7fae4a'];
 function renderMap() {
   mc.setTransform(1, 0, 0, 1, 0, 0); mc.fillStyle = '#cdb27c'; const px = mc.canvas.width; mc.fillRect(0, 0, px, px); const B = (atlas || air)?.frame() || {x: 0, y: 0, s: SIZE}, u = B.s / SIZE; mc.scale(px / B.s, px / B.s); mc.translate(-B.x, -B.y); mc.lineCap = mc.lineJoin = 'round'; parks?.map2d(mc);
-  mc.fillStyle = '#1f8b93'; mc.beginPath(); for (const p of lakeRing(0, 40)) mc.lineTo(p.x, p.y); mc.fill(); for (const w of WATERS) line(mc, w, '#1f8b93', 130); for (const k of RUNWAYS) line(mc, [{x: k.x0, y: k.y}, {x: k.x1, y: k.y}], '#7d776e', 150); for (const s of segs) line(mc, [s.a, s.b], '#54405c', s.w * clamp(.55 + .95 * u, 1.1, 1.5)); if (waypoint()) { line(mc, race ? guide() : [me, ...guide()], '#fff', 190 * u); }
+  mc.fillStyle = '#1f8b93'; mc.beginPath(); for (const p of lakeRing(0, 40)) mc.lineTo(p.x, p.y); mc.fill(); for (const w of WATERS) line(mc, w, '#1f8b93', 130); for (const k of RUNWAYS) line(mc, [{x: k.x0, y: k.y}, {x: k.x1, y: k.y}], '#7d776e', 150); for (const s of segs) line(mc, [s.a, s.b], '#54405c', s.w * clamp(.55 + .95 * u, 1.1, 1.5)); if (u < .6) for (const s of RAMPS) line(mc, [s.a, s.b], '#54405c', s.w); if (waypoint()) { line(mc, race ? guide() : [me, ...guide()], '#fff', 190 * u); }
   const dot = (p, c, r) => { mc.fillStyle = c; mc.beginPath(); mc.arc(p.x, p.y, r * 1.3 * u, 0, TAU); mc.fill(); }, big = $('map').classList.contains('big');
   mc.fillStyle = '#6f8f4a'; mc.fillRect(CAMPUS.x0, CAMPUS.y0, CAMPUS.x1 - CAMPUS.x0, CAMPUS.y1 - CAMPUS.y0 - 120); if (campus) { mc.strokeStyle = '#a8483a'; mc.lineWidth = 90; mc.beginPath(); mc.ellipse(campus.ST.x, campus.ST.y, 760, 370, 0, 0, TAU); mc.stroke(); mc.fillStyle = '#b98a63'; for (const b of campus.solids) mc.fillRect(b.x - b.w, b.y - b.d, b.w * 2, b.d * 2); dot({x: 13350, y: 8900}, '#17161a', 200); dot({x: 13350, y: 8900}, '#f2b51d', 150); }
   mc.strokeStyle = '#b4532f'; mc.lineWidth = 80; mc.beginPath(); mc.ellipse(TRACK.x, TRACK.y, 420, 170, 0, 0, TAU); mc.stroke();
@@ -1215,7 +1217,7 @@ function renderMap() {
 const afoot = () => me.foot && (!me.boat || !!me.fishing); // in a boat you get the pedals of a car, until you start fishing
 function hud() {
   const W = t => controls?.words(t) ?? t; $('shiftrow').hidden = !save.job && !job; $('shift').textContent = job ? 'Clock off' : 'Clock on';
-  document.body.classList.toggle('indoors', !!inside); document.body.classList.toggle('onfoot', afoot()); $('boost').firstElementChild.style.width = me.boost * 100 + '%'; const h = Math.floor(save.time), m = Math.floor(save.time % 1 * 6) * 10; $('road').textContent = `${inside ? inside.name : me.boat ? boats.where() : (!me.under && roadAt(me)?.name) || (rivers?.onDock(me)?.name || (onPier(me) ? 'Calaveras Lake pier' : inLake(me) ? 'In Calaveras Lake!' : inRiver(me) ? 'In the river!' : campus?.zone(me) ? 'East Central High School' : festival?.inArea(me) ? 'Austin City Limits' : dist(me, N.EM) < 1100 ? 'Elmendorf' : TOWNS.find(t => dist(me, t) < t.r)?.name || (dist(me, N.CB) < 800 ? 'Brooks City Base' : parks?.at(me)?.name || cityAt(me)?.name || (parks?.onPaving(me) ? 'San Antonio' : 'Off road'))))}, ${h % 12 || 12}:${m || '00'} ${h < 12 ? 'am' : 'pm'}`;
+  document.body.classList.toggle('indoors', !!inside); document.body.classList.toggle('onfoot', afoot()); $('boost').firstElementChild.style.width = me.boost * 100 + '%'; const h = Math.floor(save.time), m = Math.floor(save.time % 1 * 6) * 10; $('road').textContent = `${inside ? inside.name : me.boat ? boats.where() : (!me.under && roadAt(me)?.name) || (rivers?.onDock(me)?.name || (onPier(me) ? 'Calaveras Lake pier' : inLake(me) ? 'In Calaveras Lake!' : inRiver(me) ? 'In the river!' : campus?.zone(me) ? 'East Central High School' : festival?.inArea(me) ? 'Austin City Limits' : dist(me, N.EM) < 1100 ? 'Elmendorf' : TOWNS.find(t => dist(me, t) < t.r)?.name || (dist(me, N.CB) < 800 ? 'Brooks City Base' : roadside.at(me)?.name || parks?.at(me)?.name || cityAt(me)?.name || (parks?.onPaving(me) ? 'San Antonio' : 'Off road'))))}, ${h % 12 || 12}:${m || '00'} ${h < 12 ? 'am' : 'pm'}`;
   $('score').textContent = !settings?.full() && !race && !job && !story?.busy() ? settings?.off() ? '' : '$' + save.cash : race ? `${left(me, race.mine) <= left(race.foe, race.theirs) ? '1st' : '2nd'}, checkpoint ${race.mine + 1} of ${race.route.length}` : job ? `$${save.cash}, ${JOBS[job.kind].name}\n${job.kind === 'river' ? `${job.items.length} pieces left` : job.stage ? (job.time > 0 ? `Tip runs out in ${Math.ceil(job.time)}s` : 'Late, no tip') : 'Go to the pickup'}` : story?.busy() ? `$${save.cash}, ${story.title()}\n${story.task()}` : `$${save.cash}, ${save.weed} bags of weed${save.fish.length ? `, ${save.fish.length} fish` : ''}${save.game.length ? `, ${save.game.length} game` : ''}\n${save.found.length}/${LANDMARKS.length} sights, ${save.beaten.length}/${RIVALS.length} rivals`;
   $('snd').textContent = save.sound ? 'On' : 'Off'; $('mus').textContent = festival?.on() ? 'Live band' : save.music ? STATIONS[save.radio].name : 'Off';
   $('tune').textContent = save.engine < 5 ? `Tune, $${tuneCost()}` : 'Maxed out'; $('tune').disabled = save.engine >= 5 || save.cash < tuneCost();
@@ -1252,6 +1254,7 @@ $('again3d').onclick = () => { title?.keep(); location.reload(); };
 function welcome() { if (save.mode === 'story') return say('Story mode', 'Answer your phone (P) when it rings, then follow the orange dot.', 6); say('Welcome to San Antonio', controls?.touch() ? 'Gas drives and the thumbstick steers. Drag the screen to look around.' : controls?.pad() ? 'RT is gas and LT is brake. Press D-pad down for every button.' : 'WASD drives, E races, F gets out, M opens the map. Press G for every control.', 7); }
 hud(); requestAnimationFrame(loop);
 </script>
+<script src="roadside.js"></script>
 <script src="campus.js"></script>
 <script src="rivers.js"></script>
 <script src="boats.js"></script>
@@ -1306,6 +1309,7 @@ hud(); requestAnimationFrame(loop);
 <script src="boats3d.js"></script>
 <script src="hunting3d.js"></script>
 <script src="towns3d.js"></script>
+<script src="roadside3d.js"></script>
 <script src="austin3d.js"></script>
 <script src="airport3d.js"></script>
 <script src="football3d.js"></script>
