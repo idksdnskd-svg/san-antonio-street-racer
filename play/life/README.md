@@ -10,6 +10,7 @@ The player starts at Mom's house as a high school senior and picks a path: Athle
 | `life.js` | The engine: calendar, money, bills, stats, texts, conversations, missions, saving |
 | `steps.js` | The kinds of steps a mission is made of |
 | `phone.js` | Career, Messages, Contacts, Bank, Calendar and Statistics |
+| `colleges.js` | The six universities: what it takes to get in, campus, stadium, colours and recruiter |
 | `opening.js` | The three paths, Mom's house, the first bills, the first scene, Mom and Natalie |
 | `football.js` | Drills, story games, quarterback rating and college interest |
 | `homes.js` | Homes: renting, loans, eviction, decorating and the Real Estate app |
@@ -42,14 +43,16 @@ Make one new file, such as `street1.js`, and load it in `play/index.html` in the
 
 **More.** `story.side(mission)` for things you can do any time, `story.talkTo(id, {talk, miss})` for small talk, `story.event({...})` for texts with choices, `story.bill({...})`, `story.dates.push(l => [...])` for the calendar, `story.careerCards` and `story.statCards` for the phone, and `story.skipTo(day, hour, free)` to move the calendar.
 
+**Colleges.** `story.COLLEGES` lists all six from the hardest to the easiest: `ut`, `tcu`, `smu`, `uh`, `utsa`, `txst`. `story.offers('athlete', {rating, interest})` or `story.offers('study', {grades})`, with grades out of 4, gives each one with `ok`, `need` (what is missing, in words) and `free` (a full scholarship). `story.enroll(id)` signs you up and sets `l.flags.college` and `l.school`. `story.college()` is where you go. `story.enrolled((college, l) => {...})` runs when somebody signs up. Each school also has the places `campus-ut` and `stadium-ut`, with its own id. Never write a school's name, colours or city in a chapter: read them from the list.
+
 ## Homes
 
-`l.home` is the id of the place where you live, and it works in every step: `{go: l.home}` or `{meet: 'dre', at: l.home}`. The kinds, from the smallest: `mom`, `dorm`, `budget`, `standard`, `luxury`, `starter`, `suburban`, `mansion`. Homes to rent are in `RENTALS` in `homes.js` (`sa-budget`, `sa-standard`, `sa-luxury`, `dorm-ut`, `atx-…`, `dorm-txst`, `sm-…`, `dal-…`, `hou-…`, `rgv-budget`), and houses are `house-1` to `house-21`.
+`l.home` is the id of the place where you live, and it works in every step: `{go: l.home}` or `{meet: 'dre', at: l.home}`. The kinds, from the smallest: `mom`, `dorm`, `budget`, `standard`, `luxury`, `starter`, `suburban`, `mansion`. Homes to rent are in `RENTALS` in `homes.js` (`sa-budget`, `sa-standard`, `sa-luxury`, `utsa-budget`, `atx-…`, `sm-…`, `dal-…`, `smu-budget`, `fw-…`, `hou-…`, `uh-budget`, `rgv-budget`), every college has a dorm (`dorm-ut`, `dorm-tcu` and so on), and houses are `house-1` to `house-21`.
 
 - `{home: ['dorm', 'budget'], city: ['Austin', 'San Marcos'], text}` is a step that waits until you live somewhere that fits. The player picks it in the Real Estate app and pays the first month. `home` can be a kind, an id, `'any'`, a list, or a function of the home. `city` can be left out.
 - `story.homes.set('sa-budget')` moves you without asking and without charging. Rent starts at least 20 days later, on the first of the month.
 - `story.homes.now()`, `.kind()`, `.city()` and `.atLeast('luxury')` say where you live. `.late()` is null, or `{days, owed}` when the rent is late. After ten late days you move to a house you own, or back to Mom, and `l.homes.lost` is `{id, day}`. `story.homes.moved.push(home => ...)` runs after every move.
-- A dorm is only for students. Set `l.flags.college` to `'ut'` or `'txst'`, `l.flags.housingPaid = true` if a scholarship covers the dorm, and `l.flags.alum = true` when college is over.
+- A dorm is only for students. `story.enroll(id)` makes you one. Set `l.flags.housingPaid = true` if a scholarship covers the dorm, and `l.flags.alum = true` when college is over.
 
 ## Rules every chapter keeps
 
@@ -67,6 +70,6 @@ Make one new file, such as `street1.js`, and load it in `play/index.html` in the
 | --- | --- |
 | The opening and the choice | Done |
 | Athlete 1: Friday Night Lights | Done |
-| Athlete 2 onward: college, the draft, the pros | To do. `l.career.school` is `'ut'` or `'txst'` |
+| Athlete 2 onward: college, the draft, the pros | To do. `story.college()` is one of six schools |
 | Gangbanger | To do. Picking it gives free roam with the calendar, bills and phone |
 | Businessman | To do. The same |

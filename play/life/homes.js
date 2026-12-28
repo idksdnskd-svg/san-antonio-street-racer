@@ -10,7 +10,7 @@
   const KINDS = {
     mom: {name: "Mother's house", rent: 0, comfort: 1}, dorm: {name: 'College dorm', rent: 500, comfort: 1}, budget: {name: 'Budget apartment', rent: 750, comfort: 1}, standard: {name: 'Standard apartment', rent: 1250, comfort: 3}, luxury: {name: 'Luxury apartment', rent: 3000, comfort: 6},
     starter: {name: 'Starter house', price: 150000, comfort: 4}, suburban: {name: 'Suburban house', price: 350000, comfort: 6}, mansion: {name: 'Luxury mansion', price: 1500000, comfort: 9}}, ORDER = Object.keys(KINDS), RENTED = ['dorm', 'budget', 'standard', 'luxury'];
-  const student = id => l => l.flags.college === id && !l.flags.alum; // flags.college is 'ut' or 'txst'. flags.alum: you are done with college, so the dorm wants its room back
+  const student = id => l => l.flags.college === id && !l.flags.alum; // flags.college is one of the ids in colleges.js. flags.alum: you are done with college, so the dorm wants its room back
 
   // ---------- Places to rent. at: the closest apartment building to this spot is the one you live in ----------
   const plain = {skin: 'panel', wall: '#cfc3a8', trim: '#8a6a4a', pal: {wood: '#a98357', dark: '#5b4330', top: '#ddd5c4', accent: '#6f7f52', soft: '#7a5f52', quilt: '#6f7f52'}}, nice = {skin: 'shiplap', wall: '#c4d2d6', trim: '#3f5a6b', pal: {wood: '#b08455', dark: '#3f4a52', top: '#efece4', accent: '#3f6f8a', soft: '#3f6f8a', quilt: '#d08a3f'}}, high = {skin: 'panel', wall: '#d8d2c6', trim: '#23272d', back: 'slat', pal: {wood: '#6b4a34', dark: '#1f2226', top: '#f4f2ee', accent: '#c9983a', soft: '#2f3f52', quilt: '#2f3f52', headboard: '#2f3f52', felt: '#24465f'}};
@@ -18,11 +18,9 @@
     {id: 'sa-budget', kind: 'budget', city: 'San Antonio', name: 'Zarzamora Flats', at: [3703, 6945], tier: 0, inside: plain, info: 'Thin walls, good tacos downstairs, and ten minutes from Mom.'},
     {id: 'sa-standard', kind: 'standard', city: 'San Antonio', name: 'Southtown Station', at: [5653, 7481], tier: 1, inside: nice, info: 'Two rooms, a real kitchen, and you can walk to the River Walk.'},
     {id: 'sa-luxury', kind: 'luxury', city: 'San Antonio', name: 'Pearl Residences', at: [5386, 4614], tier: 2, inside: high, info: 'A doorman, a pool table, and neighbors with very quiet cars.'},
-    {id: 'dorm-ut', kind: 'dorm', city: 'Austin', name: 'Longhorn Hall', dorm: 'ut', tier: 0, color: '#bf5700', if: student('ut'), info: 'On campus, next to the UT Tower. Bring shower shoes.'},
     {id: 'atx-budget', kind: 'budget', city: 'Austin', name: 'Hyde Park Walk-Ups', at: [45560, 840], tier: 0, inside: plain, info: 'Third floor, no elevator, and one very loud air conditioner.'},
     {id: 'atx-standard', kind: 'standard', city: 'Austin', name: 'East Austin Commons', at: [47911, 4217], tier: 1, inside: nice, info: 'Everybody here is in a band. Some of the bands are good.'},
     {id: 'atx-luxury', kind: 'luxury', city: 'Austin', name: 'Capitol View Tower', at: [47906, 2280], tier: 2, inside: high, info: 'You can see the Capitol from the bathtub.'},
-    {id: 'dorm-txst', kind: 'dorm', city: 'San Marcos', name: 'Bobcat Hall', at: [33748, 3573], tier: 0, color: '#501214', if: student('txst'), info: 'Down the hill from campus, close enough to the river to skip class.'},
     {id: 'sm-budget', kind: 'budget', city: 'San Marcos', name: 'River Bend Apartments', at: [34162, 3573], tier: 0, inside: plain, info: 'Half the building floats the river on Fridays.'},
     {id: 'sm-standard', kind: 'standard', city: 'San Marcos', name: 'The Square Lofts', at: [34560, 3573], tier: 1, inside: nice, info: 'Brick walls and a view of the courthouse square.'},
     {id: 'dal-budget', kind: 'budget', city: 'Dallas', name: 'Fair Park Flats', at: [71178, 3587], tier: 0, inside: plain, info: 'You can smell the corn dogs in October.'},
@@ -31,7 +29,16 @@
     {id: 'hou-budget', kind: 'budget', city: 'Houston', name: 'Bayou Bend Apartments', at: [60904, 17349], tier: 0, inside: plain, info: 'The pool is green. They say it is meant to be.'},
     {id: 'hou-standard', kind: 'standard', city: 'Houston', name: 'Midtown Station', at: [59210, 16832], tier: 1, inside: nice, info: 'Good light, a balcony, and a train you will never take.'},
     {id: 'hou-luxury', kind: 'luxury', city: 'Houston', name: 'Galleria Tower', at: [59598, 17359], tier: 2, inside: high, info: 'Cold air, tall windows, and valet parking for your truck.'},
-    {id: 'rgv-budget', kind: 'budget', city: 'Harlingen', name: 'Jackson Street Rooms', at: [18446, 34827], tier: 0, inside: plain, info: 'Above a bakery. You wake up hungry every day.'}];
+    {id: 'rgv-budget', kind: 'budget', city: 'Harlingen', name: 'Jackson Street Rooms', at: [18446, 34827], tier: 0, inside: plain, info: 'Above a bakery. You wake up hungry every day.'},
+    // Student apartments, close to each campus. Anybody can rent one
+    {id: 'utsa-budget', kind: 'budget', city: 'San Antonio', name: 'Roadrunner Village', at: [3967, 978], tier: 0, inside: plain, info: 'Up the road from UTSA. Somebody is always grilling by the pool.'},
+    {id: 'smu-budget', kind: 'budget', city: 'Dallas', name: 'Mockingbird Flats', at: [72733, 1877], tier: 0, inside: plain, info: 'Close enough to SMU to hear the band practice, which is not always good news.'},
+    {id: 'uh-budget', kind: 'budget', city: 'Houston', name: 'Third Ward Terrace', at: [62862, 16967], tier: 0, inside: plain, info: 'Down the street from the University of Houston. The food truck knows your name by October.'},
+    {id: 'fw-budget', kind: 'budget', city: 'Fort Worth', name: 'Berry Street Flats', at: [66745, 6039], tier: 0, inside: plain, info: 'Two blocks from TCU, above a record store that never seems to open.'},
+    {id: 'fw-standard', kind: 'standard', city: 'Fort Worth', name: 'Stockyard Lofts', at: [66362, 4475], tier: 1, inside: nice, info: 'Brick walls, tall windows, and a cow walks by twice a day.'}];
+  // Every university has a dorm on its campus. Its color and city come from colleges.js
+  const DORMS = {ut: ['Longhorn Hall', 'On campus, next to the UT Tower. Bring shower shoes.'], tcu: ['Purple Hall', 'Everything in it is purple. The carpet is purple. You get used to it.'], smu: ['Hilltop Hall', 'White columns outside, bunk beds inside.'], uh: ['Cougar Hall', 'The air conditioning has two settings: off and winter.'], utsa: ['Roadrunner Hall', 'Twenty minutes from Mom. She has already asked for a key.'], txst: ['Bobcat Hall', 'Down the hill from campus, close enough to the river to skip class.', [33748, 3573]]};
+  RENTALS.push(...story.COLLEGES.map(c => ({id: 'dorm-' + c.id, kind: 'dorm', city: c.city, name: DORMS[c.id][0], info: DORMS[c.id][1], at: DORMS[c.id][2], dorm: c.id, tier: 0, color: c.main, if: student(c.id)})));
 
   // ---------- Houses for sale: the same ones as in the rest of the game, at the prices of a grown-up life ----------
   const kindOf = p => p.tier > 2 ? 'mansion' : p.tier > 1 ? 'suburban' : 'starter', LEAST = {starter: 3000, suburban: 5800, mansion: 9500}, near5 = n => Math.round(n / 5000) * 5000;
