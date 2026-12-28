@@ -6,13 +6,13 @@ story.athlete = (() => {
   const mark = name => LANDMARKS.find(l => l.name === name), S = id => schools.SCHOOLS.find(s => s.id === id), team = id => { const s = S(id); return [s.team, s.main, '#f4f1ea', s.hue]; }, on = l => l.path === 'athlete' && !!l.career?.school;
 
   // ---------- The colleges, from colleges.js, with what only football needs ----------
-  // big: other quarterbacks were there before you, so you start on the bench. home: the city whose apartments are close. road: the way to the rival
+  // big: other quarterbacks were there before you, so you start on the bench. road: the way to the rival
   // vs: who else you play, [the easy one, the loud one, the conference one, the ranked one]
   const GAMES = {
     ut: {rival: 'txst', road: 'I-35', vs: ['utsa', 'uh', 'tcu', 'smu']}, txst: {rival: 'ut', road: 'I-35', vs: ['utsa', 'uh', 'tcu', 'smu']},
     utsa: {rival: 'uh', road: 'I-10', vs: ['txst', 'ut', 'tcu', 'smu']}, uh: {rival: 'utsa', road: 'I-10', vs: ['txst', 'ut', 'tcu', 'smu']},
-    smu: {rival: 'tcu', road: 'I-30', vs: ['txst', 'uh', 'utsa', 'ut']}, tcu: {home: 'Dallas', rival: 'smu', road: 'I-30', vs: ['txst', 'uh', 'utsa', 'ut']}};
-  const COLLEGE = Object.fromEntries(story.COLLEGES.map(c => [c.id, {home: c.city, ...GAMES[c.id], id: c.id, name: c.the, short: c.short, city: c.city, field: c.field, lights: c.lights, big: c.lights >= .7, shirt: c.main, title: c.name}]));
+    smu: {rival: 'tcu', road: 'I-30', vs: ['txst', 'uh', 'utsa', 'ut']}, tcu: {rival: 'smu', road: 'I-30', vs: ['txst', 'uh', 'utsa', 'ut']}};
+  const COLLEGE = Object.fromEntries(story.COLLEGES.map(c => [c.id, {...GAMES[c.id], id: c.id, name: c.the, short: c.short, city: c.city, field: c.field, lights: c.lights, big: c.lights >= .7, shirt: c.main, title: c.name}]));
   const school = () => COLLEGE[L()?.career?.school] || COLLEGE.txst, us = () => team(school().id), rival = () => COLLEGE[school().rival], foe = n => COLLEGE[school().vs[n]], big = () => !!school().big;
   const room = (s, kind) => { const d = schools.doors.find(d => d.s.id === s && d.kind === kind); return d && {room: d.key, door: {x: d.x, y: d.y + 28}}; }, hall = (name, more) => { const l = mark(name), key = 'sight' + LANDMARKS.indexOf(l); return {mark: l, room: key, map: name, door: {x: l.x, y: l.y + 75}, ...more}; };
   const pitch = (id, more) => { const f = football.fields.find(f => f.key === id); return {name: S(id).arena.name, where: `at ${S(id).arena.name}`, field: id, x: f.x - 90, y: f.y + 150, ...more}; };
@@ -48,7 +48,7 @@ story.athlete = (() => {
   const shuffled = list => list.map(v => [Math.random(), v]).sort((a, b) => a[0] - b[0]).map(v => v[1]);
   // A class: a few questions and a grade. You walk up to the teacher, so being somewhere else is not an option. qs: [question, right, wrong, wrong]
   function lecture(qs, {open = [], who = 'okafor', at = 'class', text = 'Go to class', name = 'Class', time, late, end = () => []} = {}) {
-    return {meet: who, at, text, time, late, talk: l => { let right = 0; return [...open, ...qs.flatMap(([q, yes, ...no]) => [[who, q], ['pick', ...shuffled([yes, ...no]).map(t => ({t, run: () => { if (t === yes) right++; }, say: [[who, t === yes ? pick(['That is right.', 'Exactly.', 'Yes. Good.']) : `Not quite. It is ${yes}.`]]}))]]),
+    return {meet: who, at, text, time, late, talk: l => { let right = 0; return [...open, ...qs.flatMap(([q, yes, ...no]) => [[who, q], ['pick', ...shuffled([yes, ...no]).map(t => ({t, run: () => { if (t === yes) right++; }, say: [[who, t === yes ? pick(['That is right.', 'Exactly.', 'Yes. Good.']) : `Not quite. The answer is: ${yes}.`]]}))]]),
       ['do', () => { const n = right / qs.length * 4; grade(n); l.flags.right = right; gain({energy: -6, intelligence: 1 + right, discipline: 1}); return [['note', `${name}: ${right} of ${qs.length} right. Your GPA is ${gpaText()}.${gpa() < 2 ? ' You need 2.0 to play.' : ''}`], ...end(right, l)]; }]]; }};
   }
   const REVIEW = [['A paper that copies someone else without saying so is called what?', 'Plagiarism', 'A rough draft', 'A bibliography'], ['A GPA is an average of what?', 'Your grades', 'Your absences', 'Your classes per week'], ['What should you do first with a long exam?', 'Read the instructions', 'Start at the end', 'Guess every answer'], ['What is 15 percent of 200?', '30', '15', '45'], ['How many states were there after Texas joined in 1845?', '28', '13', '50'], ['Which of these is a primary source?', 'A letter from 1836', 'A textbook', 'A movie about the Alamo']];
