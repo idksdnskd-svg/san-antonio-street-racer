@@ -90,7 +90,7 @@ function mayEnter(c, g) { // a junction takes several cars at once, as long as t
 let curbside = {at: -1, list: []}; // everything standing still at the side of the road, looked up once a frame
 function parkedCars() { if (curbside.at !== clock) curbside = {at: clock, list: [...RIVALS, ...(me.foot && parked ? [parked] : []), ...(street?.still() || [])]}; return curbside.list; }
 function drive(c, dt) {
-  if (c.crash) return; // knocked loose. crash.js moves it
+  if (c.crash || c.lent) return; // knocked loose, so crash.js moves it, or driven on a friend's page, so together.js does
   let g = c.leg; if (!g || g.from !== c.from || g.to !== c.to) { g = c.leg = planLeg(c); c.q = alongLane(c, g); }
   let at = onLeg(g, c.q); if (dist(at, c) > 160) { c.q = alongLane(c, g); at = onLeg(g, c.q); } // it was moved, or it just finished a race
   c.q = Math.max(0, c.q + (c.x - at.x) * Math.cos(at.a) + (c.y - at.y) * Math.sin(at.a));
@@ -103,6 +103,7 @@ function drive(c, dt) {
   }
   for (const o of crash?.list() || []) { const dx = o.x - c.x, dy = o.y - c.y, f = dx * cos + dy * sin; if (f > 0 && f < 330 && Math.abs(dy * cos - dx * sin) < 46) top = Math.min(top, o.crash.asleep ? Math.max(90, stop(f - 110)) : stop(f - 120)); } // stop for a crash, then creep past the wreck
   let mine = false; { const dx = me.x - c.x, dy = me.y - c.y, f = dx * cos + dy * sin, s = Math.abs(dy * cos - dx * sin); if (f > 0 && f < 360 && s < (me.foot ? 24 : 30) && !me.under && !me.hidden) { const v = Math.max(0, me.vx * cos + me.vy * sin), t = Math.max(0, Math.hypot(v, stop(f - (me.foot ? 62 : 84)))); if (t < top) { top = t; mine = true; } } } // and never run the player over
+  for (const o of net?.road() || []) { const dx = o.x - c.x, dy = o.y - c.y, f = dx * cos + dy * sin; if (f > 0 && f < 360 && Math.abs(dy * cos - dx * sin) < (o.foot ? 24 : 30)) { const t = Math.hypot(Math.max(0, o.vx * cos + o.vy * sin), stop(f - (o.foot ? 62 : 84))); if (t < top) { top = t; mine = true; } } } // nor your friends
   c.wait = c.v < 6 && !mine && !c.held && !(c.wreck > clock) ? (c.wait || 0) + dt : 0; if (c.wait > 7) { c.wait = 0; c.pushy = 2.5; g.mine = true; } c.pushy = Math.max(0, (c.pushy || 0) - dt); // nobody waits forever
   const goal = onLeg(g, c.q + (c.q > g.in - 90 && c.q < g.end ? 24 + c.v * .1 : 34 + c.v * .2)), right = {x: -Math.sin(goal.a), y: Math.cos(goal.a)}; let shift = 0;
   for (const o of parkedCars()) if (Math.abs(o.x - goal.x) < 150 && Math.abs(o.y - goal.y) < 150 && o !== race?.foe) { const s = (o.x - goal.x) * right.x + (o.y - goal.y) * right.y; if (Math.abs(s) < 31) shift = Math.min(shift, Math.max(s - 31, -36)); } // around a parked car, on the side of the middle line

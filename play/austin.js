@@ -72,7 +72,7 @@ air = (() => {
   const I35 = segs.filter(s => ['I-35 North', 'I-35 to Dallas', 'I-45', 'I-10 East', 'US 77', 'I-69E'].includes(s.name)), CITY = segs.filter(s => !HOME_SEGS.includes(s) || I35.includes(s)); let when = 0;
   function rehome(now) {
     const away = me.x > SIZE - 700 || me.y > SIZE - 700 || (me.x > 14000 && me.y < 3700), near = away ? CITY.filter(s => segDist(me, s) < 4700) : HOME_SEGS, n = !away ? traffic.length : cityAt(me) ? 48 : 20; if (!near.length) return;
-    traffic.forEach((c, i) => { if (c === race?.foe || c.held || i >= n) return; const d = dist(c, me); if (away ? d < 5000 : (c.x < SIZE + 400 && c.y < SIZE + 400) || d < 5000) return;
+    traffic.forEach((c, i) => { if (c === race?.foe || c.held || c.lent || c.crash?.far || i >= n) return; const d = dist(c, me); if (away ? d < 5000 : (c.x < SIZE + 400 && c.y < SIZE + 400) || d < 5000) return;
       for (let k = 0; k < 24; k++) { const s = near[Math.floor(Math.random() * near.length)], t = .04 + rand(.92), flip = Math.random() < .5, a = flip ? s.b : s.a, b = flip ? s.a : s.b, at = laneSpot(c, a, b, t), q = dist(at, me); if (q < (now ? 500 : 2750) || (away && q > 4900)) continue; Object.assign(c, {from: a, to: b, ...at, leg: null, wreck: 0, hits: 0}); c.v = c.cruise; break; } });
   }
   const pace = () => { for (const c of traffic) { c.town ||= c.cruise; const fast = I35.some(s => (s.a === c.from && s.b === c.to) || (s.b === c.from && s.a === c.to)); c.cruise = fast ? c.town + 130 : c.town; } }; // 60 to 80 on the interstate
