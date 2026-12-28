@@ -559,14 +559,26 @@ function jumping(dt) {
   if (clock - wantJump < .15 && (!me.leap || (me.leap.land && clock - me.leap.land > .08)) && !(me.fight && clock - me.fight.at < BLOWS[me.fight.n].t) && canJump()) { wantJump = -9; const moving = keys.up || keys.down || keys.left || keys.right; spring(me, moving ? keys.boost ? 270 : 150 : 0); if (au) hiss(au.fx, au.ctx.currentTime + LEAP.crouch, .07, .12, 'bandpass', 520); }
   hopping(me, dt);
 }
+// Walking: the stick or the keys say which way on the screen, and you pick up speed, slow down and turn over a moment. You can move one way while you face another
+const gait = {x: 0, y: 0, at: -9};
+function stride(dt, top) { // your speed as [x, y], with your body and legs turned to match
+  let x = (+keys.right || 0) - (+keys.left || 0), y = (+keys.down || 0) - (+keys.up || 0); const aimed = sights?.on(), push = Math.min(1, Math.hypot(x, y)), way = (controls?.ahead() ?? me.a) + (push ? Math.atan2(x, -y) : 0), foe = me.fight?.foe, here = inside || me, near = foe && !foe.down && dist(foe, here) < (inside ? 90 : 62); // you step around someone you are fighting, and run normally once you leave
+  if (clock - gait.at > .2) gait.x = gait.y = 0; gait.at = clock; // you were doing something else
+  const v = top * push * (aimed ? 1 - .2 * Math.abs(Math.sin(way - me.a)) - .4 * Math.max(0, -Math.cos(way - me.a)) : 1), k = 1 - Math.exp(-(push ? 10 : 14) * dt); gait.x += (Math.cos(way) * v - gait.x) * k; gait.y += (Math.sin(way) * v - gait.y) * k; if (!push && Math.hypot(gait.x, gait.y) < 5) gait.x = gait.y = 0;
+  const float = me.supine = !!(me.swim && push && y / Math.hypot(x, y) > (me.supine ? .5 : .85)); // straight down in the water is backstroke
+  if (!aimed && (near || push || keys.drift)) me.a = angle(me.a + angle((near ? Math.atan2(foe.y - here.y, foe.x - here.x) : way + (float ? Math.PI : 0)) - me.a) * (1 - Math.exp(-12 * dt)));
+  me.step += legs(me, gait.x, gait.y, dt) * Math.hypot(gait.x, gait.y) * dt / 14; me.back = me.swim ? float : Math.cos(Math.atan2(gait.y, gait.x) - me.a) < -.2 && push > 0; return [gait.x, gait.y];
+}
+function legs(p, vx, vy, dt) { // points the hips where you are going while the chest stays where you face. Gives -1 when the legs walk backward. people.js draws it from slant
+  const v = Math.hypot(vx, vy); let to = v > 12 ? angle(Math.atan2(vy, vx) - p.a) : 0; const back = Math.abs(to) > (p.reverse ? 1.5 : 1.8); if (v > 12) p.reverse = back; if (back) to = angle(to + Math.PI); p.slant = (p.slant || 0) + (clamp(to, -1.35, 1.35) - (p.slant || 0)) * (1 - Math.exp(-12 * dt)); return p.reverse ? -1 : 1;
+}
 function walkMe(dt) {
   if (runover?.hold(dt)) return;
   jumping(dt);
   if (street?.hold()) return; if (cozy?.hold(dt)) return; if (inside) return walkRoom(dt);
   if (me.fishing) { me.vx = me.vy = 0; return updateFishing(dt); } if (campus?.locks() || boss?.busy()) return; if (me.boat) return boats.drive(dt); // campus.js moves you while you play a sport
-  const x = (+keys.right || 0) - (+keys.left || 0), y = (+keys.down || 0) - (+keys.up || 0);
   const wet = !me.hop && (me.under || !roadAt(me)) && inRiver(me), aimed = sights?.on(), v = (aimed ? 95 : keys.boost ? 270 : 150) * (wet ? .62 : 1); if (wet && !me.swim && !save.swam) { save.swam = true; say('You are swimming', 'Hold run to swim fast. Down is backstroke. Grab any gold coins you see.', 4); } me.swim = wet;
-  if (!aimed) { me.a += x * 2.9 * dt; controls?.steer(dt); } const go = -y * (y > 0 ? .6 : 1), over = aimed ? x * .8 : 0; me.vx = (Math.cos(me.a) * go - Math.sin(me.a) * over) * v; me.vy = (Math.sin(me.a) * go + Math.cos(me.a) * over) * v; me.step += v * (go || Math.abs(over)) * dt / 14; me.back = go < 0; // left and right turn you, up and down walk. While you aim, left and right step sideways
+  [me.vx, me.vy] = stride(dt, v);
   if (boxing(dt)) { me.vx *= .3; me.vy *= .3; const s = me.fight.step; if (s && dt) { me.vx += s[0] / dt; me.vy += s[1] / dt; } }
   moveMe(dt); reload -= dt;
   if (me.swim) { me.gun = false; paddle(me, dt); return; }
@@ -855,7 +867,7 @@ function homeRoom(p) {
   return {wall, trim: '#fff8e6', floor: ['wood', a, b], people: [], items};
 }
 function enter(place, kind, name) {
-  const room = kind === 'home' ? homeRoom(place) : ROOMS[kind];
+  const n = ROOMS[kind]?.kinds, look = n ? 1 + Math.abs(Math.round(place.x) * 7 + Math.round(place.y) * 13) % n : 1, room = kind === 'home' ? homeRoom(place) : ROOMS[look > 1 ? kind + '_' + look : kind]; // the same door always opens on the same room
   inside = {place, name, room, kind: kind === 'home' ? 'home' + (place.tier || 0) : kind, x: roomW(room) / 2 + (net?.doorway(place, kind) || 0), y: roomH(room) - 36, people: room.people.map(([x, y, a, more]) => ({x, y, a, step: 0, shirt: pick(CAR_COLORS), skin: pick(SKIN), hair: pick(HAIR), cut: pick(Object.keys(CUTS)), ...more}))};
   if (room.calm) me.gun = false; cozy?.clear(); cozy?.arrive();
   Object.assign(me, {vx: 0, vy: 0, a: -Math.PI / 2, swim: false}); mouse.down = false; msgUntil = 0;
@@ -866,9 +878,8 @@ function leaveRoom() { campus?.reset(); cozy?.clear(); inside = null; mouse.down
 const roomThing = () => inside.room.items.map(([kind, x, y, w, h, act], item) => ({kind, item, act: act || cozy?.minor(kind), d: Math.hypot(inside.x - clamp(inside.x, x, x + w), inside.y - clamp(inside.y, y, y + h))})).filter(t => t.act && t.d < 44).sort((a, b) => a.d - b.d)[0];
 function walkRoom(dt) {
   if (campus?.stuck() || (inside.ride && clock - inside.ride < 9)) return;
-  const x = (+keys.right || 0) - (+keys.left || 0), y = (+keys.down || 0) - (+keys.up || 0), q = inside, aimed = sights?.on(); let v = (aimed ? 110 : keys.boost ? 260 : 170) * dt;
-  const hitting = boxing(dt); if (hitting) { const s = me.fight.step; v *= .3; if (s) { q.x += s[0]; q.y += s[1]; } }
-  if (!aimed) { me.a += x * 3.1 * dt; controls?.steer(dt); } const over = aimed ? x * .8 : 0, dy = Math.cos(me.a) * over - Math.sin(me.a) * y; q.x -= (Math.cos(me.a) * y + Math.sin(me.a) * over) * v; q.y += dy * v; const out = dy > 0; if (y || over) me.step += (-y || Math.abs(over)) * v / 14;
+  const q = inside, aimed = sights?.on(), hitting = boxing(dt); if (hitting) { const s = me.fight.step; if (s) { q.x += s[0]; q.y += s[1]; } }
+  const [vx, vy] = stride(dt, (aimed ? 110 : keys.boost ? 260 : 170) * (hitting ? .3 : 1)), out = vy > 0; q.x += vx * dt; q.y += vy * dt;
   if (out && q.y > roomH() - 8 && Math.abs(q.x - roomW() / 2) < 42) return street ? street.leave() : leaveRoom();
   for (const [kind, bx, by, w, h] of q.room.items) { if (FLAT.has(kind)) continue;
     const cx = clamp(q.x, bx, bx + w), cy = clamp(q.y, by, by + h), dx = q.x - cx, dy = q.y - cy, d = Math.hypot(dx, dy); if (d > 0 && d < 15) { q.x = cx + dx / d * 15; q.y = cy + dy / d * 15; } else if (!d) q.y = by + h + 15; }
@@ -1258,6 +1269,7 @@ hud(); requestAnimationFrame(loop);
 <script src="candelas.js"></script>
 <script src="stores.js"></script>
 <script src="towns.js"></script>
+<script src="interiors.js"></script>
 <script src="boss.js"></script>
 <script src="cities.js"></script>
 <script src="peerjs.min.js"></script>
@@ -1280,6 +1292,7 @@ hud(); requestAnimationFrame(loop);
 <script src="bikes3d.js"></script>
 <script src="people.js"></script>
 <script src="stores3d.js"></script>
+<script src="interiors3d.js"></script>
 <script src="world3d.js"></script>
 <script src="campus3d.js"></script>
 <script src="parks3d.js"></script>

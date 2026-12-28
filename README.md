@@ -12,6 +12,7 @@ A 3D open-world driving game that runs in the browser. Plain HTML and JavaScript
 - `play/football.js` and `play/football3d.js`: the bigger Alamodome and the other football fields, playing catch with friends, and watching a game together from the stands
 - `play/gridiron.js`: the football game that plays itself: 11 on 11, with the same plays for everyone who watches
 - `play/daylight.js`: the light for every hour of the day: where the sun and moon stand, and the colours of the sky, the light and the haze
+- `play/interiors.js` and `play/interiors3d.js`: how every building looks inside: where the furniture stands, and the furniture, floors, walls, posters and ceilings themselves
 - `play/items.js`: the inventory, the item bar, the guns and their ammo
 - `play/wheel.js`: drawing your gun, and the weapon wheel you get by holding the same button
 - `play/sights.js`: aiming your gun: the zoom, the white reticle and where the shots go
