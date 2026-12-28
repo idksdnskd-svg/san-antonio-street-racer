@@ -13,7 +13,7 @@ function SCHOOL_BADGE(t, s, x, y, r) {
     const swap = {'#c4951f': s.main, '#e0a92a': '#ffffff', '#c99a1a': s.main, '#b98a15': s.main, '#17161a': s.main, 'HORNETS': s.team.toUpperCase(), 'Hornets': s.team, 'hornet': 'team', 'hornets': 'texas', 'read': 'uread', 'trophy': 'uread', 'quiz': 'uquiz'};
     const walk = v => Array.isArray(v) ? v.map(walk) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, q]) => [k, walk(q)])) : typeof v === 'string' ? swap[v] ?? v : v; return {...walk(ROOMS[key]), s, ...more};
   };
-  const LAB = {'Computer science': 'Computer lab', Nursing: 'Health science', Engineering: 'Robotics', Astronomy: 'Physics', Chemistry: 'Chemistry', Biology: 'Biology'}, bySubject = n => Object.keys(ROOMS).find(k => /^ecc\d+$/.test(k) && ROOMS[k].subject === n);
+  const LAB = {'Computer science': 'Computer lab', Nursing: 'Health science', Engineering: 'Robotics', Astronomy: 'Physics', Chemistry: 'Chemistry', Geology: 'Chemistry', Biology: 'Biology'}, bySubject = n => Object.keys(ROOMS).find(k => /^ecc\d+$/.test(k) && ROOMS[k].subject === n);
   const lesson = (s, i) => ({lesson: {s, course: s.courses[i]}, subject: undefined});
   const MAKE = {
     library: s => like('eclibrary', s, {name: `${s.sign} library`}),

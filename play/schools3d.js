@@ -92,6 +92,7 @@
     // The press box: behind the seats, on top of the second level, or under the shade
     const back = Z - 217 - 112 - (deck ? 82 : 0), y = deck ? 150 : 74, w = uni ? 300 : 190; k.box(q.trim, 0, deck ? y : 0, back - 10, w, deck ? 44 : 122, 16); k.box(s.main, 0, deck ? y + 44 : 122, back - 10, w + 6, 5, 22); k.box(warm, 0, deck ? y + 20 : 94, back - 1.4, w - 14, 18, 1.2); words(k, `HOME OF THE ${s.team.toUpperCase()}`, s.main, '#fff', 0, deck ? y + 11 : 82, back - .8, w - 10, 14); if (deck) for (const x of [-w / 2 + 8, 0, w / 2 - 8]) k.box(q.trim, x, 0, back - 10, 9, y, 9);
     if (roof) { for (let i = 0; i < 11; i++) { const m = k.box(i % 2 ? s.main : s.hue, -300 + i * 60, 142, Z - 296, 60, 3, 108); m.rotation.x = .12; } for (let i = 0; i <= 6; i++) { const x = -318 + i * 106; k.tube('#e9e4d6', x, 0, Z - 338, 2.6, 3.4, 140, 10); const m = k.box('#e9e4d6', x, 134, Z - 296, 3, 5, 106); m.rotation.x = .12; } }
+    k.box(q.wall, 0, 0, s.link[0] + 18, 244, 40, 36); k.box(q.trim, 0, 40, s.link[0] + 18, 249, 4, 41); // the locker rooms
     // The gate at the corner by the scoreboard, with the name on both sides
     for (const x of [456, 552]) { k.box(q.wall, x, 0, -150, 14, 62, 14); k.box(q.base, x, 0, -150, 17, 8, 17); k.box(q.trim, x, 62, -150, 18, 4, 18); if (q.hip) k.hip(q.roof, x, 66, -150, 20, 9, 20); else k.ball(s.main, x, 71, -150, 6); } k.box(s.main, 504, 44, -150, 84, 17, 6); for (const e of [-1, 1]) words(k, title, s.main, '#fff', 504, 52.500, -150 + e * 3.4, 82, 9, e > 0 ? 0 : Math.PI);
     // What makes each one its own
