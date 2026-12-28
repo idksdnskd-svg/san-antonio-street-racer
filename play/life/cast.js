@@ -17,7 +17,7 @@ const lifeCast = (() => {
   }
   function body(k, x, y, s, shirt) { const p = look(k); g.save(); g.translate(x, y); g.scale(s, s); R('#23324f', -15, -44, 13, 44); R('#23324f', 2, -44, 13, 44); box4(shirt || p.shirt, -21, -96, 42, 58, 10); g.restore(); head({...p, shirt: shirt || p.shirt}, x, y - 116 * s, s * .82); }
   const onCanvas = (c, w, h, fn) => { const old = g; g = c.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, w, h); fn(); g = old; };
-  const face = (c, id) => c && onCanvas(c, 168, 168, () => { g.fillStyle = '#54405c'; g.fillRect(0, 0, 168, 168); head(look(id), 84, 78, 1.75); });
+  const face = (c, id) => c && (CAST[id]?.photo && torta ? torta.portrait(c, CAST[id].photo, 168, 168, true) : onCanvas(c, 168, 168, () => { g.fillStyle = '#54405c'; g.fillRect(0, 0, 168, 168); head(look(id), 84, 78, 1.75); }));
   // The same person in the 3D world
   const person = (id, at = {}) => { const {shirt, skin, hair, cut, beard, pants, style} = CAST[id]; return {x: at.x || 0, y: at.y || 0, a: at.a ?? Math.PI / 2, step: 0, shirt, skin, hair, cut, beard, pants: pants || '#23324f', style: style || 'tee', life: id}; };
   return {CAST, head, body, face, person, onCanvas, hero, box4, back, word};

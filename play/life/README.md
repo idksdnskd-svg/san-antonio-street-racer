@@ -14,8 +14,12 @@ The player starts at Mom's house as a high school senior and picks a path: Athle
 | `opening.js` | The three paths, Mom's house, the first bills, the first scene, Mom and Natalie |
 | `football.js` | Drills, story games, quarterback rating and college interest |
 | `homes.js` | Homes: renting, loans, eviction, decorating and the Real Estate app |
+| `people.js` | The five people you can date: who they are, where they go, and everything they say |
+| `romance.js` | Relationships: meeting, dates, plans, trust, weddings, breakups and Contacts |
+| `work.js` | Side jobs, legal races, weekly pay, the equivalency test and the Jobs app |
 | `athlete1.js` | Athlete, chapter 1: Friday Night Lights |
 | `events.js` | Things that happen on every path |
+| `moments.js` | More of them for grown-up life, tuition, repair payments and the monthly money summary |
 | `life.css` | The full screen cards and the phone pages |
 
 ## Adding a chapter
@@ -53,6 +57,23 @@ Make one new file, such as `street1.js`, and load it in `play/index.html` in the
 - `story.homes.set('sa-budget')` moves you without asking and without charging. Rent starts at least 20 days later, on the first of the month.
 - `story.homes.now()`, `.kind()`, `.city()` and `.atLeast('luxury')` say where you live. `.late()` is null, or `{days, owed}` when the rent is late. After ten late days you move to a house you own, or back to Mom, and `l.homes.lost` is `{id, day}`. `story.homes.moved.push(home => ...)` runs after every move.
 - A dorm is only for students. `story.enroll(id)` makes you one. Set `l.flags.housingPaid = true` if a scholarship covers the dorm, and `l.flags.alum = true` when college is over.
+
+## Relationships
+
+Emma, Sofia, Madison, Isabella and Natalie are in `people.js`. The stages are Stranger, Acquaintance, Friend, Dating, Serious relationship, Engaged and Married. Everything stays closed until `l.grad` is true and the player is 18. `l.out` alone does not open it. Natalie also waits for her own graduation, on May 28, 2027, and Isabella comes a year later. The evening itself (picking her up, dinner, the view) is the one from Torta Finder, through `torta.outing`.
+
+- `story.couple.partner()` is `{id, name, stage, n}` or null. `n` is 3 for Dating up to 6 for Married. `.words()` is a short line such as "Dating Emma".
+- `story.couple.react('win')` lets your partner text you about it. It knows `win`, `loss`, `injury`, `draft`, `promotion` and `graduated`. It gives back the id, or null when you are single.
+- `story.couple.hurt(10, 'you missed our dinner')` costs you that much of her happiness, and half of it in trust. The words are a sentence she sends you. An arrest does this by itself.
+- `story.couple.shares()` is the part of the rent that is left for you when you live together.
+
+## Work and pay
+
+- `story.work.start('restaurant')` starts a side job, or says why not. The jobs are `food`, `package`, `wash`, `restaurant`, `grocery`, `landscape`, `rideshare`, `build`, and `race1` to `race4`. `story.work.done(id)` counts them. A path mission that is on hold waits in `l.shelf` meanwhile, and comes back after.
+- `story.payroll.start({id, from, name, yearly})` pays every Friday into the bank. Call it again with the same id for a raise. `story.payroll.stop(id)` ends it. A jump in the calendar pays at most one check.
+- `l.flags.tuition = 400` charges that much on the 10th of each month while `l.flags.college` is set and `l.flags.alum` is not.
+- The steps `{bar: rounds, title, words, verb, act, at}`, `{to: point, text, secs, foot, crate}` and `{track: tier}` come from `work.js`.
+- A player with `l.out` can take the equivalency test in the Jobs app. It sets `l.grad`.
 
 ## Rules every chapter keeps
 
