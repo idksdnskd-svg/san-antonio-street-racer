@@ -18,6 +18,7 @@ A 3D open-world driving game that runs in the browser. Plain HTML and JavaScript
 - `play/interiors.js` and `play/interiors3d.js`: how every building looks inside: where the furniture stands, and the furniture, floors, walls, posters and ceilings themselves
 - `play/items.js`: the inventory, the item bar, the guns and their ammo
 - `play/wheel.js`: drawing your gun, and the weapon wheel you get by holding the same button
+- `play/ambience.js`: what you hear around you: traffic, horns and building work in the city, wind in the country, and your footsteps
 - `play/sights.js`: aiming your gun: the zoom, the white reticle and where the shots go
 - `play/police.js`: police officers who get out of their cars and chase you on foot. You can outrun them, and they wait outside when you are in a building
 - `play/crash.js`: car crashes: how the cars you hit are shoved, rolled over or thrown, and what their drivers do next

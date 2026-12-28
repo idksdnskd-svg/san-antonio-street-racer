@@ -88,7 +88,7 @@ festival = (() => {
   // Everyone hears the same bar at the same moment, because the show runs on the time of day
   const now = () => Date.now() / 1000, beat = i => now() % 86400 * STAGES[i].bpm / 60, section = () => { const b = beat(0), bar = Math.floor(b / 4), s = place(bar); return {...s, beat: b, along: (s.bar + b / 4 % 1) / s.of, song: Math.floor(bar / BARS)}; };
 
-  // ---------- Your radio stops at the gate, and the bands take over. Outside, whatever you had on comes back ----------
+  // ---------- Your radio stops at the gate, and the bands take over, on foot too. updateRadio in index.html brings it back once you drive off ----------
   let on = false, buses = null; const spots = STAGES.map(() => ({step: null, level: 0}));
   const inArea = (p, q = 0) => [...YARD, path, lobby].some(r => within(p, r, q)), zone = (p, q = 0) => YARD.some(r => within(p, r, q));
   const levels = () => { const d = STAGES.map(s => Math.hypot(s.x + Math.cos(s.a) * s.d - me.x, s.y + Math.sin(s.a) * s.d - me.y)), side = d.map((v, i) => i ? clamp((250 - v) / 170, 0, 1) : 0), near = Math.max(...side), stand = me.under || inside ? 0 : 1; return d.map((v, i) => stand * (i ? side[i] * .8 : clamp(1.12 - v / 1100, .3, 1) * (1 - .88 * near))); };
@@ -100,8 +100,6 @@ festival = (() => {
       while (q.step * d < t0 + .4) { TUNES[s.key](g, q.step % 16, Math.floor(q.step / 16), q.step * d + q.lag, d); q.step++; } });
   }
   setInterval(mix, 100);
-  function enter() { on = true; if (!au) return; au.gate.gain.setTargetAtTime(0, au.ctx.currentTime, .12); }
-  function exit() { on = false; if (!au) return; au.gate.gain.setTargetAtTime(1, au.ctx.currentTime, .25); if (STATIONS[save.radio].own && songs.length) player.play().catch(() => {}); }
 
   // ---------- Watching a show ----------
   let seen = null, cut = 0, from = 0, yelled = -9, told = false; const busy = () => !!seen;
@@ -122,9 +120,9 @@ festival = (() => {
 
   // ---------- Every frame ----------
   function tick(dt) {
-    const show = !title?.shown(), was = on, there = show && !inside && !me.under && !air?.busy() && inArea(me, on ? 40 : 0); if (there && !was) enter(); else if (!there && was) exit(); if (on && !player.paused) player.pause(); if (on && !buses && au) enter();
+    const show = !title?.shown(), there = show && !inside && !me.under && !air?.busy() && inArea(me, on ? 40 : 0); on = there;
     if (!there) { told &&= false; if (seen) leave(); if (moved.size && dt) part(dt); return; }
-    if (!told && dt && zone(me)) { told = true; say('Austin City Limits', save.sound && save.music ? 'Your radio is off while the bands play. It comes back on when you leave.' : 'Walk up to any stage to watch the band.', 6); } if (zone(me)) me.gun = false;
+    if (!told && dt && zone(me)) { told = true; say('Austin City Limits', !me.foot && save.sound && save.music ? 'Your radio is off while the bands play. It comes back on when you leave.' : 'Walk up to any stage to watch the band.', 6); } if (zone(me)) me.gun = false;
     if (!dt) return; part(dt); if (seen) { if (!free() || keys.up || keys.down || keys.left || keys.right || Math.hypot(me.vx, me.vy) > 25) leave(); else if (me.act !== 'nod' && clock - yelled > 1.3) me.act = 'nod'; }
   }
   const tags = () => Math.hypot(me.x - 43250, me.y - 4700) > 1900 || seen ? [] : [{t: 'Austin City Limits', x: 43250, y: 5195, h: 150, c: '#ffd23f', far: 1700}, ...STAGES.map((s, i) => ({t: s.name, x: s.x, y: s.y, h: i ? 104 : 300, c: '#fff', far: i ? 420 : 800})), ...TRUCKS.map(t => ({t: t.name, x: t.x, y: t.y, h: 68, c: '#fff', far: 230}))];
