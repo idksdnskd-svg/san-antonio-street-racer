@@ -854,7 +854,7 @@ function homeRoom(p) {
   return {wall, trim: '#fff8e6', floor: ['wood', a, b], people: [], items};
 }
 function enter(place, kind, name) {
-  const room = kind === 'home' ? homeRoom(place) : ROOMS[kind];
+  const n = ROOMS[kind]?.kinds, look = n ? 1 + Math.abs(Math.round(place.x) * 7 + Math.round(place.y) * 13) % n : 1, room = kind === 'home' ? homeRoom(place) : ROOMS[look > 1 ? kind + '_' + look : kind]; // the same door always opens on the same room
   inside = {place, name, room, kind: kind === 'home' ? 'home' + (place.tier || 0) : kind, x: 320 + (net?.doorway(place, kind) || 0), y: 384, people: room.people.map(([x, y, a, more]) => ({x, y, a, step: 0, shirt: pick(CAR_COLORS), skin: pick(SKIN), hair: pick(HAIR), cut: pick(Object.keys(CUTS)), ...more}))};
   if (room.calm) me.gun = false; cozy?.clear(); cozy?.arrive();
   Object.assign(me, {vx: 0, vy: 0, a: -Math.PI / 2, swim: false}); mouse.down = false; msgUntil = 0;
@@ -1255,6 +1255,7 @@ hud(); requestAnimationFrame(loop);
 <script src="candelas.js"></script>
 <script src="stores.js"></script>
 <script src="towns.js"></script>
+<script src="interiors.js"></script>
 <script src="boss.js"></script>
 <script src="cities.js"></script>
 <script src="peerjs.min.js"></script>
@@ -1277,6 +1278,7 @@ hud(); requestAnimationFrame(loop);
 <script src="bikes3d.js"></script>
 <script src="people.js"></script>
 <script src="stores3d.js"></script>
+<script src="interiors3d.js"></script>
 <script src="world3d.js"></script>
 <script src="campus3d.js"></script>
 <script src="parks3d.js"></script>
