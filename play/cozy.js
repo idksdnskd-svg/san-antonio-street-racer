@@ -105,7 +105,7 @@ cozy = (() => {
   function hold(dt) { // true while you are using something, so the walking code leaves you alone
     if (dream) return true; if (task) return true; if (!pose) return false; const {s} = pose, any = keys.up || keys.down || keys.left || keys.right; if (!any) pose.armed = true;
     if (s.mode === 'cue') { const t = table(); if (!t.rolling) t.aim += ((+keys.right || 0) - (+keys.left || 0)) * (keys.boost ? 1.8 : .7) * dt; const c = t.balls[0], u = Math.cos(t.aim), v = Math.sin(t.aim), far = Math.min((t.w / 2 + 16 + (u > 0 ? c.x : -c.x)) / Math.max(.01, Math.abs(u)), (t.h / 2 + 16 + (v > 0 ? c.z : -c.z)) / Math.max(.01, Math.abs(v))); if (!t.rolling) { inside.x = t.x + c.x - u * far; inside.y = t.y + c.z - v * far; me.a = t.aim; } if (pose.armed && keys.down) up(); return true; }
-    if (any && pose.armed) up(); return true;
+    if (any && pose.armed && !football?.passing()) up(); return true;
   }
   function tick(dt) {
     if (!dt) return; if (pose && (!me.foot || !!pose.s.out === !!inside)) return clear();
