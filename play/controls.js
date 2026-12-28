@@ -47,7 +47,7 @@ controls = (() => {
   function hold(now) { for (const k in held) if (!now[k]) keys[k] = false; for (const k in now) if (now[k]) keys[k] = now[k]; held = {}; for (const k in now) if (now[k]) held[k] = 1; }
   const release = () => hold({});
   function lean(x, y) { // a stick as keys, from 0 to 1. The camera is behind your back, so pushing sideways walks you around in a curve
-    const out = {left: Math.max(0, -x), right: Math.max(0, x)}; if (!afoot()) return out; if (sights?.on()) return {...out, up: Math.max(0, -y), down: Math.max(0, y)}; const chase = !campus?.busy() && !cozy?.busy();
+    const out = {left: Math.max(0, -x), right: Math.max(0, x)}; if (!afoot()) return out; if (sights?.on()) return {...out, up: Math.max(0, -y), down: Math.max(0, y)}; if (still()) return {up: Math.min(1, Math.hypot(x, y))}; const chase = !campus?.busy() && !cozy?.busy();
     out.up = chase && y < .5 ? Math.min(1, Math.max(-y, Math.abs(x) * .8)) : Math.max(0, -y); out.down = chase && y < .5 ? 0 : Math.max(0, y); return out;
   }
   const dead = (x, y, edge) => { const d = Math.hypot(x, y); if (d < edge) return [0, 0]; const m = Math.min(1, (d - edge) / (1 - edge)) / d; return [x * m, y * m]; };
@@ -125,7 +125,7 @@ controls = (() => {
     if (over === other && !both.has(t.identifier)) { both.set(t.identifier, other); other.classList.add('down'); keys[other.dataset.k] = true; } else if (over === b && both.has(t.identifier)) { both.delete(t.identifier); free(other); }
   }
   const letGo = () => { for (const id of [...fingers.keys()]) raise(id); };
-  // Drag anywhere that is not a button to look around, or use the right stick of a controller. It swings back behind the car once you drive on, and on foot you walk the way you look
+  // Drag anywhere that is not a button to look around, or use the right stick of a controller. With a controller it swings back behind the car once you drive on, and on foot you walk the way you look
   const gaze = {yaw: 0, pitch: 0, id: null, x: 0, y: 0, far: 0, at: 0, idle: 9}, occupied = () => campus?.busy() || boss?.busy() || cozy?.busy() || me.fishing;
   const center = () => { gaze.yaw = gaze.pitch = 0; };
   function look(e) { // true when this finger is for the camera, and not for shooting or a sport
@@ -142,6 +142,16 @@ controls = (() => {
     if (gaze.id === null) gaze.idle += dt; if (!gaze.yaw && !gaze.pitch) return 0; if (sights?.on()) { const d = gaze.yaw; gaze.yaw = 0; gaze.pitch *= Math.exp(-13 * dt); me.a += d; return d; } // you aim where you were already looking
     if (afoot()) { if (!(Math.hypot(...tilt) > 0 || strolling || keys.drift) || occupied()) return 0; const d = gaze.yaw * (1 - Math.exp(-10 * dt)); gaze.yaw -= d; me.a += d; return d; }
     if (gaze.idle > 1 && gaze.id === null && Math.hypot(me.vx, me.vy) > 40) { const k = Math.exp(-3 * dt); gaze.yaw *= k; gaze.pitch *= k; if (Math.abs(gaze.yaw) + Math.abs(gaze.pitch) < .002) center(); } return 0;
+  }
+  // On a phone only a finger drag turns the camera. The thumbstick drives, and on foot it walks you up, down, left or right as you see it on the screen
+  let facing = 0, spot = null; const still = () => mode === 'touch' && !sights?.on() && !occupied(); let wasStill = false;
+  function follow(look, rate, dt) { // every frame of the 3D camera: the way it points now
+    const moved = spot && dist(spot, me) > 150; spot = {x: me.x, y: me.y}; // put somewhere new, such as the start of a race: begin behind you
+    if (still()) { if (moved) { look = me.a; center(); } facing = angle(look + gaze.yaw); gaze.yaw = 0; wasStill = true; return facing; }
+    if (wasStill) { wasStill = false; if (sights?.on()) me.a = look; } return look + angle(me.a - look) * (1 - Math.exp(-rate * dt)) + swing(dt); // you aim where you were looking
+  }
+  function steer(dt) { // turn to walk where the thumbstick points, or to face where you look when you shoot
+    if (!still()) return; const push = Math.hypot(...tilt) > 0; if (push || (keys.drift && !me.fight?.foe)) me.a += angle(facing + (push ? Math.atan2(tilt[0], -tilt[1]) : 0) - me.a) * (1 - Math.exp(-14 * dt));
   }
   let scale = 1; // the camera angle: how much closer or further away than usual. It glides from one to the next
   function zoom(dt) { const to = [.66, 1, 1.55][settings?.angle() ?? 1]; scale += (to - scale) * (1 - Math.exp(-6 * (dt || .016))); if (Math.abs(to - scale) < .002) scale = to; return scale; }
@@ -188,6 +198,6 @@ controls = (() => {
     const dt = Math.min(.05, (now - then) / 1000); then = now; const p = find(); if (p) { readPad(p, now, dt); was = p.buttons.map(b => b.pressed || b.value > .35); } else was = [];
     if (trigger) mouse.down = --trigger > 0; if (mode === 'touch') { for (const [id, b] of fingers) if (!showing(b)) raise(id); for (const [id, b] of both) if (!showing(b) || me.foot) { both.delete(id); free(b); } if (layer() || chatting()) { letGo(); release(); } else if (thumb || Object.keys(held).length) hold(lean(...tilt)); }
   }
-  return {tick, set, walk, round, look, swing, orbit, zoom, center, words, guide, fill, filled, mode: () => mode, last: () => XBOX ? 'pad' : last || (find() ? 'pad' : matchMedia('(pointer:coarse)').matches ? 'touch' : 'keyboard'), name: () => NAMES[mode], touch: () => mode === 'touch', pad: () => mode === 'pad', ready: () => !!find(), seen: () => seen, canFill: () => !installed,
+  return {tick, set, walk, round, look, follow, still, steer, orbit, zoom, center, words, guide, fill, filled, mode: () => mode, last: () => XBOX ? 'pad' : last || (find() ? 'pad' : matchMedia('(pointer:coarse)').matches ? 'touch' : 'keyboard'), name: () => NAMES[mode], touch: () => mode === 'touch', pad: () => mode === 'pad', ready: () => !!find(), seen: () => seen, canFill: () => !installed,
     aims: () => !(XBOX && mode === 'pad') && (mode !== 'touch' || !me.foot || me.gun || me.fishing || campus?.busy() || boss?.busy())}; // on a phone, a stray tap on the street does not draw your gun, and on an Xbox neither does the browser's cursor
 })();
