@@ -8,8 +8,8 @@ story = (() => {
 
   // ---------- One life. Saved inside the game's own save as save.life, and only in story saves ----------
   const VERSION = 1, TOP = 100, KEEP = 40; // KEEP: how many lines of money history to remember
-  const NEW = () => ({v: VERSION, path: '', day: 0, cur: null, done: [], flags: {}, grad: false, school: '', home: 'home', bank: 0, ledger: [], totals: {}, bills: {}, people: {}, seen: {}, inbox: [], events: {next: 3, last: {}},
-    stats: {energy: 85, happiness: 60, intelligence: 40, fitness: 40, charisma: 40, discipline: 40, reputation: 0}, career: null, was: null});
+  const NEW = () => ({v: VERSION, path: '', day: 0, cur: null, done: [], flags: {}, grad: false, out: false, school: '', home: 'home', bank: 0, ledger: [], totals: {}, bills: {}, people: {}, seen: {}, inbox: [], events: {next: 3, last: {}}, awards: [],
+    stats: {energy: 85, happiness: 60, intelligence: 40, fitness: 40, charisma: 40, discipline: 40, reputation: 0}, career: null, street: null, was: null});
   const merge = old => { const base = NEW(), out = {...base, ...old}; for (const k of ['flags', 'totals', 'bills', 'people', 'seen', 'stats', 'events']) out[k] = {...base[k], ...old?.[k]}; return out; };
 
   // ---------- Days ----------
@@ -17,7 +17,7 @@ story = (() => {
   const dayOf = (year, month, date) => Math.round((Date.UTC(year, month - 1, date) - EPOCH) / 864e5);
   const dateOf = (day = L().day) => { const d = new Date(EPOCH + day * 864e5); return {y: d.getUTCFullYear(), m: d.getUTCMonth(), d: d.getUTCDate(), w: d.getUTCDay()}; };
   const short = day => { const d = dateOf(day); return `${WEEK[d.w]}, ${MONTHS[d.m].slice(0, 3)} ${d.d}`; }, long = day => { const d = dateOf(day); return `${MONTHS[d.m]} ${d.d}, ${d.y}`; };
-  const BIRTHDAY = dayOf(2027, 3, 14), adult = () => !on() || L().grad && L().day >= BIRTHDAY, minor = () => !adult(); // you turn 18 in March of your senior year. Dating, bars and dealers wait until you have graduated too
+  const BIRTHDAY = dayOf(2027, 3, 14), left = (l = L()) => !l || l.grad || l.out, OUT = dayOf(2027, 5, 28), adult = (l = L()) => !on() || left(l) && l.day >= OUT, minor = () => !adult(); // you turn 18 in March of your senior year. adult: 18 and out of high school. Dating, bars and dealers wait for that, on every path and until the school year is over (OUT). left: high school is behind you, with a diploma (grad) or without one (out)
 
   // ---------- Money: what you carry (save.cash), your account (bank) and a list of where it all went ----------
   const cash = n => `${n < 0 ? '-' : ''}$${Math.abs(Math.round(n)).toLocaleString('en-US')}`, funds = () => save.cash + L().bank;
@@ -30,6 +30,7 @@ story = (() => {
   function spend(n, what, cat, fromBank) { // false when you cannot afford it
     if (funds() < n) return false; const l = L(), a = fromBank ? Math.min(l.bank, n) : Math.max(0, n - save.cash); l.bank -= a; save.cash -= n - a; purse = save.cash; book(-n, what, cat); return true;
   }
+  const deposit = (n, what, cat = 'income') => { L().bank += n; book(n, what, cat); }; // straight into your account, for pay that is too big to carry
   function audit() { // money that the rest of the game took or gave: work out what it was for
     const n = save.cash - purse; if (!n) return; purse = save.cash; const act = inside && roomThing()?.act; let what = n > 0 ? 'Money you made' : 'Shopping', cat = n > 0 ? 'income' : 'other';
     if (tag) [what, cat] = tag; else if (job && n > 0) what = JOBS[job.kind].name; else if (n < 0 && inside && ['snack', 'tacos', 'drink', 'food', 'peaks', 'heb'].includes(act)) { what = 'Food'; cat = 'food'; } else if (n < 0 && !me.foot || act === 'garage') { what = 'Truck and gas'; cat = 'vehicle'; } else if (race || clock - raced < 2) { what = 'Street racing'; }
@@ -66,6 +67,10 @@ story = (() => {
   const phoneName = id => CAST[id]?.name || id, text = (from, words, ask) => { if (CAST[from] && from !== 'note') L().people[from] ??= CAST[from].love ?? 30; phone?.text(phoneName(from), words, ask && {ask, day: L().day}); };
   function reply(m, i) { const a = ASKS[m.ask]?.picks[i]; if (!a || m.done) return; m.done = a.t; const l = L(), who = Object.keys(CAST).find(k => CAST[k].name === m.from); if (who) l.seen[who] = l.day; const out = a.run?.(l); if (out) say(m.from, out, 6); }
 
+  // ---------- Achievements. They stay in the save, and the Statistics app lists them ----------
+  const AWARDS = {}, awarded = id => L().awards.includes(id); // story.awards({id: {name, words}}) adds some, and story.award(id) gives one
+  function award(id) { if (awarded(id) || !AWARDS[id]) return false; L().awards.push(id); chime([523, 659, 784, 1047, 1319], .12); say(`Achievement: ${AWARDS[id].name}`, AWARDS[id].words, 7); title?.keep(); return true; }
+
   // ---------- Places in the story, and the people standing in them ----------
   const placeOf = p => typeof p === 'string' ? PLACES[p] : p, bodies = new Map(), body = id => { if (!bodies.has(id)) bodies.set(id, person(id)); return bodies.get(id); };
   const inRoom = p => !!inside && (p.shop ? inside.place === p.shop : p.room ? inside.kind === p.room : false), indoors = p => !!(p.shop || p.room);
@@ -85,23 +90,24 @@ story = (() => {
 
   // ---------- Conversations. A line is [who, words], ['do', function] or ['pick', option, option...] ----------
   // An option is {t: the words, say: lines that follow, run: function (it may give back more lines), then: function for when the conversation is over, go: the label of the step to jump to, note: small print, off: why not, if: false hides it}
-  let lines = null, after = null, now = null, jump = null, asked = 0;
-  function talk(list, done) { lines = [...(typeof list === 'function' ? list(L()) : list)]; after = done; jump = null; now = null; for (const k in keys) keys[k] = false; mouse.down = false; me.vx = me.vy = 0; phone?.close(); next(); }
+  let lines = null, after = null, now = null, jump = null, asked = 0, heard = '';
+  function talk(list, done) { lines = [...(typeof list === 'function' ? list(L()) : list)]; after = done; jump = null; now = null; heard = ''; for (const k in keys) keys[k] = false; mouse.down = false; me.vx = me.vy = 0; phone?.close(); next(); }
   const button = (label, run, cls = '', small = '', off = false) => { const b = Object.assign(document.createElement('button'), {textContent: label, className: cls, disabled: off, onclick: run}); if (small) b.append(Object.assign(document.createElement('small'), {textContent: small})); return b; };
   function next() {
     if (!lines || now?.[0] === 'pick') return; now = lines.shift(); if (!now) { lines = null; $('talk').hidden = true; document.activeElement?.blur?.(); const f = after; after = null; return f?.(jump); }
     if (now[0] === 'do') { const more = now[1](L()); if (Array.isArray(more)) lines = [...more, ...lines]; return next(); }
-    if (now[0] === 'pick') { now = ['pick', ...now.slice(1).filter(o => o.if !== false)]; asked = clock; $('who').textContent = 'What do you say?'; $('words').textContent = ''; face($('face'), 'me'); $('picks').replaceChildren(...now.slice(1).map((o, i) => button(`${i + 1}. ${o.t}`, () => choose(i), o.note || o.off ? 'noted' : '', o.off || o.note, !!o.off))); }
-    else { const who = CAST[now[0]] || CAST.note; if (on() && now[0] !== 'me' && now[0] !== 'note') met(now[0]); $('who').textContent = who.name; $('words').textContent = now[1]; face($('face'), CAST[now[0]] ? now[0] : 'note'); if (au) { const t = au.ctx.currentTime; for (let i = 0; i < 5; i++) note(au.fx, t + i * .075, who.hz * (.9 + rand(.25)), .06, .07, 'triangle', .01); } $('picks').replaceChildren(button(controls.words(lines.length ? 'Next (E)' : 'Done (E)'), next, 'only')); }
+    if (now[0] === 'pick') { now = ['pick', ...now.slice(1).filter(o => o.if !== false)]; asked = clock; $('who').textContent = 'What do you say?'; $('words').textContent = heard; /* what you are answering stays in view */ face($('face'), 'me'); $('picks').replaceChildren(...now.slice(1).map((o, i) => button(`${i + 1}. ${o.t}`, () => choose(i), o.note || o.off ? 'noted' : '', o.off || o.note, !!o.off))); }
+    else { const who = CAST[now[0]] || CAST.note; if (on() && now[0] !== 'me' && now[0] !== 'note') met(now[0]); $('who').textContent = who.name; $('words').textContent = now[1]; heard = now[0] === 'me' ? '' : CAST[now[0]] && now[0] !== 'note' ? `${who.name}: ${now[1]}` : now[1]; face($('face'), CAST[now[0]] ? now[0] : 'note'); if (au) { const t = au.ctx.currentTime; for (let i = 0; i < 5; i++) note(au.fx, t + i * .075, who.hz * (.9 + rand(.25)), .06, .07, 'triangle', .01); } $('picks').replaceChildren(button(controls.words(lines.length ? 'Next (E)' : 'Done (E)'), next, 'only')); }
     $('talk').hidden = false; $('talk').scrollTop = 0; if (controls.pad()) $('picks').querySelector('button:not(:disabled)')?.focus();
   }
   function choose(i) { const o = now?.[0] === 'pick' && now[i + 1]; if (!o || o.off) return; now = null; if (o.go) jump = o.go; const more = o.run?.(L()); if (o.then) { const f = after; after = to => { f?.(to); o.then(L()); }; } lines = [...(o.say || []), ...(Array.isArray(more) ? more : []), ...lines]; next(); }
 
   // ---------- Full screen cards: a new part of your life, game day, and how a chapter ended ----------
   const era = document.createElement('div'); era.id = 'era'; era.hidden = true; era.setAttribute('role', 'dialog'); document.body.append(era); let shut = null;
-  function card({small = '', title: name, words = '', rows = [], button: label = 'Continue', paint}, done) {
+  // With picks the card asks something, and done gets the number of the answer. picks: words, or {t, note, off}. secs: how long you have, and running out gives -1. quick: no fade, for one card right after another
+  function card({small = '', title: name, words = '', rows = [], button: label = 'Continue', paint, picks, secs, quick}, done) {
     for (const k in keys) keys[k] = false; mouse.down = false; me.vx = me.vy = 0; phone?.close(); $('msg').replaceChildren(); msgUntil = 0; const el = (t, textContent, cls = '') => Object.assign(document.createElement(t), {textContent, className: cls}), box = el('div', ''), scene = Object.assign(document.createElement('canvas'), {width: 960, height: 300}); if (paint) box.append(scene);
-    box.append(el('small', small), el('h2', name)); if (words) box.append(el('p', words)); if (rows.length) { const list = el('dl', ''); for (const [k, v] of rows) list.append(el('dt', k), el('dd', v)); box.append(list); } const go = button(label, () => { if (!shut) return; const f = shut; shut = null; era.hidden = true; document.activeElement?.blur?.(); f(); }); box.append(go); era.replaceChildren(box); era.setAttribute('aria-label', name); era.hidden = false; shut = done || (() => {}); go.focus({preventScroll: true}); chime([392, 494, 587, 784], .14);
+    box.append(el('small', small), el('h2', name)); if (words) box.append(el('p', words)); if (rows.length) { const list = el('dl', ''); for (const [k, v] of rows) list.append(el('dt', k), el('dd', v)); box.append(list); } const close = i => { if (!shut || shut !== mine) return; const f = shut; shut = null; clearTimeout(alarm); era.hidden = true; document.activeElement?.blur?.(); f(i); }, all = picks ? picks.map((p, i) => { const o = typeof p === 'string' ? {t: p} : p; return button(`${i + 1}. ${o.t}`, () => close(i), o.note || o.off ? 'noted' : '', o.off || o.note, !!o.off); }) : [button(label, () => close(0))], go = all.find(b => !b.disabled) || all[0]; if (picks) { const list = el('div', '', 'picks'); list.append(...all); box.append(list); } else box.append(go); era.classList.toggle('quick', !!quick); era.replaceChildren(box); era.setAttribute('aria-label', name); era.hidden = false; const mine = i => done?.(i); let alarm = 0; shut = mine; if (secs) { const bar = el('div', '', 'clock'); bar.append(Object.assign(el('i', ''), {style: `animation-duration:${secs}s`})); box.prepend(bar); alarm = setTimeout(() => close(-1), secs * 1000); } asked = clock; go.focus({preventScroll: true}); if (!quick) chime([392, 494, 587, 784], .14);
     if (paint) { const run = shut, draw = () => { if (shut !== run) return; onCanvas(scene, 960, 300, () => paint(performance.now() / 1000)); requestAnimationFrame(draw); }; draw(); }
   }
 
@@ -122,7 +128,7 @@ story = (() => {
   function drop() { if (st) STEPS[st.kind].stop?.(st); st = null; }
   function advance(to) { const cur = L().cur; if (!cur) return; drop(); const i = to ? list.findIndex(s => s?.label === to) : -1; cur.step = i >= 0 ? i : cur.step + 1; run(); }
   function finish() {
-    const m = mission(), l = L(), c = CHAPTERS.find(c => c.missions.includes(m)); drop(); l.cur = null; list = []; if (!m.side) l.done.push(m.id); const got = []; if (m.pay) { earn(m.pay, label(m)); got.push(`+${cash(m.pay)}`); } const words = gain(m.gain); if (words) got.push(words); idle = 7; told = ''; m.after?.(l); chime([523, 659, 784, 1047]); say(`${m.side ? 'Done' : 'Mission complete'}: ${label(m)}`, [got.join(', '), m.next].filter(Boolean).join('. '), 7);
+    const m = mission(), l = L(), c = CHAPTERS.find(c => c.missions.includes(m)); drop(); l.cur = null; list = []; if (!m.side) l.done.push(m.id); const got = []; const pay = typeof m.pay === 'function' ? m.pay(l) : m.pay; if (pay) { earn(pay, label(m)); got.push(`+${cash(pay)}`); } const words = gain(m.gain); if (words) got.push(words); idle = 7; told = ''; const more = m.after?.(l); if (typeof more === 'string' && more) got.push(more); chime([523, 659, 784, 1047]); say(`${m.side ? 'Done' : 'Mission complete'}: ${label(m)}`, [got.join(', '), m.next].filter(Boolean).join('. '), 7);
     if (c && c.missions.every(q => finished(q.id))) c.end?.(l); title?.keep();
   }
   function fail(why) { // you keep your place in the mission, and it costs you something
@@ -189,7 +195,7 @@ story = (() => {
   let over = null, painting = null; const endIt = () => { if (!ending) return; ending = false; $('finale').hidden = true; document.activeElement?.blur?.(); const f = over; over = null; f?.(); }; $('stay').onclick = endIt;
 
   function key(e) {
-    if (ending) { if (['Escape', 'Enter', 'Space', 'KeyE'].includes(e.code)) { e.preventDefault(); if (!e.repeat) endIt(); } return; } if (shut) { if (['Escape', 'Enter', 'Space', 'KeyE'].includes(e.code)) { e.preventDefault(); if (!e.repeat) era.querySelector('button').click(); } return; }
+    if (ending) { if (['Escape', 'Enter', 'Space', 'KeyE'].includes(e.code)) { e.preventDefault(); if (!e.repeat) endIt(); } return; } if (shut) { const all = [...era.querySelectorAll('button:not(:disabled)')], pick = era.querySelector('.picks'), at = all.indexOf(document.activeElement), n = /^(?:Digit|Numpad)([1-9])$/.exec(e.code), go = {ArrowDown: 1, KeyS: 1, ArrowRight: 1, KeyD: 1, ArrowUp: -1, KeyW: -1, ArrowLeft: -1, KeyA: -1}[e.code]; if (pick && n) { e.preventDefault(); if (!e.repeat) pick.children[n[1] - 1]?.click(); } else if (pick && go) { e.preventDefault(); all[at < 0 ? 0 : (at + go + all.length) % all.length]?.focus(); } else if (['Enter', 'Space', 'KeyE', ...(pick ? [] : ['Escape'])].includes(e.code)) { e.preventDefault(); if (!e.repeat) (at >= 0 ? all[at] : pick ? null : all[0])?.click(); } return; }
     const n = /^(?:Digit|Numpad)([1-9])$/.exec(e.code); if (n) { e.preventDefault(); return choose(n[1] - 1); } if (now?.[0] !== 'pick') { if (['KeyE', 'Space', 'Enter'].includes(e.code)) { e.preventDefault(); if (!e.repeat) next(); } return; }
     const step = {ArrowDown: 1, KeyS: 1, ArrowUp: -1, KeyW: -1, ArrowRight: 1, KeyD: 1, ArrowLeft: -1, KeyA: -1}[e.code]; if (!step) { if (['KeyE', 'Space'].includes(e.code)) { e.preventDefault(); if (!e.repeat && clock >= asked && $('picks').contains(document.activeElement)) document.activeElement.click(); } return; } e.preventDefault(); const all = [...$('picks').querySelectorAll('button:not(:disabled)')], i = all.indexOf(document.activeElement); all[i < 0 ? 0 : (i + step + all.length) % all.length]?.focus();
   }
@@ -203,13 +209,13 @@ story = (() => {
 
   const api = {
     // for the rest of the game
-    on, talking, busy, face, next, key, tick, draw, action, goal, status, task, fresh, choose, chat: talk, adult, minor, title: () => mission() ? label(mission()) : '', roam: () => !on() || !st || st.calm, waiting: () => on() && (!!L().cur?.fail || !L().cur && !!upNext()), done: () => false, beast: () => false, landed() {}, beaten() {}, posted() { if (on()) gain({charisma: .5, happiness: 1}); },
+    on, talking, busy, panel: () => on() && !talking() && st && STEPS[st.kind].panel?.(st) || null, face, next, key, tick, draw, action, goal, status, task, fresh, choose, chat: talk, adult, minor, left, title: () => mission() ? label(mission()) : '', roam: () => !on() || !st || st.calm, waiting: () => on() && (!!L().cur?.fail || !L().cur && !!upNext()), done: () => false, beast: () => false, landed() {}, beaten() {}, posted() { if (on()) gain({charisma: .5, happiness: 1}); },
     ate(n = 8) { if (on()) gain({energy: n, happiness: .5}); }, owns: p => on() && p === PLACES[L().home]?.shop, won(name) { raced = clock; if (st?.kind === 'race' && name === st.foe.name) st.won = true; }, caught() { if (!on()) return; tag = ['Police fines', 'legal']; audit(); gain({reputation: -2, happiness: -6, discipline: -2, mom: -4}); if (st && !st.calm) fail('The police got you'); },
     cars: () => on() && st && STEPS[st.kind].cars?.(st) || [], folks: () => on() && !inside ? around : [], boxes: () => on() && st && STEPS[st.kind].boxes?.(st) || [], begin: () => { for (const f of begins) f(); }, tale: l => { const p = PATHS.get(l?.path); if (!p) return 'Story, just starting'; const all = CHAPTERS.filter(c => c.path === l.path).sort((a, b) => a.n - b.n), c = all.find(c => c.missions.some(m => !l.done.includes(m.id))) || all.at(-1); return `Story: ${p.name}${c ? `, chapter ${c.n}` : ''}`; },
     // for chapters
     path: (id, p) => { PATHS.set(id, {id, ...p}); }, chapter: c => { CHAPTERS.push(c); for (const m of c.missions) MISSIONS.set(m.id, m); }, side: m => { MISSIONS.set(m.id, {...m, side: true}); }, cast: o => Object.assign(CAST, o), place: (id, p) => { PLACES[id] = {id, ...p}; }, bill: b => BILLS.push(b), event: e => { EVENTS.push(e); if (e.picks) ASKS[e.id] = e; }, ask: (id, picks) => { ASKS[id] = {picks}; }, talkTo: (id, c) => { CHATS[id] = {...CHATS[id], ...c}; }, step: (kind, s) => { STEPS[kind] = s; }, daily: f => DAILY.push(f), loaded: f => LOADED.push(f), starts: f => begins.push(f),
     // for chapters, steps and the phone apps
-    L, gain, earn, spend, funds, record: book, text, reply, card, finale, talk, start, fail, retry, hold, giveUp, skipTo, dayOf, dateOf, short, long, cash, worth, upcoming, payOwed, settleUp: () => { purse = save.cash; }, billState, fame, love, loveOf, met, near, inRoom, indoors, placeOf, goalAt, travel, free, mission, upNext, current: chapter, chapters, built, finished, label, phoneName, happen, whole,
+    L, gain, earn, deposit, AWARDS, awards: o => Object.assign(AWARDS, o), award, awarded, spend, funds, record: book, text, reply, card, finale, talk, start, fail, retry, hold, giveUp, skipTo, dayOf, dateOf, short, long, cash, worth, upcoming, payOwed, settleUp: () => { purse = save.cash; }, billState, fame, love, loveOf, met, near, inRoom, indoors, placeOf, goalAt, travel, free, mission, upNext, current: chapter, chapters, built, finished, label, phoneName, happen, whole,
     PATHS, CHAPTERS, MISSIONS, PLACES, BILLS, EVENTS, ASKS, CHATS, CAST, STATS, CATS, MONTHS, WEEK, BIRTHDAY, state: () => ({cur: L()?.cur, st, now, lines, around}), skip: ms => { idle = ms; }};
   return api;
 })();
