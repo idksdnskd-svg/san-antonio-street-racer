@@ -17,6 +17,7 @@ A 3D open-world driving game that runs in the browser. Plain HTML and JavaScript
 - `play/daylight.js`: the light for every hour of the day: where the sun and moon stand, and the colours of the sky, the light and the haze
 - `play/interiors.js` and `play/interiors3d.js`: how every building looks inside: where the furniture stands, and the furniture, floors, walls, posters and ceilings themselves
 - `play/items.js`: the inventory, the item bar, the guns and their ammo
+- `play/arsenal.js`: the five guns with a trick of their own: the stun gun, the crossbow, the fifty-cal rifle, the minigun and the grenade launcher
 - `play/wheel.js`: drawing your gun, and the weapon wheel you get by holding the same button
 - `play/ambience.js`: what you hear around you: traffic, horns and building work in the city, wind in the country, and your footsteps
 - `play/sights.js`: aiming your gun: the zoom, the white reticle and where the shots go

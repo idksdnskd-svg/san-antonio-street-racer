@@ -35,7 +35,7 @@ stores = (() => {
   function guns() { const all = Object.keys(pack.GUNS).filter(id => pack.GUNS[id].price); openMenu('Lone Star Guns', money(' Hold C any time to change guns.'), [...ammo(all), ...all.filter(id => !pack.owns(id)).map(pack.gunRow), ...wild()], guns); }
   const WEAR = [['Camo jacket', '#5b6a3f'], ['Orange hunting vest', '#ff6a1f']];
   function bass() {
-    const worth = save.fish.reduce((s, f) => s + f.value, 0), rod = [150, 400, 900][save.rod], long = ['rifle', 'shotgun'];
+    const worth = save.fish.reduce((s, f) => s + f.value, 0), rod = [150, 400, 900][save.rod], long = ['rifle', 'shotgun', 'crossbow'];
     openMenu('Bass Pro Shops', money(), [
       {pic: fishPic('#b5603a', '#e8c8a4'), name: 'Sell your fish', info: save.fish.length ? save.fish.map(f => `${f.name} ${f.lb} lb`).join(', ') : 'You have none', button: 'Sell $' + worth, off: !save.fish.length, run: () => { save.cash += worth; save.fish = []; chime([523, 659, 784]); }}, ...wild(),
       ...ammo(long), ...long.filter(id => !pack.owns(id)).map(pack.gunRow), {disc: '#e7906a', name: 'Live shrimp, 5 casts', info: `Bait for fishing. You have ${save.bait}`, button: 'Buy $15', off: save.cash < 15, run: paid(15, () => { save.bait += 5; })},

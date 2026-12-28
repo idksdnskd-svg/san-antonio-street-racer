@@ -56,8 +56,8 @@ hunting = (() => {
     if (p.life > .01) { p.hurt = clock; p.flee = 0; scared(p, me, 6); gore?.spray(p.x, p.y, 15, b.a, 7, 110, .8); puff(p.x, p.y, p.kind.fur, .16); return true; }
     drop(p, b.a); const label = `${p.name}, ${p.lb} lb`; say(label, `Pick it up. It is worth $${p.value}.`, 4); return true;
   }
-  function aim(reach = 520) { // for mobile and the controller: the angle to the closest animal, a little ahead of it if it is running
-    if (inside) return null; const p = herd.filter(o => !o.down && dist(o, me) < reach).sort((q, o) => dist(q, me) - dist(o, me))[0]; if (!p) return null; const t = Math.max(0, dist(p, me) - 20) / 1300; return Math.atan2(p.y + Math.sin(p.a) * p.v * t - me.y, p.x + Math.cos(p.a) * p.v * t - me.x);
+  function aim(reach = 520, speed = 1300) { // for mobile and the controller: the angle to the closest animal, a little ahead of it if it is running
+    if (inside) return null; const p = herd.filter(o => !o.down && dist(o, me) < reach).sort((q, o) => dist(q, me) - dist(o, me))[0]; if (!p) return null; const t = Math.max(0, dist(p, me) - 20) / speed; return Math.atan2(p.y + Math.sin(p.a) * p.v * t - me.y, p.x + Math.cos(p.a) * p.v * t - me.x);
   }
   const legal = () => !inside && wild(me) && !people.some(p => !p.down && dist(p, me) < 260); // out here nobody calls the police about a gunshot
 
