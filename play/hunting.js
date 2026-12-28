@@ -33,7 +33,7 @@ hunting = (() => {
   function scared(p, from, secs) { if (p.down) return; const away = Math.atan2(p.y - from.y, p.x - from.x); if (p.flee < clock) p.bolt = away + rand(.9) - .45; p.flee = Math.max(p.flee, clock + secs); }
   function heard(from, reach = 950) { for (const p of herd) if (dist(p, from) < reach) scared(p, from, 4 + rand(2)); }
   function roam(p, dt) {
-    const k = p.kind, d = dist(p, me), speed = Math.hypot(me.vx, me.vy), near = k.wary * (!me.foot ? speed > 40 ? 1.35 : .6 : speed > 75 ? 1.5 : speed > 20 ? 1 : .55); if (d < near) scared(p, me, 2.5 + rand(1.5));
+    const k = p.kind, d = dist(p, me), speed = Math.hypot(me.vx, me.vy), near = k.wary * (!me.foot ? speed > 40 ? 1.35 : .6 : speed > 120 ? 1.5 : speed > 20 ? 1 : .55); if (d < near) scared(p, me, 2.5 + rand(1.5));
     const running = p.flee > clock; let go = 0;
     if (running) { const off = angle(Math.atan2(p.y - me.y, p.x - me.x) - p.bolt); if (Math.abs(off) > .8 && d < 700) p.bolt += off * dt; p.want = p.bolt + (p.id === 'rabbit' ? Math.sin(clock * 5 + p.shade * 40) * .7 : 0); go = k.run * (p.hurt ? .72 : 1); p.alert = clock + 2; p.graze = 0; }
     else if (d < near * 1.6 && d > near) { p.alert = clock + 1; p.graze = 0; } // it has noticed you: head up, standing still

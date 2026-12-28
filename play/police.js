@@ -1,10 +1,10 @@
 'use strict';
 // Police on foot. When you are on foot too, officers stop their cars nearby, get out and run after you. They arrest you if they can hold on to you,
 // and now and then one stops to aim and shoot. Guns and fists both work on them. If you drive off, they run back to their cars.
-// They are a little quicker than you walk and clearly slower than you run, even if you never lift. They never follow you into a building: they wait outside
+// They are a little quicker than you walk and slower than you run, even if you never lift or have had a beer. They never follow you into a building: they wait outside
 // index.html drives the police cars (updatePolice). A car has crew: how many officers are sitting in it. Officers have the same fields as anybody else on foot
 police = (() => {
-  const LIFE = 3 /* pistol shots */, BLOWS_TO_DROP = 4, MOST = 8, SPOT = 440 /* how far they notice you */, GRAB = 40, RANGE = 400, WAIT = 130 /* how far from the door they wait */, PACE = level => FEET.walk + 5 + level * 2 /* you walk at 50 and run at 100, before any gym */, NAVY = '#1d2742';
+  const LIFE = 3 /* pistol shots */, BLOWS_TO_DROP = 4, MOST = 8, SPOT = 440 /* how far they notice you */, GRAB = 40, RANGE = 400, WAIT = 130 /* how far from the door they wait */, PACE = level => FEET.walk + level /* you walk at 100 and run at 150, before any gym, or at 112 after a beer */, NAVY = '#1d2742';
   let officers = [], nextShot = 0;
   const alive = () => officers.filter(p => !p.down), ours = c => officers.filter(p => !p.down && p.car === c), afoot = () => me.foot && !me.ride && !me.boat && !air?.busy();
   const indoors = () => !!inside || !!(street?.gate() && street.busy()); // in a building, or still coming out of its door
@@ -44,7 +44,7 @@ police = (() => {
 
   // ---------- Chasing and shooting ----------
   function shoot(p) {
-    const a = Math.atan2(me.y - p.y, me.x - p.x) + (rand(1) - .5) * (Math.hypot(me.vx, me.vy) > 75 ? .36 : .17); p.a = a; gunshot(.45); puff(p.x + Math.cos(a) * 20, p.y + Math.sin(a) * 20, '#ffd23f', .08); bullets.push({x: p.x + Math.cos(a) * 16, y: p.y + Math.sin(a) * 16, a, life: .45, cop: true});
+    const a = Math.atan2(me.y - p.y, me.x - p.x) + (rand(1) - .5) * (Math.hypot(me.vx, me.vy) > 106 ? .36 : .17); p.a = a; gunshot(.45); puff(p.x + Math.cos(a) * 20, p.y + Math.sin(a) * 20, '#ffd23f', .08); bullets.push({x: p.x + Math.cos(a) * 16, y: p.y + Math.sin(a) * 16, a, life: .45, cop: true});
   }
   function chase(p, level, dt) { // true while this officer has hold of you
     const within = indoors(), d = dist(p, me), sees = !within && d < SPOT && clock - seenTime < .1, armed = me.gun && !within, slow = !aboard() || Math.hypot(me.vx, me.vy) < 70, face = () => { p.a += clamp(angle(Math.atan2(me.y - p.y, me.x - p.x) - p.a), -10 * dt, 10 * dt); };
