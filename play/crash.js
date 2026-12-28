@@ -16,10 +16,11 @@ crash = (() => {
 
   // ---------- A loose car: sixteen points that can touch the ground, and one weight ----------
   function loosen(c) {
+    if (c.crash?.far) { c.crash.far = null; c.turn++; } // somebody else was moving it, and now you are
     if (c.crash) { Object.assign(c.crash, {asleep: false, still: 0, rest: 0, age: 0, back: null}); if (c.crash.lot) c.gone = true; return c.crash; }
     const {l, w, h, m} = sizeOf(c), pts = []; for (const z of [-1, 1]) for (const [x, y, k, wheel] of [[-.62, 0, .94, 1], [.62, 0, .94, 1], [-1, 6, 1], [1, 6, 1], [-1, 14, .95], [1, 14, .92], [-.5, h, .68], [.1, h, .68]]) pts.push({p: [x * l, y - LOW, z * w * k], wheel: !!wheel});
-    const b = {c, m, pts, x: c.x, y: LOW + depth(c), z: c.y, v: [Math.cos(c.a) * (c.v || 0), 0, Math.sin(c.a) * (c.v || 0)], w: [0, 0, 0], q: facing(c.a), inertia: [(h * h + 4 * w * w) / 12, (4 * l * l + 4 * w * w) / 12, (4 * l * l + h * h) / 12], asleep: false, still: 0, rest: 0, age: 0, hard: 0, met: new Map(), lot: lotCars.includes(c)};
-    if (b.lot) { c.home ||= {x: c.x, y: c.y, a: c.a, at: c.at?.clone()}; c.gone = true; } c.v = 0; c.crash = b; bodies.push(b); return b;
+    const b = {c, m, pts, x: c.x, y: LOW + depth(c), z: c.y, v: [Math.cos(c.a) * (c.v || 0), 0, Math.sin(c.a) * (c.v || 0)], w: [0, 0, 0], q: facing(c.a), inertia: [(h * h + 4 * w * w) / 12, (4 * l * l + 4 * w * w) / 12, (4 * l * l + h * h) / 12], asleep: false, still: 0, rest: 0, age: 0, hard: 0, hits: 0, speed: 0, met: new Map(), lot: lotCars.includes(c)};
+    if (b.lot) { c.home ||= {x: c.x, y: c.y, a: c.a, at: c.at?.clone()}; c.gone = true; } c.v = 0; c.turn = (c.turn || 0) + 1; c.crash = b; bodies.push(b); return b;
   }
   const inWater = c => !!rivers && rivers.edge(c) < 0 && c.under !== false && !(rivers.bridge(c) && !c.under), depth = c => (rivers?.level(c) || 0) - (inWater(c) ? 15 : 0); // it sinks up to its windows
   const swing = (b, t) => { const k = turn(b.q, t, -1); return turn(b.q, [k[0] / b.inertia[0], k[1] / b.inertia[1], k[2] / b.inertia[2]]); }; // how a twist changes its spin
@@ -39,7 +40,7 @@ crash = (() => {
 
   // ---------- The blow ----------
   function strike(c, n, speed, at, mass) { // n points from whoever hit it, speed is how fast they closed in, at is where they met
-    const b = loosen(c), dv = (speed < 350 ? speed : 350 + (speed - 350) * .6) * Math.min(1.35, 2.1 * mass / (mass + b.m)), k = clamp((dv - FLIP) / 400, 0, 1.3), f = turn(b.q, [1, 0, 0]), end = Math.min(1, Math.abs(f[0] * n[0] + f[2] * n[1])), side = Math.sqrt(1 - end * end), arm = (at.y - b.z) * n[0] - (at.x - b.x) * n[1];
+    const b = loosen(c); b.hits++; b.speed = speed; const dv = (speed < 350 ? speed : 350 + (speed - 350) * .6) * Math.min(1.35, 2.1 * mass / (mass + b.m)), k = clamp((dv - FLIP) / 400, 0, 1.3), f = turn(b.q, [1, 0, 0]), end = Math.min(1, Math.abs(f[0] * n[0] + f[2] * n[1])), side = Math.sqrt(1 - end * end), arm = (at.y - b.z) * n[0] - (at.x - b.x) * n[1];
     b.v[0] += n[0] * dv; b.v[2] += n[1] * dv; b.v[1] += about(k * 215); b.hard = Math.max(b.hard, k); b.w[1] += clamp(dv * arm / b.inertia[1] * .4, -6, 6);
     const over = about(k * (side * 10 + end * 3)); b.w[0] += n[1] * over; b.w[2] -= n[0] * over; // the top goes over, away from the blow
     const twist = about(k * end * clamp(arm / 10, -1, 1) * 6); for (let i = 0; i < 3; i++) b.w[i] += f[i] * twist; return b;
@@ -56,17 +57,24 @@ crash = (() => {
   }
   const speedOf = c => c.crash ? [c.crash.v[0], c.crash.v[2]] : c.vx || c.vy ? [c.vx, c.vy] : [Math.cos(c.a) * (c.v || 0), Math.sin(c.a) * (c.v || 0)], above = c => !!c.crash && c.crash.y - LOW - (rivers?.sink(c) || 0) > 24; // flying over your roof
   function ram(car) { // you, driving. index.html calls this in place of its plain pushing apart
-    const fixed = race?.live ? [] : net?.cars() || []; // other players' cars belong to them, so those only stop you
+    const fixed = race?.live ? [] : [...(net?.cars() || []), ...(together?.cars() || [])]; // other players' cars belong to them, so those only stop you or shove you
     for (const c of [...movers(), ...fixed]) {
       if (Math.abs(c.x - car.x) > 72 || Math.abs(c.y - car.y) > 72 || above(c)) continue; const v = speedOf(c), rel = [car.vx - v[0], car.vy - v[1]], m = meet(car, c, rel); if (!m) continue;
       const {n, deep, at} = m, closing = rel[0] * n[0] + rel[1] * n[1], mine = car.vx * n[0] + car.vy * n[1], b = c.crash;
-      if (c.held || fixed.includes(c) || closing < NUDGE || mine < 20) { // too gentle to move it, or it ran into you
+      if (fixed.includes(c)) { bump2(car, c, n, deep, at, closing, mine, v[0] * n[0] + v[1] * n[1]); continue; }
+      if (c.held || closing < NUDGE || mine < 20) { // too gentle to move it, or it ran into you
         car.x -= n[0] * deep; car.y -= n[1] * deep; if (b && closing > 0 && mine < 20) { b.v[0] += n[0] * closing * 1.2; b.v[2] += n[1] * closing * 1.2; } else if (mine > 0) { car.vx -= n[0] * mine * 1.2; car.vy -= n[1] * mine * 1.2; } if (!b) c.v = (c.v || 0) * .8; continue;
       }
       const {m: mass} = sizeOf(car), hit = strike(c, n, closing, at, mass), lost = closing * .75 * hit.m / (mass + hit.m); hit.x += n[0] * deep; hit.z += n[1] * deep; c.x = hit.x; c.y = hit.z;
       car.vx -= n[0] * lost; car.vy -= n[1] * lost; if (closing > 60) { bits(at, n, closing); jolt = Math.min(1, Math.max(jolt, closing / 650)); } crunch(closing, 1);
     }
   }
+  function bump2(car, c, n, deep, at, closing, mine, theirs) { // you and a friend's car. Their page does the same for them, so each of you is shoved by the other
+    car.x -= n[0] * deep; car.y -= n[1] * deep; let after = mine > 0 ? -.2 * mine : mine; if (theirs < -20) after = Math.min(after, theirs * .6); car.vx += n[0] * (after - mine); car.vy += n[1] * (after - mine); if (mine > 40) together?.bump(c, n, mine);
+    if (closing < 60 || (c.bumped || 0) > clock) return; c.bumped = clock + .35; if (theirs < -20) car.a += clamp(((at.y - car.y) * n[0] - (at.x - car.x) * n[1]) * closing / 40000, -.3, .3); thump(at, n, closing);
+  }
+  function thump(at, n, speed) { bits(at, n, speed); jolt = Math.min(1, Math.max(jolt, speed / 650)); crunch(speed, 1); }
+  const flatten = (c, v, a) => { if (v > 90) for (const p of people) if (!p.down && !p.held && dist(p, c) < 28) knock(p, a, v * .8); };
   function spill(b) { // a loose car runs into others, and into people
     const {c} = b, v = Math.hypot(b.v[0], b.v[2]); if (v < 50 || above(c)) return; const awake = bodies.filter(o => !o.asleep).length;
     for (const o of movers()) {
@@ -74,7 +82,7 @@ crash = (() => {
       if (closing > 40 && (o.crash || awake < MOST)) { const hit = strike(o, n, closing * .8, at, b.m), lost = closing * 1.1 * hit.m / (b.m + hit.m); b.v[0] -= n[0] * lost; b.v[2] -= n[1] * lost; hit.met.set(c, clock + .3); b.met.set(o, clock + .3); bits(at, n, closing); crunch(closing, clamp(1 - dist(c, me) / 1400, 0, 1)); }
       else { b.x -= n[0] * deep; b.z -= n[1] * deep; if (closing > 0) { b.v[0] -= n[0] * closing; b.v[2] -= n[1] * closing; } }
     }
-    if (v > 90) for (const p of people) if (!p.down && !p.held && dist(p, c) < 28) knock(p, Math.atan2(b.v[2], b.v[0]), v * .8);
+    flatten(c, v, Math.atan2(b.v[2], b.v[0]));
   }
 
   // ---------- What you see and hear ----------
@@ -108,14 +116,27 @@ crash = (() => {
     if (ok && roadAt(c) && !inWater(c)) { // shaken, but it still drives: off again, whichever way it ended up facing
       if (b.rest < .6 + b.hard * 2.5) return; done(b); c.leg = null; if (Math.cos(c.a - Math.atan2(c.to.y - c.from.y, c.to.x - c.from.x)) < -.2) [c.from, c.to] = [c.to, c.from]; return;
     }
-    c.wreck = clock + 1; if (d > 1500 || (b.rest > 40 && d > 700)) { done(b); c.wreck = 0; street?.renew(c); } // towed away once you have left
+    const near = Math.min(d, ...(net?.all() || []).map(m => dist(m, c))); c.wreck = clock + 1; if (near > 1500 || (b.rest > 40 && near > 700)) { done(b); c.wreck = 0; street?.renew(c); } // towed away once you have left
   }
+  // ---------- Multiplayer: whoever knocked a car loose works out how it tumbles. together.js passes that on, and here everybody else's page follows it ----------
+  function follow(c, to, by) { // to: {x, y, z, q, v, asleep, hits, speed}
+    const fresh = !c.crash, b = c.crash || loosen(c); if (fresh) { b.x = to.x; b.z = to.z; b.hits = to.asleep ? to.hits : to.hits - 1; } b.far = {...to, when: performance.now()}; b.by = by;
+    if (to.hits > b.hits && to.speed) { const v = Math.hypot(to.v[0], to.v[2]) || 1, n = [to.v[0] / v, to.v[2] / v]; bits({x: to.x - n[0] * 18, y: to.z - n[1] * 18}, n, to.speed); crunch(to.speed, clamp(1 - dist(c, me) / 1600, 0, 1)); } b.hits = to.hits; return b;
+  }
+  function trail(b, dt) { // glide to where it is on the other page
+    const {c, far} = b, age = Math.min(.25, (performance.now() - far.when) / 1000), x = far.x + far.v[0] * age, z = far.z + far.v[2] * age, y = Math.max(Math.min(far.y, LOW + depth(c)), far.y + far.v[1] * age - (far.y > LOW + depth(c) + 4 ? G * age * age / 2 : 0)), k = Math.hypot(x - b.x, z - b.z) > 400 ? 1 : 1 - Math.exp(-16 * dt), was = {x: b.x, y: b.z};
+    b.x += (x - b.x) * k; b.y += (y - b.y) * k; b.z += (z - b.z) * k; { const s = b.q.reduce((t, n, i) => t + n * far.q[i], 0) < 0 ? -1 : 1; b.q = unit(b.q.map((n, i) => n + (far.q[i] * s - n) * k)); } b.v = far.v; b.asleep = far.asleep; c.x = b.x; c.y = b.z; c.a = heading(b); c.v = 0;
+    const v = Math.hypot(b.v[0], b.v[2]); if (v > 60 && !far.driven && b.y < LOW + depth(c) + 14) { if (skids.length < 400) skids.push([was, {x: b.x, y: b.z}]); if (!upright(b) && Math.random() < dt * 30) bits(c, [-b.v[0] / v, -b.v[2] / v], 110); } if (!above(c)) flatten(c, v, Math.atan2(b.v[2], b.v[0]));
+    if (b.lot) { if (!b.asleep) c.gone = true; else if (c.gone && Math.hypot(x - b.x, z - b.z) < 1) park(b); }
+  }
+  function release(c) { const b = c.crash; if (!b?.far) return true; const ok = upright(b); if (b.lot && c.gone) park(b); done(b); return ok; } // the other page is finished with it. Says whether it ended on its wheels
+  const loose = () => bodies.filter(b => !b.far);
   function tick(dt) {
     if (view3d && !hooked) { hooked = true; view3d.hook(shake); } if (!dt) return; jolt *= Math.exp(-5 * dt);
     for (const c of astray) if (c === race?.foe || c.crash) continue; else if (!(RIVALS.includes(c) || lotCars.includes(c))) astray.delete(c); else if (dist(c, me) > 1900 && dist(c.home, me) > 1900) { goHome(c); astray.delete(c); } // rivals and parked cars are back in their spots once you are far away
     const all = new Set(movers()); if (race) all.add(race.foe);
     for (const b of [...bodies]) {
-      const {c} = b; if (!all.has(c) || c.crash !== b || Math.hypot(c.x - b.x, c.y - b.z) > 30) { done(b); continue; } // gone, or something else moved it
+      const {c} = b; if (b.far) { trail(b, dt); continue; } if (!all.has(c) || c.crash !== b || Math.hypot(c.x - b.x, c.y - b.z) > 30) { done(b); continue; } // gone, or something else moved it
       if (c.held && upright(b)) { done(b); continue; } if (b.asleep) { after(b, dt); continue; }
       const floor = depth(c), n = Math.ceil(dt / .006), wasDry = !b.wet; b.scrape = false; b.bang = 0; for (let i = 0; i < n; i++) step(b, dt / n, floor); b.age += dt; b.wet = inWater(c) && b.y - LOW < floor + 8;
       if (b.wet) { const s = Math.exp(-2.4 * dt); b.v[0] *= s; b.v[2] *= s; b.w = b.w.map(w => w * s); if (wasDry) for (let i = 0; i < 14; i++) splash(b.x + rand(60) - 30, b.z + rand(60) - 30, .6); }
@@ -127,5 +148,5 @@ crash = (() => {
     }
   }
   const busy = c => !!c.crash && !(c.crash.asleep && upright(c.crash)); // nobody can get into it like this
-  return {ram, tick, pose, busy, above, list: () => bodies.map(b => b.c), cars: () => bodies.filter(b => b.lot && b.c.gone).map(b => b.c), size: sizeOf};
+  return {thump, follow, release, loose, facing, LOW, depth, ram, tick, pose, busy, above, list: () => bodies.map(b => b.c), cars: () => bodies.filter(b => b.lot && b.c.gone).map(b => b.c), size: sizeOf};
 })();
