@@ -449,6 +449,7 @@ $('tune').onclick = e => { if (save.cash >= tuneCost() && save.engine < 5) { sav
 
 // ---------- Player physics ----------
 function updateMe(dt) {
+  rides?.tick();
   if (!me.foot || me.boat) { me.hop = 0; me.leap = null; }
   if (race && clock < race.start) return; if (me.foot) return walkMe(dt);
   const cos = Math.cos(me.a), sin = Math.sin(me.a), road = roadAt(me), wet = !road && inRiver(me);
@@ -1313,7 +1314,7 @@ function loop(now) {
   if (wheel?.open() && !net?.on()) dt *= .25; // time slows down while you pick a gun
   then = now; controls?.tick(now); wheel?.tick(now); sights?.tick(now); clock += dt; frame++; save.played = (save.played || 0) + dt; if (title?.shown()) for (const c of traffic) drive(c, .016); // the city stays busy behind the main menu
   no3d(); if (!in3d()) { net?.tick(); last = now; if (frame % 6 === 0) hud(); return requestAnimationFrame(loop); } // still loading, or nothing to draw with
-  net?.tick(); together?.tick(dt); rides?.tick(); updateMe(dt); for (const c of traffic) if (c !== race?.foe) drive(c, dt); if (race) updateRace(dt); crash?.tick(dt); runover?.tick(dt); updatePeople(dt); hunting?.tick(dt); updateBullets(dt); updatePolice(dt); vitals?.tick(); updateRob(dt); updateJob(dt); boss?.tick(dt); cities?.tick(dt); football?.tick(dt); festival?.tick(dt); campus?.tick(dt); cozy?.tick(dt); phone?.tick(dt); market?.tick(dt); torta?.tick(dt); story?.tick(dt); street?.tick(dt); boats?.tick(dt); gore?.tick(dt); air?.tick(dt); pack?.tick(); towns?.tick(dt); sports?.tick(); engineSound(); updateRadio(); ambience?.tick(dt); save.time = (save.time + dt / 25) % 24; // one game hour takes 25 seconds
+  net?.tick(); together?.tick(dt); updateMe(dt); for (const c of traffic) if (c !== race?.foe) drive(c, dt); if (race) updateRace(dt); crash?.tick(dt); runover?.tick(dt); updatePeople(dt); hunting?.tick(dt); updateBullets(dt); updatePolice(dt); vitals?.tick(); updateRob(dt); updateJob(dt); boss?.tick(dt); cities?.tick(dt); football?.tick(dt); festival?.tick(dt); campus?.tick(dt); cozy?.tick(dt); phone?.tick(dt); market?.tick(dt); torta?.tick(dt); story?.tick(dt); street?.tick(dt); boats?.tick(dt); gore?.tick(dt); air?.tick(dt); pack?.tick(); towns?.tick(dt); sports?.tick(); engineSound(); updateRadio(); ambience?.tick(dt); save.time = (save.time + dt / 25) % 24; // one game hour takes 25 seconds
   if (inside) view3d.room(dt); else view3d.render(dt); phone?.frame($('gl')); view3d.watch(); steady(now - last); last = now;
   { const f = me.fishing?.stage === 'reel' && me.fishing; $('reel').hidden = !f; if (f) { $('load').style.width = f.load * 100 + '%'; $('load').className = f.load > .7 ? 'hot' : ''; $('won').style.width = f.won * 100 + '%'; } }
   if (frame % 12 === 0) renderMap(); if (frame % 6 === 0) hud();
@@ -1361,10 +1362,10 @@ hud(); requestAnimationFrame(loop);
 <script src="peerjs.min.js"></script>
 <script src="p2p.js"></script>
 <script src="net.js"></script>
+<script src="rides.js"></script>
 <script src="sports.js"></script>
 <script src="runover.js"></script>
 <script src="together.js"></script>
-<script src="rides.js"></script>
 <script src="story.js"></script>
 <script src="menu.js"></script>
 <script src="phone.js"></script>

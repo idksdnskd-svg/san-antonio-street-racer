@@ -63,6 +63,7 @@ rides = (() => {
     const now = performance.now(), dt = Math.min(.1, (now - before) / 1000); before = now; if (boarding && !street?.busy()) boarding = null; if (leaving && clock > leaving.until) leaving = null; for (const [id, t] of refused) if (clock > t) refused.delete(id);
     const mates = all(), cars = [me, ...mates], doors = new Map(), open = (c, side) => { if (c && !isBike(c)) doors.set(c, {...doors.get(c), [side]: true}); }, list = new Map();
     for (const m of mates) {
+      if (me.ride) m.aimed = null; // nobody can punch you in there
       const f = m.fare, car = !f ? null : f.to === net.id() ? me : mates.find(q => q.id === f.to), was = m.rides, on = car && car !== m && f.stage === SITTING && driving(car) && f.seat < seatsOf(car);
       if (on) { if (!was || was.car !== car || was.seat !== f.seat) { m.rides = {car, seat: f.seat, since: f.first ? -9 : clock}; if (car === me && was?.car !== me) { say(`${m.name} ${isBike(me) ? 'got on behind you' : 'got in'}`, 'They ride along while you drive. The players list can drop them off.', 4); chime([523, 659]); } } m.x = car.x; m.y = car.y; m.a = car.a; list.set(car, [...(list.get(car) || []), {p: m, ...m.rides}]); }
       else if (was) { m.rides = null; m.stepped = {car: was.car, side: SIDE[was.seat], until: clock + .5}; }
