@@ -18,8 +18,8 @@ rivers = (() => {
   const lines = [trace(RIVER, RIVER), trace(LADY[0], LADY[2]), trace(ARROYO, ARROYO)];
   // Docks float beside one bank, near places people know: [name, where it should go]. The first straight, open stretch nearby gets it
   const docks = [], onDock = (p, grow = 0) => docks.find(d => { const x = p.x - d.x, y = p.y - d.y; return Math.abs(x * d.tx + y * d.ty) < d.long + grow && Math.abs(x * d.nx + y * d.ny) < d.half + grow; });
-  const bridge = p => segs.some(s => within(p, s, s.w / 2 + 17));
-  function edge(p) { let e = 99; for (const s of riverSegs) if (within(p, s, HALF + BANK)) e = Math.min(e, segDist(p, s) - HALF); return e; } // below zero is water, up to BANK is the bank
+  const bridge = p => roadsBy(p).some(s => within(p, s, s.w / 2 + 17));
+  function edge(p) { let e = 99; for (const s of riversBy(p)) if (within(p, s, HALF + BANK)) e = Math.min(e, segDist(p, s) - HALF); return e; } // below zero is water, up to BANK is the bank
   function floor(p) { const e = edge(p); if (e >= BANK) return 0; if (e <= 0) return WATER; if (stone(p)) return e > BANK - 4 ? 0 : WALK; const t = 1 - e / BANK; return WATER * t * t * (3 - 2 * t); } // the bank and the water, as if no bridge were there
   const sink = p => { const y = floor(p); return y && bridge(p) ? 0 : y; };
   function level(p) { // how low this person, car or boat is. Whoever reached a bridge from the water passes under it, everyone else crosses on top
