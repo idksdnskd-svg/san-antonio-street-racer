@@ -161,11 +161,16 @@ const INTERIOR3D = (() => {
           p.box(lamp('#ffdca0', 1.1), 0, 31.6, F + .3, L - 10, .9, 1); soft(p, q.top, 0, 33, 0, L + 4, 3.6, D + 5, 1.2);
           register(p, L * .36, 36.6, 0); p.tube('#dfeef2', L * .36 - 20, 36.6, 5, 3.4, 3, 8, 8); p.tube('#7fae5a', L * .36 - 20, 37, 5, 2.8, 2.6, 4, 8);
           if (act === 'drink') { each(3, i => jar(p, -w * .36 + i * 26, 36.6, -4, ['#e5486b', '#f2a63a', '#8fc65a'][i])); return; }
+          if (act === 'beer') { // two towers of beer taps, with bottles and glasses set out
+            for (const x of [-L * .3, L * .02]) { soft(p, METAL, x, 36.6, -5, 30, 1.6, 12, .6); for (const s of [-1, 1]) p.tube(METAL, x + s * 9, 38, -5, 1.6, 1.9, 13, 10); rod(p, METAL, x, 51, -5, 27, 2.6, 'x', 10); each(4, i => { const u = x - 10 + i * 6.7; p.box('#8d969b', u, 46.5, -1.6, 1.5, 4, 3); p.box(['#c23b2a', '#e0a02e', '#2f6b4a', '#f0e3c8'][i], u, 53, -3.4, 2.4, 9, 2.4); }); }
+            each(3, i => { const x = -L * .14 + (i - 1) * 8; p.tube('#6b3a17', x, 36.6, 3, 2.2, 2.2, 7, 10); p.tube('#6b3a17', x, 43.6, 3, .9, 2.2, 2, 10); p.tube('#6b3a17', x, 45.6, 3, .8, .9, 4, 8); p.tube('#f0e3c8', x, 38, 3, 2.3, 2.3, 3.6, 10); });
+            each(2, i => { const x = L * .18 + i * 9; p.tube('#e0a02e', x, 36.6, 2, 3, 2.6, 7.5, 12); p.tube('#fff8e6', x, 44.1, 2, 3.1, 3, 1.8, 12); }); return;
+          }
           if (['tacos', 'food', 'snack', 'lunch', 'peaks'].includes(act)) { const n = Math.min(3, Math.floor(L * .5 / 40)), x0 = -L / 2 + 26; each(n, i => { const x = x0 + i * 42; p.box('#c9ced2', x, 36.6, -4, 38, 2, D - 16); each(3, j => plateOf(p, x - 12 + j * 12, 38.6, -4, act === 'snack' ? 4 : act === 'lunch' ? 2 : (i + j) % (q.menu || 2))); const g2 = p.box(glass, x, 52, -4, 40, 1, D - 14); g2.castShadow = false; for (const s of [-1, 1]) p.box(METAL, x + s * 19.4, 36.6, D / 2 - 12, 1, 16, 1); plate(p, glass, x, 45, D / 2 - 11.4, 39, 15); }); p.box('#d42a2a', x0 + n * 42 - 14, 36.6, 6, 3, 9, 3); p.box('#ffd23f', x0 + n * 42 - 9, 36.6, 6, 3, 8, 3); return; }
           p.box('#7d5a38', -L * .3, 36.6, 2, 34, 4, 14); each(5, i => { p.box(STOCK.gifts[i], -L * .3 - 13 + i * 6.4, 40, 2, 5, 7 + i % 2 * 3, 9); }); p.box('#fbf7ee', -L * .04, 36.6, 5, 11, .6, 14);
           if (!flat) each(6, i => p.box(STOCK.chips[i % 5], -L * .3 + i * 11, 20, F + 2.4, 9, 9, 3));
         });
-        if (act === 'drink' && flat) each(Math.floor(w / 55), i => stool(k, -w / 2 + 34 + i * 48, d / 2 + 22, q.soft));
+        if ((act === 'drink' || act === 'beer') && flat) each(Math.floor(w / 55), i => stool(k, -w / 2 + 34 + i * 48, d / 2 + 22, q.soft));
       },
       table(k, w, d, it) {
         const q = P(), n = Math.floor(it[1] / 60 + it[2] / 50), menu = q.menu || 1;

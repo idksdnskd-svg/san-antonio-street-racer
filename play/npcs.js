@@ -53,12 +53,12 @@ function stroll(p, dt) { // one person, one frame. Returns how fast they moved
   const running = p.panic > clock, road = (running || p.loose || !p.way) && inStreet(p, 0); // whoever is on the path is not in the road
   if (running && !road) { // run from the player, but never out into traffic
     p.loose = true; p.a += clamp(angle(Math.atan2(p.y - me.y, p.x - me.x) - p.a), -6 * dt, 6 * dt);
-    for (const turn of [0, .5, -.5, 1, -1, 1.6, -1.6, 2.2, -2.2]) { const x = p.x + Math.cos(p.a + turn) * 165 * dt, y = p.y + Math.sin(p.a + turn) * 165 * dt, ahead = {x: p.x + Math.cos(p.a + turn) * 14, y: p.y + Math.sin(p.a + turn) * 14}; if (inStreet({x, y}) && inStreet(ahead)) continue; if (inStreet(ahead, 1)) continue; p.a += turn; p.x = x; p.y = y; p.vx = p.vy = 0; bump(p, 12, 26); return 165; }
+    for (const turn of [0, .5, -.5, 1, -1, 1.6, -1.6, 2.2, -2.2]) { const x = p.x + Math.cos(p.a + turn) * FEET.flee * dt, y = p.y + Math.sin(p.a + turn) * FEET.flee * dt, ahead = {x: p.x + Math.cos(p.a + turn) * 14, y: p.y + Math.sin(p.a + turn) * 14}; if (inStreet({x, y}) && inStreet(ahead)) continue; if (inStreet(ahead, 1)) continue; p.a += turn; p.x = x; p.y = y; p.vx = p.vy = 0; bump(p, 12, 26); return FEET.flee; }
     return 0;
   }
   if (!p.way || p.loose) { const spot = sidewalkNear(p) || sidewalkNear(p, 2400); if (!spot) return 0; rejoin(p, spot); }
   let to = stepTo(p), d = dist(to, p); for (let n = 0; d < 7 && n < 3; n++) { nextStep(p); to = stepTo(p); d = dist(to, p); }
-  const v = running || road ? 165 : p.pace, off = d > 60, x = p.x, y = p.y; let a = Math.atan2(to.y - p.y, to.x - p.x); if (off && p.around > clock) a += p.turn; // off the path: walk back to it, around whatever is in the way
+  const v = running || road ? FEET.flee : p.pace, off = d > 60, x = p.x, y = p.y; let a = Math.atan2(to.y - p.y, to.x - p.x); if (off && p.around > clock) a += p.turn; // off the path: walk back to it, around whatever is in the way
   p.x += Math.cos(a) * Math.min(d, v * dt); p.y += Math.sin(a) * Math.min(d, v * dt); p.a += clamp(angle(a - p.a), -7 * dt, 7 * dt);
   if (off) { p.vx = p.vy = 0; bump(p, 12, 26); p.stuck = Math.hypot(p.x - x, p.y - y) < v * dt * .4 ? (p.stuck || 0) + dt : 0; if (p.stuck > .4) { p.stuck = 0; p.turn = (Math.random() < .5 ? 1 : -1) * 1.5; p.around = clock + 1; } }
   return v;

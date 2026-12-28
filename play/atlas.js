@@ -82,7 +82,7 @@ for (const t of TABS) { const x = B.x + B.s * t.x, y = B.y + B.s * t.y, w = B.s 
   }
   function go(p) {
     const no = why(); if (no) { toggle(); return say('You cannot travel yet', no, 4); } if (isBig()) toggle(); phone?.close(); closeMenu(); leaveRoom(); street?.reset(); towns?.stop(); boss?.stop(); me.fishing = null;
-    const car = kerb(p); if (me.foot) { street?.claim(); if (parked && !parked.flooded && !parked.towed) Object.assign(parked, {x: car.x, y: car.y, a: car.a, vx: 0, vy: 0}); const q = step(p); Object.assign(me, {x: q.x, y: q.y, a: -Math.PI / 2, swim: false}); } else Object.assign(me, {x: car.x, y: car.y, a: car.a});
+    rides?.drop(); const car = kerb(p); if (me.foot) { street?.claim(); if (parked && !parked.flooded && !parked.towed) Object.assign(parked, {x: car.x, y: car.y, a: car.a, vx: 0, vy: 0}); const q = step(p); Object.assign(me, {x: q.x, y: q.y, a: -Math.PI / 2, swim: false}); } else Object.assign(me, {x: car.x, y: car.y, a: car.a});
     Object.assign(me, {vx: 0, vy: 0, hidden: false}); trail = []; air?.arrive(); chime([523, 784, 1047]); say(p.name, me.foot ? parked && dist(parked, me) < 900 ? 'Your car is parked on the street nearby.' : 'You are here.' : 'You are parked right outside.', 4);
   }
   return {frame, draw, knobs, click, key, zoom, pan, spotAt, toggle, isBig, go, places, why, kerb};

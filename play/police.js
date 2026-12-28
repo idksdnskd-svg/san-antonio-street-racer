@@ -1,12 +1,12 @@
 'use strict';
 // Police on foot. When you are on foot too, officers stop their cars nearby, get out and run after you. They arrest you if they can hold on to you,
 // and now and then one stops to aim and shoot. Guns and fists both work on them. If you drive off, they run back to their cars.
-// They are a little quicker than you walk and clearly slower than you run. They never follow you into a building: they wait outside
+// They are a little quicker than you walk and clearly slower than you run, even if you never lift. They never follow you into a building: they wait outside
 // index.html drives the police cars (updatePolice). A car has crew: how many officers are sitting in it. Officers have the same fields as anybody else on foot
 police = (() => {
-  const LIFE = 3 /* pistol shots */, BLOWS_TO_DROP = 4, MOST = 8, SPOT = 520 /* how far they notice you */, GRAB = 40, RANGE = 400, WAIT = 130 /* how far from the door they wait */, PACE = level => 160 + level * 7 /* you walk at 150 and run at 270 */, NAVY = '#1d2742';
+  const LIFE = 3 /* pistol shots */, BLOWS_TO_DROP = 4, MOST = 8, SPOT = 440 /* how far they notice you */, GRAB = 40, RANGE = 400, WAIT = 130 /* how far from the door they wait */, PACE = level => FEET.walk + 5 + level * 2 /* you walk at 50 and run at 100, before any gym */, NAVY = '#1d2742';
   let officers = [], nextShot = 0;
-  const alive = () => officers.filter(p => !p.down), ours = c => officers.filter(p => !p.down && p.car === c), afoot = () => me.foot && !me.boat && !air?.busy();
+  const alive = () => officers.filter(p => !p.down), ours = c => officers.filter(p => !p.down && p.car === c), afoot = () => me.foot && !me.ride && !me.boat && !air?.busy();
   const indoors = () => !!inside || !!(street?.gate() && street.busy()); // in a building, or still coming out of its door
   const manned = c => c.crew > 0 || ours(c).length > 0; // is anybody left to drive this car
   const wet = p => !roadAt(p) && inRiver(p);
@@ -38,16 +38,16 @@ police = (() => {
     }
     if (p.slip > clock) for (const k of [0, .4, .8, 1.2]) { go = want + p.slide + Math.sign(p.slide) * k; if (open(go)) break; } if (go === null) return; const x = p.x, y = p.y; p.a += clamp(angle(go - p.a), -9 * dt, 9 * dt); p.x += Math.cos(go) * speed * dt; p.y += Math.sin(go) * speed * dt; p.vx = p.vy = 0;
     for (const q of officers) { const d = dist(p, q); if (q !== p && !q.down && d > 0 && d < 20) { const n = Math.min((20 - d) * .5, 90 * dt); p.x += (p.x - q.x) / d * n; p.y += (p.y - q.y) / d * n; } } bump(p, 12, 26); if (!was && wet(p)) { p.x = x; p.y = y; } p.swim = wet(p); // they stay on the bank
-    const gone = Math.hypot(p.x - x, p.y - y); p.step += Math.min(gone, speed * dt) / 14; p.jam = gone < speed * dt * .35 ? (p.jam || 0) + dt : 0; if (p.jam > .35) { p.jam = 0; p.slip = clock + .6; p.slide = (Math.random() < .5 ? 1 : -1) * 1.5; } // caught on a car or a pump
+    const gone = Math.hypot(p.x - x, p.y - y); p.step += Math.min(gone, speed * dt) / strideOf(speed); p.jam = gone < speed * dt * .35 ? (p.jam || 0) + dt : 0; if (p.jam > .35) { p.jam = 0; p.slip = clock + .6; p.slide = (Math.random() < .5 ? 1 : -1) * 1.5; } // caught on a car or a pump
     if (clock > (p.check || 0)) { const d = dist(p, to); if (p.check && p.was - d < 25 && d > 60 && dist(to, p.goal) < 60) { p.way = -(p.way || p.turn || 1); p.slip = clock + 1.3; p.slide = p.way * 1.7; } p.check = clock + 4.5; p.was = d; p.goal = {x: to.x, y: to.y}; } // getting nowhere: try the other way around for a while
   }
 
   // ---------- Chasing and shooting ----------
   function shoot(p) {
-    const a = Math.atan2(me.y - p.y, me.x - p.x) + (rand(1) - .5) * (Math.hypot(me.vx, me.vy) > 200 ? .3 : .17); p.a = a; gunshot(.45); puff(p.x + Math.cos(a) * 20, p.y + Math.sin(a) * 20, '#ffd23f', .08); bullets.push({x: p.x + Math.cos(a) * 16, y: p.y + Math.sin(a) * 16, a, life: .45, cop: true});
+    const a = Math.atan2(me.y - p.y, me.x - p.x) + (rand(1) - .5) * (Math.hypot(me.vx, me.vy) > 75 ? .36 : .17); p.a = a; gunshot(.45); puff(p.x + Math.cos(a) * 20, p.y + Math.sin(a) * 20, '#ffd23f', .08); bullets.push({x: p.x + Math.cos(a) * 16, y: p.y + Math.sin(a) * 16, a, life: .45, cop: true});
   }
   function chase(p, level, dt) { // true while this officer has hold of you
-    const within = indoors(), d = dist(p, me), sees = !within && d < SPOT && clock - seenTime < .1, armed = me.gun && !within, slow = me.foot || Math.hypot(me.vx, me.vy) < 70, face = () => { p.a += clamp(angle(Math.atan2(me.y - p.y, me.x - p.x) - p.a), -10 * dt, 10 * dt); };
+    const within = indoors(), d = dist(p, me), sees = !within && d < SPOT && clock - seenTime < .1, armed = me.gun && !within, slow = !aboard() || Math.hypot(me.vx, me.vy) < 70, face = () => { p.a += clamp(angle(Math.atan2(me.y - p.y, me.x - p.x) - p.a), -10 * dt, 10 * dt); };
     if (p.aim) { p.gun = true; face(); if (clock < p.aim) return false; if (sees && clearShot(p, me)) shoot(p); p.aim = 0; p.rest = clock + .25; p.reload = 3.4 - level * .35 + rand(2); nextShot = clock + 4.2 - level * .5; return false; }
     if (p.rest > clock) { face(); return false; } p.gun = armed && sees && d < RANGE;
     if (sees) p.reload -= dt; if (sees && p.reload < 0 && clock > nextShot && d > 55 && d < RANGE && afoot() && clearShot(p, me)) { p.aim = clock + .5; nextShot = clock + .7; return false; }
@@ -81,7 +81,7 @@ police = (() => {
   function shot(p, b) { // one of your bullets hits an officer
     p.life -= b.power || 1; if (p.life > .01) { crime(.1); p.hurt = {at: clock, n: 1, a: b.a, back: Math.cos(angle(b.a - p.a)) > 0}; gore?.spray(p.x, p.y, 22, b.a, 9, 130, .8); return; } kill(p); if (gore) gore.shot(p, b.a);
   }
-  function punched(p, n, a) { crime(BLOWS[n].crime); p.blows = (p.blows || 0) + 1; if (p.blows < BLOWS_TO_DROP) return; kill(p); gore?.floor(p, a); }
+  function punched(p, n, a, force = 1) { crime(BLOWS[n].crime); p.blows = (p.blows || 0) + force; if (p.blows < BLOWS_TO_DROP - .01) return; kill(p); gore?.floor(p, a); }
   const has = p => p.uniform && officers.includes(p);
   return {clearShot, tick, park, manned, getOut, pulledOut, shot, punched, has, alive, all: () => officers, sees: () => officers.some(p => !p.down && dist(p, me) < SPOT), indoors, near: r => officers.some(p => !p.down && dist(p, me) < r), clear: all => { officers = all ? [] : officers.filter(p => p.down); }};
 })();

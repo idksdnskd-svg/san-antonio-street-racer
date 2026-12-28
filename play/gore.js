@@ -24,7 +24,7 @@ gore = (() => {
     }
     for (const s of stains) if (s.grow && s.w < s.grow) { s.w += (s.grow - s.w) * (1 - Math.exp(-.32 * dt)) + .2 * dt; s.h = s.w * .86; }
     // Tyres and shoes pick blood up and leave it behind
-    if (inside || !on) { last = null; return; } if (me.air) return; const v = Math.hypot(me.vx, me.vy), pool = stains.find(s => !s.room && s.kind === 0 && s.w > 16 && dist(s, me) < s.w * .4 + (me.foot ? 4 : 18)); if (pool) me.bloody = 1; if (!(me.bloody > 0) || v < 25) return; last ||= {x: me.x, y: me.y, n: 0}; const gone = dist(last, me), step = me.foot ? 15 : 12; if (gone > 90) { last = null; return; } if (gone < step) return;
+    if (inside || !on) { last = null; return; } if (me.air) return; const v = Math.hypot(me.vx, me.vy), pool = stains.find(s => !s.room && s.kind === 0 && s.w > 16 && dist(s, me) < s.w * .4 + (me.foot ? 4 : 18)); if (pool) me.bloody = 1; if (!(me.bloody > 0) || v < 25 || me.ride) return; last ||= {x: me.x, y: me.y, n: 0}; const gone = dist(last, me), step = me.foot ? 15 : 12; if (gone > 90) { last = null; return; } if (gone < step) return;
     const a = Math.atan2(me.vy, me.vx), n = last.n + 1; for (const s of me.foot ? [n % 2 ? 1 : -1] : [-1, 1]) { const o = s * (me.foot ? 3 : 11); stain(2, me.x - Math.sin(a) * o - (me.foot ? 0 : Math.cos(a) * 20), me.y + Math.cos(a) * o - (me.foot ? 0 : Math.sin(a) * 20), me.foot ? 6 : gone + 3, (me.foot ? 3 : 5) * (.35 + .65 * me.bloody), a); } last = {x: me.x, y: me.y, n}; if (!pool) me.bloody -= me.foot ? .07 : .028;
   }
   const fade = s => clamp(((s.kind === 0 ? 70 : 50) - s.age) / 5, 0, 1) * clamp(s.age * 9 + .25, 0, 1), here = s => s.room === (inside || null);

@@ -22,7 +22,7 @@ sports = (() => {
   }
   const watched = () => net.all().some(m => !m.gone && dist(m, me) < 2600);
   function write() {
-    const s = playing(), kind = kindOf(s), f = me.fishing, o = {}, act = !inside && MOVES.has(me.act) ? me.act : ''; const tread = inside && cozy?.state()?.mode === 'run' ? [0, 2.2, 8, 13.5][cozy.state().speed] || 0 : 0; if (!kind && !act && !f && !tread && !(inside && me.act) && !(tossRow && clock - toss.t < 3)) return moves ? {n: moves, z: 1} : undefined; // z: nothing to show
+    const s = playing(), kind = kindOf(s), f = me.fishing, o = {}, act = !inside && MOVES.has(me.act) ? me.act : ''; const tread = inside && cozy?.state()?.mode === 'run' ? [0, 6, 10, 13.5][cozy.state().speed] || 0 : 0; if (!kind && !act && !f && !tread && !(inside && me.act) && !(tossRow && clock - toss.t < 3)) return moves ? {n: moves, z: 1} : undefined; // z: nothing to show
     o.n = moves; o.d = late; if (act) o.a = act; if (me.racked) o.r = 1; if (me.slow > 1) o.w = r2(me.slow); if (tread) o.g = tread; if (inside && tossRow && clock - toss.t < 3) o.t = tossRow;
     if (kind) { o.k = kind; const h = held(s, kind); if (h) o.h = h; if (row) o.b = row; if (kind === 'run') o.q = s.lane; if (s.stage === 'podium') { o.p = 1; o.l = r1(me.lift || 0); } if (me.medal) o.m = me.medal;
       if (kind === 'boss') o.i = [his, ['aim', 'throw', 'champ', 'clap'].includes(boss.HIM.act) ? boss.HIM.act : '', r2(boss.HIM.a)];
@@ -50,7 +50,7 @@ sports = (() => {
   // ---------- When you are both at it, your friend plays right beside you instead of inside you ----------
   const BESIDE = {shot: [-62, 0], disc: [-84, 0], bat: [-78, 0], kick: [0, -62], stand: [-96, 0], boss: [0, -58]};
   function aside(m) {
-    const s = playing(), kind = kindOf(s), k = m.play?.kind; if (!kind || !k) return null; const podium = s.stage === 'podium'; if (podium && m.play.podium) return {x: BESIDE.stand[0], y: 0}; if (kind !== k || podium || m.play.podium || !BESIDE[k]) return null;
+    const s = playing(), kind = kindOf(s), k = m.play?.kind; if (!kind || !k || compete?.with(m)) return null; /* when you compete, everyone stands where they really are */ const podium = s.stage === 'podium'; if (podium && m.play.podium) return {x: BESIDE.stand[0], y: 0}; if (kind !== k || podium || m.play.podium || !BESIDE[k]) return null;
     const n = 1 + net.all().filter(q => q.play?.kind === k && q.id < m.id).length; return {x: BESIDE[k][0] * n, y: BESIDE[k][1] * n};
   }
   const lane = () => { const taken = net?.on() ? net.all().filter(m => m.play?.kind === 'run' && !m.gone).map(m => m.play.lane) : []; return taken.includes(2) && !taken.includes(5) ? 5 : 2; }; // the other lanes belong to the runners you race

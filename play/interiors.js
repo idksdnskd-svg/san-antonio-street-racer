@@ -96,7 +96,7 @@
     {skin: 'marble', wall: '#e4ddd0', trim: '#c9a04a', back: 'panel', floor: ['marble', '#d9d2c4', '#c4bcac'], medal: [102, 292, 74, '#e9e2d2', '#8a6a3a'], edge: '#8a6a3a', ceil: 'coffer', lid: '#f4eee2', light: 'chandelier', win: 'arch', wins: 'we', pal: {wood: '#6b4329', dark: '#3b2417', top: '#f4f2ee', accent: '#c9a04a', soft: '#7a2f4a', quilt: '#7a2f4a', headboard: '#7a2f4a', felt: '#7a1f33'}, hang: [['n', 424, 'mirror', 40, 60, 92], ['w', 210, 'art', 'agave', 90, 98, '#c9a04a'], ['e', 210, 'art', 'reef', 100, 98, '#c9a04a'], ['s', 140, 'art', 'skyline', 110, 98, '#c9a04a'], ['s', 500, 'art', 'jungle', 110, 98, '#c9a04a'], ['w', 160, 'sconce'], ['w', 260, 'sconce']],
       items: [['rug', 196, 176, 216, 130], ['bed', 26, 26, 120, 128, 'sleep'], ['nightstand', 152, 6, 24, 26], ['wardrobe', 180, 0, 50, 30, 'clothes'], ['safe', 236, 4, 48, 36, 'stash'], ['garage', 290, 0, 110, 14, 'garage'], ['cabinets', 446, 0, 124, 34, '', '#f4f2ee'], ['fridge', 574, 0, 52, 34], ['island', 470, 92, 130, 38, '', '#24365f'], ['sofa', 226, 292, 150, 46], ['coffeetable', 258, 222, 84, 34], ['armchair', 164, 200, 42, 40, '', 1], ['armchair', 408, 200, 42, 40, '', 3], ['tv', 250, 130, 110, 24, 'tv'], ['juke', 590, 180, 36, 34, 'juke'], ['pool', 452, 262, 140, 80], ['fountain', 58, 252, 88, 80], ['aquarium', 24, 172, 100, 30], ['plant', 20, 372, 30, 30], ['plant', 400, 372, 30, 30], ['plant', 590, 372, 30, 30]]},
   ];
-  homeRoom = p => ({name: '', people: [], arts: 0, props: [], ...HOMES[clamp(p.tier || 0, 0, 3)]});
+  homeRoom = p => ({name: '', people: [], arts: 0, props: [], ...HOMES[clamp(p.tier || 0, 0, 3)], ...p.inside});
 
   // ---------- Landmarks ----------
   const calm = {arts: 0, props: [], wins: ''}, shop = shirt => staff(shirt, [320, 46]);

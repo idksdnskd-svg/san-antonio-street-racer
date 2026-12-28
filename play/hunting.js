@@ -17,6 +17,7 @@ hunting = (() => {
   const wild = p => RURAL(p) && !inTown(p) && !offMap(p, 150) && !campus?.zone(p) && !parks?.onPaving(p) && !inYard(p, 160) && !RUNWAYS.some(k => p.x > k.x0 - 300 && p.x < k.x1 + 300 && p.y > k.y - 400 && p.y < k.y + 800); // open country
   const clear = p => !near9(p).some(b => Math.abs(b.x - p.x) < b.w + 24 && Math.abs(b.y - p.y) < b.d + 24) && fromShore(p) > 40 && !riverSegs.some(s => within(p, s, 120)), offRoad = p => !segs.some(s => within(p, s, s.w / 2 + 70)), quiet = (p, q = 330) => !(places ||= [...SHOPS, ...LANDMARKS]).some(o => Math.abs(o.x - p.x) < q && Math.abs(o.y - p.y) < q) && !onLot(p, 80);
   const SIDES = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]], home = (p, q = 120) => !campus?.near(p, q) && !festival?.inArea(p, q) && !roadside?.at(p, q / 2) && quiet(p, 220) && SIDES.every(([x, y]) => wild({x: p.x + x * q, y: p.y + y * q})); // where an animal may stand: open country, at least q from the city, the small towns, the schools and their sports fields
+  const pasture = p => home(p, 260) && clear(p) && !buildings.some(b => !b.tree && Math.abs(b.x - p.x) < b.w + 400 && Math.abs(b.y - p.y) < b.d + 400); // where world3d.js may leave a hay bale: further out than the animals, with no building close by
   function choose() { let n = rand(total); for (const id in KINDS) if ((n -= KINDS[id].odds) < 0) return id; return 'rabbit'; }
   function arrive() { // a group turns up out of reach, ahead of you if you are driving
     const lead = me.foot ? 0 : 1.6, a = rand(TAU), d = NEAR + rand(FAR - NEAR), at = {x: me.x + me.vx * lead + Math.cos(a) * d, y: me.y + me.vy * lead + Math.sin(a) * d}; if (dist(at, me) < NEAR || !home(at, 260) || !clear(at) || !offRoad(at) || !quiet(at)) return;
@@ -32,7 +33,7 @@ hunting = (() => {
   function scared(p, from, secs) { if (p.down) return; const away = Math.atan2(p.y - from.y, p.x - from.x); if (p.flee < clock) p.bolt = away + rand(.9) - .45; p.flee = Math.max(p.flee, clock + secs); }
   function heard(from, reach = 950) { for (const p of herd) if (dist(p, from) < reach) scared(p, from, 4 + rand(2)); }
   function roam(p, dt) {
-    const k = p.kind, d = dist(p, me), speed = Math.hypot(me.vx, me.vy), near = k.wary * (!me.foot ? speed > 40 ? 1.35 : .6 : speed > 180 ? 1.5 : speed > 20 ? 1 : .55); if (d < near) scared(p, me, 2.5 + rand(1.5));
+    const k = p.kind, d = dist(p, me), speed = Math.hypot(me.vx, me.vy), near = k.wary * (!me.foot ? speed > 40 ? 1.35 : .6 : speed > 75 ? 1.5 : speed > 20 ? 1 : .55); if (d < near) scared(p, me, 2.5 + rand(1.5));
     const running = p.flee > clock; let go = 0;
     if (running) { const off = angle(Math.atan2(p.y - me.y, p.x - me.x) - p.bolt); if (Math.abs(off) > .8 && d < 700) p.bolt += off * dt; p.want = p.bolt + (p.id === 'rabbit' ? Math.sin(clock * 5 + p.shade * 40) * .7 : 0); go = k.run * (p.hurt ? .72 : 1); p.alert = clock + 2; p.graze = 0; }
     else if (d < near * 1.6 && d > near) { p.alert = clock + 1; p.graze = 0; } // it has noticed you: head up, standing still
@@ -80,5 +81,5 @@ hunting = (() => {
   function marks(spot) { // a small dot over each animal, so you can find them from far away on a phone
     if (me.foot && !inside) for (const p of herd) { const d = dist(p, me); if (d > 1600 || (d < 160 && !p.down)) continue; const at = spot(p.x, p.y, p.down ? 22 : 16 + p.kind.wide * 1.6 * p.scale); if (at) { C('#2a1a10b0', at[0], at[1], 4.6); C(p.down ? '#fff' : '#ffa53d', at[0], at[1], 3); } }
   }
-  return {KINDS, LIMIT, tick, struck, aim, heard, legal, action, sellRow, pic, marks, wild, all: () => herd, fresh: () => { herd = []; next = 0; }, place: (id, p, giant = false) => { const q = born(id, p, rand(TAU), giant); herd.push(q); return q; }};
+  return {KINDS, LIMIT, tick, struck, aim, heard, legal, action, sellRow, pic, marks, wild, pasture, all: () => herd, fresh: () => { herd = []; next = 0; }, place: (id, p, giant = false) => { const q = born(id, p, rand(TAU), giant); herd.push(q); return q; }};
 })();
