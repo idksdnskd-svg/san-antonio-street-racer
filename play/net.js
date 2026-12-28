@@ -133,7 +133,7 @@ net = (() => {
     if (!room) return; const all = [...mates.values()];
     openMenu(code ? `Room ${code}` : 'Open city', `${all.length + 1} ${all.length ? 'players' : 'player'} here. ${code ? 'Friends join with this code from Multiplayer on the main menu.' : all.length ? 'Pull up beside someone to race them.' : 'You are the first one in. Others show up here when they join.'}`, [
       {name: `${name} (you)`, info: `${score} ${score === 1 ? 'takedown' : 'takedowns'}. Player fights are ${save.pvp !== false ? 'on' : 'off'}`, car: {color: me.color, stripe: me.stripe, kind: me.kind}, button: save.pvp !== false ? 'Turn fights off' : 'Turn fights on', run: () => { save.pvp = save.pvp === false; }},
-      ...all.map(m => ({name: m.name, info: `${m.away ? 'Paused, ' : ''}${place(m)}. ${m.score} ${m.score === 1 ? 'takedown' : 'takedowns'}`, car: {color: m.color, stripe: m.stripe, kind: m.kind}, button: 'Go to', run: () => { closeMenu(); atlas.go(spot(m)); }, more: [{text: 'Race', run: () => { closeMenu(); challenge(m); }}, {text: muted.has(m.id) ? 'Unmute' : 'Mute', run: () => { muted.has(m.id) ? muted.delete(m.id) : muted.add(m.id); }}]})),
+      ...all.map(m => ({name: m.name, info: `${m.away ? 'Paused, ' : ''}${place(m)}. ${m.score} ${m.score === 1 ? 'takedown' : 'takedowns'}`, car: {color: m.color, stripe: m.stripe, kind: m.kind}, button: 'Go to', run: () => { closeMenu(); atlas.go(spot(m)); }, more: [{text: 'Race', run: () => { closeMenu(); challenge(m); }}, {text: 'Sports', run: () => { closeMenu(); setTimeout(() => compete?.choose('', m)); }}, {text: muted.has(m.id) ? 'Unmute' : 'Mute', run: () => { muted.has(m.id) ? muted.delete(m.id) : muted.add(m.id); }}]})),
       {name: 'Leave multiplayer', info: 'Keep playing on your own', disc: '#d81e6a', button: 'Leave', run: () => { leave(); closeMenu(); say('You left multiplayer', 'You are playing on your own again.', 4); }}], () => { if (!$('menu').hidden && room) panel(); });
   }
   function action() {
@@ -144,5 +144,5 @@ net = (() => {
   function hud() { $('online').hidden = !room; if (room) $('crowd').textContent = `Players ${mates.size + 1}${controls?.mode() === 'keyboard' ? ' (O)' : ''}`; }
   return {join, leave, rename, tick, tickRace, fired, swung, downed, wound, struck, action, panel, openChat, hud, challenge, accept, on: () => !!room, state: () => state, name: () => name, code: () => code, all: () => [...mates.values()], targets: () => near(520).filter(m => fights(m)),
     folks: () => live().filter(m => m.foot), cars: () => live().flatMap(m => m.foot ? m.park ? [m.park] : [] : [m]), places: () => [...mates.values()].map(spot), tags: () => live().map(m => ({t: says(m), x: m.x, y: m.y, h: m.foot ? 54 : 48, c: GREEN, far: 1600})),
-    channel, hurry: () => { sentAt = 0; }, fights, guests, doorway, says, resting, id: () => mine, KINDS, tint, num, road};
+    channel, hurry: () => { sentAt = 0; }, fights, muted: m => muted.has(m.id), guests, doorway, says, resting, id: () => mine, KINDS, tint, num, road};
 })();
