@@ -104,7 +104,7 @@ net = (() => {
     if (invite && now > invite.until) invite = null; if (asked && now > asked.until) { say('No answer', 'They did not take the race this time.', 4); asked = null; tell({rq: null}); }
     if (held && !race) { if (!held.over) tell({rg: {id: held.id, n: -1, t: 0}}); held = null; }
     const host = [mine, ...mates.keys()].sort()[0]; if (host && host !== mine) { const t = mates.get(host)?.time; if (t != null && Math.abs((t - save.time + 36) % 24 - 12) > .25) save.time = t; }
-    if (me.act === 'wave' && now > waveUntil) me.act = null; if (now - sentAt > (crash?.loose().some(b => !b.asleep) ? 50 : 80) || lastWhere !== myRoom()) push(); if (sayUntil && now > sayUntil) drawLog();
+    if (me.act === 'wave' && now > waveUntil && !campus?.busy()) me.act = null; /* on the podium campus.js decides when the waving ends */ if (now - sentAt > (crash?.loose().some(b => !b.asleep) ? 50 : 80) || lastWhere !== myRoom()) push(); if (sayUntil && now > sayUntil) drawLog();
   }
   function downed(by) { count++; tell({ko: {i: count, by: by.id}}); note2(`${by.name} took you down`); safe = clock + 5; caught('You are down', `${by.name} got you.`, .05); } // health.js calls this when another player landed the last hit
   const resting = () => !!title?.shown() || !$('menu').hidden || document.hidden || !!story?.talking(); // your game stands still
@@ -133,7 +133,7 @@ net = (() => {
     if (!room) return; const all = [...mates.values()];
     openMenu(code ? `Room ${code}` : 'Open city', `${all.length + 1} ${all.length ? 'players' : 'player'} here. ${code ? 'Friends join with this code from Multiplayer on the main menu.' : all.length ? 'Pull up beside someone to race them.' : 'You are the first one in. Others show up here when they join.'}`, [
       {name: `${name} (you)`, info: `${score} ${score === 1 ? 'takedown' : 'takedowns'}. Player fights are ${save.pvp !== false ? 'on' : 'off'}`, car: {color: me.color, stripe: me.stripe, kind: me.kind}, button: save.pvp !== false ? 'Turn fights off' : 'Turn fights on', run: () => { save.pvp = save.pvp === false; }},
-      ...all.map(m => ({name: m.name, info: `${m.away ? 'Paused, ' : ''}${place(m)}. ${m.score} ${m.score === 1 ? 'takedown' : 'takedowns'}`, car: {color: m.color, stripe: m.stripe, kind: m.kind}, button: 'Go to', run: () => { closeMenu(); atlas.go(spot(m)); }, more: [...(rides?.aboard(m) ? [{text: 'Drop off', run: () => { closeMenu(); rides.dropOff(m); }}] : []), {text: 'Race', run: () => { closeMenu(); challenge(m); }}, {text: muted.has(m.id) ? 'Unmute' : 'Mute', run: () => { muted.has(m.id) ? muted.delete(m.id) : muted.add(m.id); }}]})),
+      ...all.map(m => ({name: m.name, info: `${m.away ? 'Paused, ' : ''}${place(m)}. ${m.score} ${m.score === 1 ? 'takedown' : 'takedowns'}`, car: {color: m.color, stripe: m.stripe, kind: m.kind}, button: 'Go to', run: () => { closeMenu(); atlas.go(spot(m)); }, more: [...(rides?.aboard(m) ? [{text: 'Drop off', run: () => { closeMenu(); rides.dropOff(m); }}] : []), {text: 'Race', run: () => { closeMenu(); challenge(m); }}, {text: 'Sports', run: () => { closeMenu(); setTimeout(() => compete?.choose('', m)); }}, {text: muted.has(m.id) ? 'Unmute' : 'Mute', run: () => { muted.has(m.id) ? muted.delete(m.id) : muted.add(m.id); }}]})),
       {name: 'Leave multiplayer', info: 'Keep playing on your own', disc: '#d81e6a', button: 'Leave', run: () => { leave(); closeMenu(); say('You left multiplayer', 'You are playing on your own again.', 4); }}], () => { if (!$('menu').hidden && room) panel(); });
   }
   function action() {
@@ -144,5 +144,5 @@ net = (() => {
   function hud() { $('online').hidden = !room; if (room) $('crowd').textContent = `Players ${mates.size + 1}${controls?.mode() === 'keyboard' ? ' (O)' : ''}`; }
   return {join, leave, rename, tick, tickRace, fired, swung, downed, wound, struck, action, panel, openChat, hud, challenge, accept, on: () => !!room, state: () => state, name: () => name, code: () => code, all: () => [...mates.values()], targets: () => near(520).filter(m => !m.rides && fights(m)),
     folks: () => live().filter(m => m.foot && !m.rides), cars: () => live().flatMap(m => m.foot ? m.park ? [m.park] : [] : [m]), places: () => [...mates.values()].map(spot), tags: () => live().map(m => ({t: says(m), x: m.x, y: m.y, h: m.rides ? 62 + 14 * m.rides.seat : m.foot ? 54 : 48, c: GREEN, far: 1600})),
-    channel, hurry: () => { sentAt = 0; }, quiet: m => muted.has(m.id), fights, guests, doorway, says, resting, id: () => mine, KINDS, tint, num, road};
+    channel, hurry: () => { sentAt = 0; }, quiet: m => muted.has(m.id), fights, muted: m => muted.has(m.id), guests, doorway, says, resting, id: () => mine, KINDS, tint, num, road};
 })();
