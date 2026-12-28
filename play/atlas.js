@@ -2,7 +2,7 @@
 // The big map: every place has its name, and clicking its dot or its name takes you there
 atlas = (() => {
   const map = $('map'), SHORT = {store: '#d42a2a', weed: '#2f8f3a', cars: '#7b2fc0', home: '#0b7f8a', barber: '#2458c9', job: '#b35a00', diner: '#c1502e', garage: '#4a5f6c'};
-  const places = [...LANDMARKS.map(l => ({name: l.name, x: l.x, y: l.y, at: l, rank: 0, color: '#3a1d4a'})), {name: 'East Central High', x: 13350, y: 8900, foot: {x: 13350, y: 8850}, rank: 0, color: '#8a5a00'},
+  const places = [...LANDMARKS.map(l => ({name: l.name, x: l.x, y: l.y, at: l, rank: 0, color: '#3a1d4a'})), {name: 'East Central High', x: 13350, y: 8900, foot: {x: 13350, y: 8850}, rank: 0, color: '#8a5a00'}, ...(festival ? [festival.spot] : []),
     ...TOWNS.filter(t => t.x > SIZE).map(t => ({name: t.name, x: t.x, y: t.y, dot: true, rank: 0, color: '#54405c'})), ...(boats?.docks || []).map(d => ({name: d.name, x: d.foot.x, y: d.foot.y, foot: d.foot, dock: true, rank: 1, color: '#0f6f7a'})), ...SHOPS.map(p => ({name: p.name, x: p.x, y: p.y, at: p, shop: true, rank: p.half ? 1 : 2, color: p.dot || SHORT[p.type]}))].sort((a, b) => a.rank - b.rank);
   const spots9 = () => net ? [...net.places(), ...places] : places; // friends in multiplayer first
   let side = null, over = null, spots = []; // which part of the map you asked to see, the place under the pointer, and where each name was drawn
