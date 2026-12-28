@@ -48,8 +48,8 @@ street = (() => {
   const still = () => left ? [left, ...strays] : strays, seat = (c, side, along = 1) => ({x: c.x + Math.cos(c.a) * along + Math.sin(c.a) * side, y: c.y + Math.sin(c.a) * along - Math.cos(c.a) * side}); // side counts from the middle of the car to the driver's side
   function reach() { // the car you could get into from here
     if (!me.foot || inside || race || me.swim || campus?.busy() || boss?.busy()) return null; const list = [];
-    if (parked && dist(parked, me) < 95) list.push([dist(parked, me) - 24, parked, 'mine']); for (const c of still()) if (dist(c, me) < 80) list.push([dist(c, me), c, c === left ? 'left' : 'stray']);
-    for (const [cars, how, d] of [[lotCars, 'lot', 70], [traffic, 'driver', 74], [cops, 'cop', 74], [RIVALS, 'rival', 64]]) for (const c of cars) if (Math.abs(c.x - me.x) < d && Math.abs(c.y - me.y) < d && dist(c, me) < d && !(c.wreck > clock && c.cop)) list.push([dist(c, me) + 4, c, how]);
+    if (parked && dist(parked, me) < 95) list.push([dist(parked, me) - 24, parked, 'mine']); for (const c of still()) if (dist(c, me) < 80 && !crash?.busy(c)) list.push([dist(c, me), c, c === left ? 'left' : 'stray']);
+    for (const [cars, how, d] of [[lotCars, 'lot', 70], [traffic, 'driver', 74], [cops, 'cop', 74], [RIVALS, 'rival', 64]]) for (const c of cars) if (Math.abs(c.x - me.x) < d && Math.abs(c.y - me.y) < d && dist(c, me) < d && !crash?.busy(c) && !(c.wreck > clock && c.cop)) list.push([dist(c, me) + 4, c, how]);
     list.sort((a, b) => a[0] - b[0]); return list[0] ? {car: list[0][1], how: list[0][2]} : null;
   }
   const label = () => { const r = reach(); return !r || r.how === 'mine' || r.how === 'left' || r.how === 'stray' ? isBike(r?.car) ? 'Get on' : 'Get in' : 'Steal car'; };
@@ -150,5 +150,5 @@ street = (() => {
   const draw = () => { if (fade > .01) { g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = `rgba(6,4,8,${fade})`; g.fillRect(0, 0, g.canvas.width, g.canvas.height); g.restore(); } air?.draw(); };
   const reset = () => { talkOver(); cancel(); gate = null; swing = 0; for (const c of [parked, me]) if (c) c.ajar = 0; };
   const fresh = () => { reset(); left = null; strays = []; tip = null; Object.assign(me, {hot: null, cop: false}); for (const c of taken) { c.gone = c.popped = false; if (!lotCars.includes(c)) lotCars.push(c); } taken = []; for (const p of people) if (p.who) p.who = null; };
-  return {open, leave, board, getOut, label, reach, own, claim, still, near, greet, meet, choose, bye, talking: () => !!talk, partner: () => talk?.p, with: p => talk?.p === p || p.held || p.freeze > clock, key, tick, cam, roomCam, draw, gate: () => gate?.ajar > 0 && !inside ? gate : null, swing: () => swing, busy: () => !!steps || !!air?.busy(), hold: () => !!steps || !!talk || !!air?.busy(), goal: () => tip && !race && !job ? tip : null, reset, fresh, say: () => talk?.words, doorOf};
+  return {open, leave, board, getOut, label, reach, own, claim, still, renew, near, greet, meet, choose, bye, talking: () => !!talk, partner: () => talk?.p, with: p => talk?.p === p || p.held || p.freeze > clock, key, tick, cam, roomCam, draw, gate: () => gate?.ajar > 0 && !inside ? gate : null, swing: () => swing, busy: () => !!steps || !!air?.busy(), hold: () => !!steps || !!talk || !!air?.busy(), goal: () => tip && !race && !job ? tip : null, reset, fresh, say: () => talk?.words, doorOf};
 })();
