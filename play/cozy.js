@@ -107,7 +107,7 @@ cozy = (() => {
     if (any && pose.armed) up(); return true;
   }
   function tick(dt) {
-    if (!dt) return; if (pose && (!me.foot || !!pose.s.out === !!inside || (stars() && raid > .4))) return clear();
+    if (!dt) return; if (pose && (!me.foot || !!pose.s.out === !!inside)) return clear();
     if (task && (task.t += dt) > task.secs) { const f = task.done; task = null; me.act = null; f(); } if (dream) { const was = dream.t; dream.t += dt; if (was < 1.5 && dream.t >= 1.5) dream.done(); if (dream.t > 3) dream = null; }
     if (inside?.room.pool?.rolling) roll(table(), dt); if (!pose) return; pose.t += dt; const {mode} = pose.s; if ((mode === 'sit' || mode === 'lie') && !stars()) heal(dt / 45); if (mode === 'press' || mode === 'curl') train(); if (mode === 'run') me.step += [0, 2.2, 8, 13.5][pose.speed] * dt; if (mode === 'sit' && me.act && clock - me.actAt > 1.9) me.act = null; if (mode === 'stand' && me.act && clock - me.actAt > 1.6) me.act = null;
   }

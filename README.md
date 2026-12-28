@@ -18,8 +18,9 @@ A 3D open-world driving game that runs in the browser. Plain HTML and JavaScript
 - `play/interiors.js` and `play/interiors3d.js`: how every building looks inside: where the furniture stands, and the furniture, floors, walls, posters and ceilings themselves
 - `play/items.js`: the inventory, the item bar, the guns and their ammo
 - `play/wheel.js`: drawing your gun, and the weapon wheel you get by holding the same button
+- `play/ambience.js`: what you hear around you: traffic, horns and building work in the city, wind in the country, and your footsteps
 - `play/sights.js`: aiming your gun: the zoom, the white reticle and where the shots go
-- `play/police.js`: police officers who get out of their cars and chase you on foot
+- `play/police.js`: police officers who get out of their cars and chase you on foot. You can outrun them, and they wait outside when you are in a building
 - `play/crash.js`: car crashes: how the cars you hit are shoved, rolled over or thrown, and what their drivers do next
 - `play/runover.js`: getting hit by a car while you are on foot: how far it throws you, how much it hurts and getting back up
 - `play/health.js`: your health: the bar at the top, what hurts you, and what happens when it runs out
@@ -28,6 +29,7 @@ A 3D open-world driving game that runs in the browser. Plain HTML and JavaScript
 - `play/vehicles.js`: the real car and motorcycle brands, their prices and speeds, and the dealerships that sell them
 - `play/cars.js` and `play/bikes3d.js`: the 3D cars, and the motorcycles with their riders
 - `play/hunting.js` and `play/hunting3d.js`: the wild animals in the open country, shooting them, picking them up and selling them
+- `play/roadside.js` and `play/roadside3d.js`: the countryside along the freeways: real exits with frontage roads, shops and shopping centers, billboards, wind pumps and pump jacks
 - `play/together.js`: the traffic and the car crashes that friends near each other share
 - `play/net.js`: multiplayer. `play/p2p.js` connects players directly to each other through [PeerJS](https://peerjs.com) and its free public matchmaking server
 

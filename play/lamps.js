@@ -7,7 +7,7 @@ GLOWS = (() => {
   const add = (kind, x, y, h, r, o = {}) => list.push(keep({kind, x, y, px: x, py: y, h, r, power: 1, ...o}));
   for (const l of LAMPS) keep({kind: 'street', x: l.x + l.dx, y: l.y + l.dy, h: 104, r: 330, power: 1.2});
   // A lantern needs a patch of open ground
-  const open = p => !offMap(p, 80) && !RUNWAYS.some(k => p.x > k.x0 && p.x < k.x1 && p.y > k.y - 150 && p.y < k.y + 440) && !roadAt(p) && !inYard(p) && fromShore(p) > 22 && !riverSegs.some(s => segDist(p, s) < 82) && !onLot(p, 14) && !near9(p).some(b => b.tree ? dist(b, p) < 22 : Math.abs(b.x - p.x) < b.w + 14 && Math.abs(b.y - p.y) < b.d + 14) && !SHOPS.some(o => Math.abs(o.x - p.x) < SHOP_HALF(o) + 26 && p.y > o.y - 110 && p.y < o.y + (o.gas ? 175 : o.type === 'cars' ? 160 : 46)) && !LANDMARKS.some(o => Math.abs(o.x - p.x) < 135 && p.y > o.y - 150 && p.y < o.y + 20);
+  const open = p => !offMap(p, 80) && !RUNWAYS.some(k => p.x > k.x0 && p.x < k.x1 && p.y > k.y - 150 && p.y < k.y + 440) && !roadAt(p) && !inYard(p) && fromShore(p) > 22 && !riversBy(p).some(s => segDist(p, s) < 82) && !onLot(p, 14) && !near9(p).some(b => b.tree ? dist(b, p) < 22 : Math.abs(b.x - p.x) < b.w + 14 && Math.abs(b.y - p.y) < b.d + 14) && !SHOPS.some(o => Math.abs(o.x - p.x) < SHOP_HALF(o) + 26 && p.y > o.y - 110 && p.y < o.y + (o.gas ? 175 : o.type === 'cars' ? 160 : 46)) && !LANDMARKS.some(o => Math.abs(o.x - p.x) < 135 && p.y > o.y - 150 && p.y < o.y + 20);
   const lantern = (x, y, gap = 0) => { const p = {x, y}; if (!open(p) || (gap && around(x, y, gap).length)) return false; add('lantern', x, y, 50, 270); return true; };
 
   // Parking lots
