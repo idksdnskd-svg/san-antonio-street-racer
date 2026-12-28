@@ -70,9 +70,10 @@ crash = (() => {
     }
   }
   function bump2(car, c, n, deep, at, closing, mine, theirs) { // you and a friend's car. Their page does the same for them, so each of you is shoved by the other
-    car.x -= n[0] * deep; car.y -= n[1] * deep; let after = mine > 0 ? -.2 * mine : mine; if (theirs < -20) after = Math.min(after, theirs * .6); car.vx += n[0] * (after - mine); car.vy += n[1] * (after - mine);
-    if (closing < 60 || (c.bumped || 0) > clock) return; c.bumped = clock + .35; if (theirs < -20) car.a += clamp(((at.y - car.y) * n[0] - (at.x - car.x) * n[1]) * closing / 40000, -.3, .3); bits(at, n, closing); jolt = Math.min(1, Math.max(jolt, closing / 650)); crunch(closing, 1);
+    car.x -= n[0] * deep; car.y -= n[1] * deep; let after = mine > 0 ? -.2 * mine : mine; if (theirs < -20) after = Math.min(after, theirs * .6); car.vx += n[0] * (after - mine); car.vy += n[1] * (after - mine); if (mine > 40) together?.bump(c, n, mine);
+    if (closing < 60 || (c.bumped || 0) > clock) return; c.bumped = clock + .35; if (theirs < -20) car.a += clamp(((at.y - car.y) * n[0] - (at.x - car.x) * n[1]) * closing / 40000, -.3, .3); thump(at, n, closing);
   }
+  function thump(at, n, speed) { bits(at, n, speed); jolt = Math.min(1, Math.max(jolt, speed / 650)); crunch(speed, 1); }
   const flatten = (c, v, a) => { if (v > 90) for (const p of people) if (!p.down && !p.held && dist(p, c) < 28) knock(p, a, v * .8); };
   function spill(b) { // a loose car runs into others, and into people
     const {c} = b, v = Math.hypot(b.v[0], b.v[2]); if (v < 50 || above(c)) return; const awake = bodies.filter(o => !o.asleep).length;
@@ -147,5 +148,5 @@ crash = (() => {
     }
   }
   const busy = c => !!c.crash && !(c.crash.asleep && upright(c.crash)); // nobody can get into it like this
-  return {follow, release, loose, facing, LOW, depth, ram, tick, pose, busy, above, list: () => bodies.map(b => b.c), cars: () => bodies.filter(b => b.lot && b.c.gone).map(b => b.c), size: sizeOf};
+  return {thump, follow, release, loose, facing, LOW, depth, ram, tick, pose, busy, above, list: () => bodies.map(b => b.c), cars: () => bodies.filter(b => b.lot && b.c.gone).map(b => b.c), size: sizeOf};
 })();
