@@ -40,10 +40,10 @@
     panel: s => !here(s) || !me.foot ? null : {title: `${s.title}, ${s.good} of ${s.steady}`, text: `Press E in the green. ${(s.miss ?? 2) - s.bads} ${(s.miss ?? 2) - s.bads === 1 ? 'slip' : 'slips'} left`, at: swing(s.m), lo: s.lo, hi: s.lo + s.w},
     action: (s, done, lose) => !here(s) ? null : {label: 'Now', run() {
       if (s.t < (s.wait || 0)) return; s.wait = s.t + .25; const v = swing(s.m), hit = v >= s.lo - .012 && v <= s.lo + s.w + .012; if (hit) { s.good++; chime([523 + s.good * 90]); s.w = Math.max(.1, s.w * .88); if (s.good >= s.steady) { L().flags.slips = s.bads; return done(); } } else { chime([233, 196]); if (++s.bads > (s.miss ?? 2)) return lose(s.bad || 'Your hands slipped'); } spot(s); }}});
-  // {haul: 'pearl', text, pace, heat}: drive something fragile there. Hard hits break it, and pace adds a clock that depends on how far it is. heat: the chance that the police turn around for you. What is left is in flags.care, 0 to 100
+  // {haul: 'pearl', text, pace, heat}: drive something fragile there. Hard hits break it, and pace adds a clock that depends on how far it is. heat: the chance that the police turn around for you. legal: true means the police never do. What is left is in flags.care, 0 to 100
   const secs = (p, pace) => { p = placeOf(p); const at = p.door || p.shop || p; return Math.round(14 + Math.hypot(at.x - me.x, at.y - me.y) / pace); };
   step('haul', {
-    calm: false, start(s) { s.care = 100; s.v = null; if (s.pace) s.secs = secs(s.haul, s.pace); s.law = Math.random() < (s.heat || 0) + U().risk / 400 ? 6 + rand(8) : 0; }, goal: s => goalAt(placeOf(s.haul)), marks: s => { const p = placeOf(s.haul); return inside || dist(me, p) > 700 ? [] : [{x: p.x, y: p.y}]; },
+    calm: false, start(s) { s.care = 100; s.v = null; if (s.pace) s.secs = secs(s.haul, s.pace); s.law = !s.legal && Math.random() < (s.heat || 0) + U().risk / 400 ? 6 + rand(8) : 0; }, goal: s => goalAt(placeOf(s.haul)), marks: s => { const p = placeOf(s.haul); return inside || dist(me, p) > 700 ? [] : [{x: p.x, y: p.y}]; },
     task: s => `${s.text}. ${me.foot ? 'You need your car. ' : ''}Cargo ${Math.ceil(s.care)}%${s.secs ? `, ${Math.max(0, Math.ceil(s.secs - s.t))}s` : ''}`,
     tick(s, dt, done, lose) {
       if (s.secs && s.t > s.secs && !stars()) return lose('You were too late, and the buyer left'); if (me.foot || inside) { s.v = null; return; } const v = Math.hypot(me.vx, me.vy), drop = s.v == null ? 0 : s.v - v; s.v = v; if (drop / dt > 2600 && drop > 60) { s.care -= clamp(drop / 7, 6, 45); chime([180, 140]); if (s.care <= 0) return lose('You broke everything in the back'); if (clock > msgUntil) say('Careful', `${Math.ceil(s.care)}% of it is still in one piece.`, 2); }
@@ -130,5 +130,5 @@
   const way = (name, s) => l => l.flags.way !== name ? null : typeof s === 'function' ? s(l) : s, take = (name, more) => ({run: l => { l.flags.way = name; return more?.(l); }}); // missions with more than one way through: take() on the option, way() on its steps
   const sight = (id, i, name, more = {}) => story.place(id, {name, where: 'at ' + name, x: LANDMARKS[i].x + 70, y: LANDMARKS[i].y + 110, ...more}); // out in front of a landmark
   const open = id => l => l.path === 'street' && l.cur?.id === id;
-  story.under = {way, take, sight, U, mark, paid, rank, soft, loyalty, join, leave, named, shop, kerb, lot, any, EXTRA, GOODS, card, wanted};
+  story.under = {offer, way, take, sight, U, mark, paid, rank, soft, loyalty, join, leave, named, shop, kerb, lot, any, EXTRA, GOODS, card, wanted};
 }
