@@ -17,7 +17,7 @@ story = (() => {
   const dayOf = (year, month, date) => Math.round((Date.UTC(year, month - 1, date) - EPOCH) / 864e5);
   const dateOf = (day = L().day) => { const d = new Date(EPOCH + day * 864e5); return {y: d.getUTCFullYear(), m: d.getUTCMonth(), d: d.getUTCDate(), w: d.getUTCDay()}; };
   const short = day => { const d = dateOf(day); return `${WEEK[d.w]}, ${MONTHS[d.m].slice(0, 3)} ${d.d}`; }, long = day => { const d = dateOf(day); return `${MONTHS[d.m]} ${d.d}, ${d.y}`; };
-  const BIRTHDAY = dayOf(2027, 3, 14), left = (l = L()) => l.grad || l.out, adult = () => !on() || L().grad && L().day >= BIRTHDAY, minor = () => !adult(); // you turn 18 in March of your senior year. Dating, bars and dealers wait until high school is behind you too: grad with a diploma, out without one
+  const BIRTHDAY = dayOf(2027, 3, 14), left = (l = L()) => !l || l.grad || l.out, adult = () => !on() || L().grad && L().day >= BIRTHDAY, minor = () => !adult(); // you turn 18 in March of your senior year. Dating, bars and dealers wait for the diploma. left: high school is behind you, with a diploma (grad) or without one (out)
 
   // ---------- Money: what you carry (save.cash), your account (bank) and a list of where it all went ----------
   const cash = n => `${n < 0 ? '-' : ''}$${Math.abs(Math.round(n)).toLocaleString('en-US')}`, funds = () => save.cash + L().bank;
@@ -90,14 +90,14 @@ story = (() => {
 
   // ---------- Conversations. A line is [who, words], ['do', function] or ['pick', option, option...] ----------
   // An option is {t: the words, say: lines that follow, run: function (it may give back more lines), then: function for when the conversation is over, go: the label of the step to jump to, note: small print, off: why not, if: false hides it}
-  let lines = null, after = null, now = null, jump = null, asked = 0;
-  function talk(list, done) { lines = [...(typeof list === 'function' ? list(L()) : list)]; after = done; jump = null; now = null; for (const k in keys) keys[k] = false; mouse.down = false; me.vx = me.vy = 0; phone?.close(); next(); }
+  let lines = null, after = null, now = null, jump = null, asked = 0, heard = '';
+  function talk(list, done) { lines = [...(typeof list === 'function' ? list(L()) : list)]; after = done; jump = null; now = null; heard = ''; for (const k in keys) keys[k] = false; mouse.down = false; me.vx = me.vy = 0; phone?.close(); next(); }
   const button = (label, run, cls = '', small = '', off = false) => { const b = Object.assign(document.createElement('button'), {textContent: label, className: cls, disabled: off, onclick: run}); if (small) b.append(Object.assign(document.createElement('small'), {textContent: small})); return b; };
   function next() {
     if (!lines || now?.[0] === 'pick') return; now = lines.shift(); if (!now) { lines = null; $('talk').hidden = true; document.activeElement?.blur?.(); const f = after; after = null; return f?.(jump); }
     if (now[0] === 'do') { const more = now[1](L()); if (Array.isArray(more)) lines = [...more, ...lines]; return next(); }
-    if (now[0] === 'pick') { now = ['pick', ...now.slice(1).filter(o => o.if !== false)]; asked = clock; $('who').textContent = 'What do you say?'; $('words').textContent = ''; face($('face'), 'me'); $('picks').replaceChildren(...now.slice(1).map((o, i) => button(`${i + 1}. ${o.t}`, () => choose(i), o.note || o.off ? 'noted' : '', o.off || o.note, !!o.off))); }
-    else { const who = CAST[now[0]] || CAST.note; if (on() && now[0] !== 'me' && now[0] !== 'note') met(now[0]); $('who').textContent = who.name; $('words').textContent = now[1]; face($('face'), CAST[now[0]] ? now[0] : 'note'); if (au) { const t = au.ctx.currentTime; for (let i = 0; i < 5; i++) note(au.fx, t + i * .075, who.hz * (.9 + rand(.25)), .06, .07, 'triangle', .01); } $('picks').replaceChildren(button(controls.words(lines.length ? 'Next (E)' : 'Done (E)'), next, 'only')); }
+    if (now[0] === 'pick') { now = ['pick', ...now.slice(1).filter(o => o.if !== false)]; asked = clock; $('who').textContent = 'What do you say?'; $('words').textContent = heard; /* what you are answering stays in view */ face($('face'), 'me'); $('picks').replaceChildren(...now.slice(1).map((o, i) => button(`${i + 1}. ${o.t}`, () => choose(i), o.note || o.off ? 'noted' : '', o.off || o.note, !!o.off))); }
+    else { const who = CAST[now[0]] || CAST.note; if (on() && now[0] !== 'me' && now[0] !== 'note') met(now[0]); $('who').textContent = who.name; $('words').textContent = now[1]; heard = now[0] === 'me' ? '' : CAST[now[0]] && now[0] !== 'note' ? `${who.name}: ${now[1]}` : now[1]; face($('face'), CAST[now[0]] ? now[0] : 'note'); if (au) { const t = au.ctx.currentTime; for (let i = 0; i < 5; i++) note(au.fx, t + i * .075, who.hz * (.9 + rand(.25)), .06, .07, 'triangle', .01); } $('picks').replaceChildren(button(controls.words(lines.length ? 'Next (E)' : 'Done (E)'), next, 'only')); }
     $('talk').hidden = false; $('talk').scrollTop = 0; if (controls.pad()) $('picks').querySelector('button:not(:disabled)')?.focus();
   }
   function choose(i) { const o = now?.[0] === 'pick' && now[i + 1]; if (!o || o.off) return; now = null; if (o.go) jump = o.go; const more = o.run?.(L()); if (o.then) { const f = after; after = to => { f?.(to); o.then(L()); }; } lines = [...(o.say || []), ...(Array.isArray(more) ? more : []), ...lines]; next(); }

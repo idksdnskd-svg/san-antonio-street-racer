@@ -15,7 +15,7 @@
     const u = U(), out = [], {name: up = 0, risk = 0, loyalty: all = 0, ...rest} = o, was = rank(); if (up) { u.name = clamp(u.name + up, 0, 100); out.push(`${up > 0 ? '+' : ''}${up} street name`); if (rank() !== was) out.push(`people call you: ${soft()}`); } if (risk) { u.risk = clamp(u.risk + risk, 0, 100); out.push(risk > 0 ? 'the police notice you more' : 'the police notice you less'); }
     if (all) { for (const id of u.crew) love(id, all); out.push(`the crew is ${all > 0 ? 'closer' : 'less sure about you'}`); } const words = gain(rest); if (words) out.push(words); return out.join(', ');
   }
-  const paid = n => { const u = U(); u.earned += n; u.best = Math.max(u.best, n); return n; }; // money from this life, for the record. Hand it to pay: or earn()
+  const paid = n => { n = Math.round(n) || 0; const u = U(); u.earned += n; u.best = Math.max(u.best, n); return n; }; // money from this life, for the record. Hand it to pay: or earn()
   const join = id => { const u = U(); if (!u.crew.includes(id)) u.crew.push(id); story.met(id); }, leave = id => { const u = U(); u.crew = u.crew.filter(c => c !== id); for (const f of Object.values(u.fronts)) if (f.who === id) f.who = ''; };
   story.daily(l => { if (l.path === 'street' && l.street) U().risk = Math.max(0, U().risk - 3); });
 
@@ -36,17 +36,17 @@
   // {steady: 3, miss: 2, title, text, bad, at, speed, size}: stop the needle in the green that many times, on foot. at: only there. One miss too many fails the mission
   const swing = t => 1 - Math.abs(1 - t % 2), spot = s => { s.lo = .12 + Math.random() * (.76 - s.w); }, here = s => !s.at || near(s.at, 130);
   step('steady', {
-    calm: false, start(s) { s.good = s.bads = s.m = 0; s.w = s.size || .2; spot(s); }, goal: s => s.at ? goalAt(placeOf(s.at)) : null, task: s => here(s) ? s.text : `Go back to ${placeOf(s.at).name}`, tick(s, dt) { s.m += dt * (s.speed || .8); },
+    calm: false, start(s) { s.good = s.bads = s.m = 0; s.w = s.size || .2; spot(s); }, goal: s => s.at && !here(s) ? goalAt(placeOf(s.at)) : null, task: s => here(s) ? s.text : `Go back to ${placeOf(s.at).name}`, tick(s, dt) { s.m += dt * (s.speed || .8); },
     panel: s => !here(s) || !me.foot ? null : {title: `${s.title}, ${s.good} of ${s.steady}`, text: `Press E in the green. ${(s.miss ?? 2) - s.bads} ${(s.miss ?? 2) - s.bads === 1 ? 'slip' : 'slips'} left`, at: swing(s.m), lo: s.lo, hi: s.lo + s.w},
     action: (s, done, lose) => !here(s) ? null : {label: 'Now', run() {
       if (s.t < (s.wait || 0)) return; s.wait = s.t + .25; const v = swing(s.m), hit = v >= s.lo - .012 && v <= s.lo + s.w + .012; if (hit) { s.good++; chime([523 + s.good * 90]); s.w = Math.max(.1, s.w * .88); if (s.good >= s.steady) { L().flags.slips = s.bads; return done(); } } else { chime([233, 196]); if (++s.bads > (s.miss ?? 2)) return lose(s.bad || 'Your hands slipped'); } spot(s); }}});
   // {haul: 'pearl', text, pace, heat}: drive something fragile there. Hard hits break it, and pace adds a clock that depends on how far it is. heat: the chance that the police turn around for you. legal: true means the police never do. What is left is in flags.care, 0 to 100
-  const secs = (p, pace) => { p = placeOf(p); const at = p.door || p.shop || p; return Math.round(14 + Math.hypot(at.x - me.x, at.y - me.y) / pace); };
+  const secs = (p, pace) => { p = placeOf(p); const at = p.door || p.shop || p; const d = Math.hypot(at.x - me.x, at.y - me.y); return Math.round(20 + Math.min(d, 4000) / 165 + Math.max(0, d - 4000) / pace); }; // city streets are slow, and the pace is for the open road after that
   step('haul', {
     calm: false, start(s) { s.care = 100; s.v = null; if (s.pace) s.secs = secs(s.haul, s.pace); s.law = !s.legal && Math.random() < (s.heat || 0) + U().risk / 400 ? 6 + rand(8) : 0; }, goal: s => goalAt(placeOf(s.haul)), marks: s => { const p = placeOf(s.haul); return inside || dist(me, p) > 700 ? [] : [{x: p.x, y: p.y}]; },
     task: s => `${s.text}. ${me.foot ? 'You need your car. ' : ''}Cargo ${Math.ceil(s.care)}%${s.secs ? `, ${Math.max(0, Math.ceil(s.secs - s.t))}s` : ''}`,
     tick(s, dt, done, lose) {
-      if (s.secs && s.t > s.secs && !stars()) return lose('You were too late, and the buyer left'); if (me.foot || inside) { s.v = null; return; } const v = Math.hypot(me.vx, me.vy), drop = s.v == null ? 0 : s.v - v; s.v = v; if (drop / dt > 2600 && drop > 60) { s.care -= clamp(drop / 7, 6, 45); chime([180, 140]); if (s.care <= 0) return lose('You broke everything in the back'); if (clock > msgUntil) say('Careful', `${Math.ceil(s.care)}% of it is still in one piece.`, 2); }
+      if (s.secs && stars()) s.secs += dt; if (s.secs && s.t > s.secs) return lose('You were too late, and the buyer left'); if (me.foot || inside) { s.v = null; return; } const v = Math.hypot(me.vx, me.vy), drop = s.v == null ? 0 : s.v - v; s.v = v; if (drop / dt > 2600 && drop > 60) { s.care -= clamp(drop / 7, 6, 45); chime([180, 140]); if (s.care <= 0) return lose('You broke everything in the back'); if (clock > msgUntil) say('Careful', `${Math.ceil(s.care)}% of it is still in one piece.`, 2); }
       if (s.law && s.t > s.law) { s.law = 0; crime(1.2); } if (near(s.haul) && slow() && !wanted()) { L().flags.care = Math.ceil(s.care); done(); } }});
   // {dash: 'algebra', text, pace, late: 'label'}: get there before the clock runs out. Being late does not fail anything: flags.dash says if you made it
   step('dash', {

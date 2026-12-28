@@ -15,6 +15,8 @@ The player starts at Mom's house as a high school senior and picks a path: Athle
 | `football.js` | Drills, story games, quarterback rating and college interest |
 | `homes.js` | Homes: renting, loans, eviction, decorating and the Real Estate app |
 | `athlete1.js` | Athlete, chapter 1: Friday Night Lights |
+| `crew.js` | The underground on the Gangbanger path: street name, police attention, the crew, Rico's jobs, buyers and the steps they use |
+| `street1.js` to `street5.js` | Gangbanger, chapters 1 to 5. `street4.js` also has the fronts and the Crew app, and `street5.js` the endings, the Business app and what you do afterwards |
 | `events.js` | Things that happen on every path |
 | `life.css` | The full screen cards and the phone pages |
 
@@ -35,15 +37,23 @@ Make one new file, such as `street1.js`, and load it in `play/index.html` in the
 }
 ```
 
-**Missions.** `giver` waits at the place `at`, and the player talks to them to start. `invite` is texted once. `need(l)` can hold a mission back, with `wait` as the lines until then. `auto: true` starts it without a talk. `gain` and `cost` change stats (`energy`, `happiness`, `intelligence`, `fitness`, `charisma`, `discipline`, `reputation`) and people by their cast id. `after(l)` runs at the end. Mission ids must be unique across every path, because finished ones are saved by id.
+**Missions.** `giver` waits at the place `at`, and the player talks to them to start. `invite` is texted once. `need(l)` can hold a mission back, with `wait` as the lines until then. `auto: true` starts it without a talk. `gain` and `cost` change stats (`energy`, `happiness`, `intelligence`, `fitness`, `charisma`, `discipline`, `reputation`) and people by their cast id. `after(l)` runs at the end. `pay` can be a function of `l`. What `after` returns, if it is a string, is added to the message at the end. Mission ids must be unique across every path, because finished ones are saved by id.
 
-**Steps.** `talk`, `do`, `era`, `meet`, `go`, `get`, `lose`, `race`, `quiz`, `cones`, and from `football.js` `drill` and `game`. The comment above each one shows its shape. A step can have a `label` to jump to, a `then` label to go to afterwards, and a `time` limit. It can also be a function `l => step`, which is run when it is reached, or returns null to skip. `story.football.named('label', f)` puts a label on such a function. `steps` may be a function of `l` too, but it must always give the same number of steps, because the save remembers your place by number. Add a new kind with `story.step(kind, {...})`.
+**Steps.** `talk`, `do`, `era`, `meet`, `go`, `get`, `lose`, `race`, `quiz`, `cones`, and from `football.js` `drill` and `game`. The comment above each one shows its shape. A step can have a `label` to jump to, a `then` label to go to afterwards, and a `time` limit. It can also be a function `l => step`, which is run when it is reached, or returns null to skip. `story.football.named('label', f)` puts a label on such a function. `steps` may be a function of `l` too, but it must always give the same number of steps, because the save remembers your place by number. Add a new kind with `story.step(kind, {...})`. A kind can have `panel: s => ({title, text, at, lo, hi})` to show a meter on the screen.
 
 **Conversations.** `[who, words]`, `['do', fn]`, or `['pick', option, ...]` with `{t, note, say, run, then, go, off, if}`. `fn` and `run` can return more lines.
 
 **More.** `story.side(mission)` for things you can do any time, `story.talkTo(id, {talk, miss})` for small talk, `story.event({...})` for texts with choices, `story.bill({...})`, `story.dates.push(l => [...])` for the calendar, `story.careerCards` and `story.statCards` for the phone, and `story.skipTo(day, hour, free)` to move the calendar.
 
 **Colleges.** `story.COLLEGES` lists all six from the hardest to the easiest: `ut`, `tcu`, `smu`, `uh`, `utsa`, `txst`. `story.offers('athlete', {rating, interest})` or `story.offers('study', {grades})`, with grades out of 4, gives each one with `ok`, `need` (what is missing, in words) and `free` (a full scholarship). `story.enroll(id)` signs you up and sets `l.flags.college` and `l.school`. `story.college()` is where you go. `story.enrolled((college, l) => {...})` runs when somebody signs up. Each school also has the places `campus-ut` and `stadium-ut`, with its own id. Never write a school's name, colours or city in a chapter: read them from the list.
+
+## The underground
+
+`crew.js` adds these kinds of steps, and any path can use them: `steady` (stop the needle in the green), `haul` (drive something fragile there, with a clock and police if you like), `dash` (get there in time, or carry on late), `tail` (follow a car), `exam`, `deal` (read somebody's mood and agree on a price), `listen` and `ledger` (find the line that does not add up). The comment above each one shows its shape.
+
+Everything about the path is in `l.street`, which is null on the other two: `name` (0 to 100), `risk`, `crew`, `rivals`, `earned`, `fronts`, `legit` and `end` (`'stay'`, `'leave'` or `'family'`). `story.under` has the helpers: `mark({name, risk, loyalty, ...})` changes them and says so in words, and `paid(n)` keeps the record. Goods are made up, amounts are fixed by the story, and nothing explains how a crime is done.
+
+`l.out` means high school is over without a diploma. `story.left()` is true with or without one. Dating, bars and dealers still wait for `story.adult()`.
 
 ## Homes
 
@@ -71,5 +81,5 @@ Make one new file, such as `street1.js`, and load it in `play/index.html` in the
 | The opening and the choice | Done |
 | Athlete 1: Friday Night Lights | Done |
 | Athlete 2 onward: college, the draft, the pros | To do. `story.college()` is one of six schools |
-| Gangbanger | To do. Picking it gives free roam with the calendar, bills and phone |
-| Businessman | To do. The same |
+| Gangbanger 1 to 5, three endings and what comes after | Done |
+| Businessman | To do. Picking it gives free roam with the calendar, bills and phone |
