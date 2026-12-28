@@ -15,7 +15,7 @@ story.athlete = (() => {
   const HERE = l => on(l) && l.grad && !l.flags.drafted;
   function enroll() { // your own campus goes under the same names whichever college you picked, so a chapter is written once
     const c = school(), s = S(c.id), door = schools.doors.find(d => d.s.id === c.id), old = mark(s.old);
-    const f = pitch(c.field), beside = (x, y, step, ...ids) => Object.fromEntries(ids.map((id, i) => [id, {x: x + step * (i + 1), y}])); story.place('stadium', {...f, people: ['brandt'], if: HERE, stand: beside(f.x, f.y, 62, 'bryce', 'doc', 'priya', 'theo', 'vance')}); story.place('class', {name: 'the lecture hall', where: `in the lecture hall at ${c.short}`, x: 420, y: 96, people: ['okafor'], if: HERE, ...room(c.id, c.class)});
+    const f = pitch(c.field), beside = (x, y, step, ...ids) => Object.fromEntries(ids.map((id, i) => [id, {x: x + step * (i + 1), y}])); story.place('stadium', {...f, people: ['brandt'], if: HERE, stand: beside(f.x, f.y, 62, 'bryce', 'doc', 'priya', 'theo', 'vance', 'marlowe')}); story.place('class', {name: 'the lecture hall', where: `in the lecture hall at ${c.short}`, x: 420, y: 96, people: ['okafor'], if: HERE, ...room(c.id, c.class)});
     story.place('lounge', {where: `${c.hang ? 'in the dining hall' : 'inside Old Main'} at ${c.short}`, name: c.hang ? 'the dining hall' : 'Old Main', x: c.hang ? 320 : 250, y: c.hang ? 250 : 250, people: ['theo'], if: HERE, stand: {...beside(c.hang ? 320 : 250, 250, 62, 'marisol', 'priya', 'vance')}, ...(c.hang ? room(c.id, c.hang) : {room: s.sight, mark: old, door: {x: old.x, y: old.y + 75}})});
     story.place('quad', {name: `the lawn at ${c.short}`, where: `on the lawn at ${c.short}`, x: door.x + (c.id === 'ut' ? 90 : 60), y: door.y + 74}); story.place('rivals', pitch(c.rival));
     for (const id of ['brandt', 'theo', 'doc', 'bryce']) if (story.CAST[id]) story.CAST[id].shirt = id === 'theo' ? '#8a8580' : c.shirt; story.CAST.brandt.role = `Head coach, ${c.short}`; story.CAST.theo.role = `Left tackle and roommate, ${c.short}`; story.CAST.okafor.role = `Academic advisor, ${c.short}`;
@@ -27,7 +27,7 @@ story.athlete = (() => {
     marisol: {name: 'Marisol Vega', role: 'Owner, Vega Tacos', skin: '#a9714b', hair: '#2a1712', cut: 'long', shirt: '#c1502e', hz: 290, love: 40}});
   enroll(); story.loaded(yes => { if (yes && L()?.career?.school) enroll(); });
   function arrive(id) { // straight to a place, and through its door if it has one
-    const p = placeOf(id); if (story.near(id)) return; travel(p); if (p.room) enter(p.mark || {x: p.door.x, y: p.door.y - 28}, p.room, p.map || p.name); }
+    const p = placeOf(id); if (story.near(id)) return; travel(p); if (p.shop) enter(p.shop, 'home', p.shop.name); else if (p.room) enter(p.mark || {x: p.door.x, y: p.door.y - 28}, p.room, p.map || p.name); }
   const go = id => ({do: () => arrive(id)});
 
   // ---------- Pictures for the cards ----------
