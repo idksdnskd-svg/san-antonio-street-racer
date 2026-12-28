@@ -12,6 +12,7 @@ A 3D open-world driving game that runs in the browser. Plain HTML and JavaScript
 - `play/football.js` and `play/football3d.js`: the bigger Alamodome and the other football fields, playing catch with friends, and watching a game together from the stands
 - `play/festival.js` and `play/festival3d.js`: the Austin City Limits festival by Zilker Park, with its five stages, the bands and their original songs, the crowd, and watching a show
 - `play/gridiron.js`: the football game that plays itself: 11 on 11, with the same plays for everyone who watches
+- `play/quarterback.js`: playing quarterback on any football field: the play cards, throwing, running and dodging on a controller, a keyboard and a phone, and the camera behind you. `gridiron.js` holds the rules
 - `play/basketball.js`: the basketball game that plays itself at the Frost Bank Center: 5 on 5, with the same plays for everyone who watches. `football.js` starts it
 - `play/basketball3d.js`: the Frost Bank Center inside and out, the players and the scoreboard
 - `play/daylight.js`: the light for every hour of the day: where the sun and moon stand, and the colours of the sky, the light and the haze

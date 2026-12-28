@@ -103,3 +103,17 @@
 }
 /* Riding with a friend: they have the pedals */
 .riding #bar :is(#up,#down,#left,#right,#run,#shoot,#jump,#gun,#aim,#sit){display:none!important}
+
+/* ---------- Playing quarterback: the play cards and a button over every receiver ---------- */
+#qb{position:fixed;inset:0;z-index:2;pointer-events:none} #qb[hidden],#qb [hidden]{display:none!important}
+#plays{position:absolute;left:50%;bottom:84px;transform:translateX(-50%);display:flex;gap:10px} #plays button{position:relative;width:172px;min-height:0;padding:6px 6px 8px;display:grid;justify-items:center;background:#1c0b27e6;border:2px solid #ffffff38;pointer-events:auto;line-height:1.15} #plays button:is(:hover,:focus-visible){border-color:#ffd23f} #plays canvas{width:100%;height:auto;border-radius:8px;background:#2f6a35} #plays b{margin-top:5px;font-size:18px;color:#ffd23f} #plays span{font:500 15px Barlow,sans-serif}
+#plays kbd{position:absolute;left:-6px;top:-10px;min-width:32px;height:32px;border-radius:16px;display:grid;place-items:center;background:#fff;color:#1c0b27;font:700 17px Barlow,sans-serif}
+.padmode #plays kbd[data-b=X]{background:#1f5fc4;color:#fff}.padmode #plays kbd[data-b=A]{background:#107c10;color:#fff}.padmode #plays kbd[data-b=B]{background:#b3202a;color:#fff}
+#qb>p{position:absolute;left:50%;bottom:30px;transform:translateX(-50%);margin:0;padding:5px 14px;border-radius:14px;background:#1c0b27d9;font:700 16px/1.3 Barlow,sans-serif;white-space:pre} body:not(.padmode) #qb>p{bottom:84px}
+.catcher{--s:40px;position:absolute;left:0;top:0;width:var(--s);height:var(--s);min-height:0;padding:0;border-radius:50%;background:#1c0b27d9;border:4px solid var(--c);pointer-events:auto;touch-action:none;will-change:transform} .catcher b{position:relative;z-index:1;font:700 17px/1 Barlow,sans-serif;color:#fff} .catcher::before{content:'';position:absolute;inset:0;border-radius:50%;background:#d81e6a;transform:scale(var(--hold,0))}
+.catcher::after{content:'';position:absolute;right:-7px;top:-7px;width:13px;height:13px;border-radius:50%;border:2px solid #1c0b27;background:#ff4438} .catcher[data-open=yes]::after{background:#35c46a} .catcher[data-open=maybe]::after{background:#ffb02e} .catcher[data-open=""]::after{display:none}
+.touchmode .catcher{--s:54px} .touchmode .catcher b{font-size:16px} .padmode #qb button{pointer-events:none}
+.passing :is(#hotbar,#ring,#sack,#online,#angle,#full),.passing.padmode #bar,.huddling :is(#stick,#run){display:none!important}
+.touchmode #plays{bottom:calc(var(--b) + 6px);left:calc(var(--l) + 8px);right:calc(var(--r) + 270px);transform:none;justify-content:center;gap:8px} .touchmode #plays button{flex:0 1 172px;min-width:0}
+@media(max-height:420px) and (orientation:landscape){.touchmode #plays button{flex-basis:138px} .touchmode #plays b{font-size:16px} .touchmode #plays span{font-size:14px}}
+@media(orientation:portrait){.touchmode #plays{left:10px;right:10px;bottom:calc(var(--b) + 272px)}}

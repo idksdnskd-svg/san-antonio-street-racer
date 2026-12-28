@@ -265,5 +265,6 @@
     for (const p of pals) { const tall = 74 + (q.room.arena ? (p.lift || 0) * SIZE : 0); V.set(p.x, tall, p.y); if (V.clone().sub(camera.position).dot(camera.getWorldDirection(new T.Vector3())) < 5) continue; const [x, y] = on(p.x, tall, p.y); g.save(); g.translate(x, y); g.scale(.6, .6); label(net.says(p.mate), 0, 0, '#7dffa8'); g.restore(); } // your friends' names, and what they say
     street?.draw(); cozy?.draw(); torta?.draw(); if (rob) { const [x, y] = on(q.x, 34, q.y); g.strokeStyle = '#ffd23f'; g.lineWidth = 8; g.beginPath(); g.arc(x, y, 74, -Math.PI / 2, -Math.PI / 2 + TAU * rob.t); g.stroke(); } $('speed').textContent = 0;
   };
+  view3d.lens = () => inside ? camera : view3d.kit.camera; // whichever camera is drawing now
   view3d.aimRoom = m => { ray.setFromCamera({x: m.x / cv.clientWidth * 2 - 1, y: 1 - m.y / cv.clientHeight * 2}, camera); const {origin: o, direction: d} = ray.ray; if (d.y > -.02) return Math.atan2(d.z, d.x); const t = (o.y - 34) / -d.y; return Math.atan2(o.z + d.z * t - inside.y, o.x + d.x * t - inside.x); };
 })();
