@@ -109,9 +109,9 @@ story = (() => {
   const DAILY = []; let st = null, list = [], idle = 4, told = '', raced = -9, hourWas = 0, watch = {};
   const mission = () => L().cur && MISSIONS.get(L().cur.id), chapters = (path = L().path) => CHAPTERS.filter(c => !c.path || c.path === path).sort((a, b) => a.n - b.n), finished = id => L().done.includes(id), built = path => CHAPTERS.some(c => c.path === path);
   const chapter = () => { const all = chapters(); return all.find(c => c.missions.some(m => !finished(m.id))) || null; }, upNext = () => { if (L().cur) return null; const c = chapter(); return c?.missions.find(m => !finished(m.id)) || null; };
-  const free = () => !race && !job && !torta?.talking() && !street?.talking() && !street?.busy() && !campus?.busy() && !cozy?.asleep?.() && !boss?.busy() && !football?.passing() && !stars() && !me.fishing && !me.swim && !air?.busy() && !talking();
+  const free = () => !race && !job && !torta?.talking() && !torta?.current() && !street?.talking() && !street?.busy() && !campus?.busy() && !cozy?.asleep?.() && !boss?.busy() && !football?.passing() && !stars() && !me.fishing && !me.swim && !air?.busy() && !talking();
   function start(id) { // from the person who gives it, from a text, or by itself
-    const m = MISSIONS.get(id); if (!m || L().cur) return false; if (job) stopJob(); L().cur = {id, step: 0}; list = []; phone?.close(); run(); return true;
+    const m = MISSIONS.get(id); if (!m || L().cur) return false; if (torta?.current()) { say('You are on a date', 'See it through first, or say goodnight.', 4); return false; } if (job) stopJob(); L().cur = {id, step: 0}; list = []; phone?.close(); run(); return true;
   }
   const label = m => typeof m.title === 'function' ? m.title(L()) : m.title;
   function run() { // begin the step you are on
@@ -210,6 +210,6 @@ story = (() => {
     path: (id, p) => { PATHS.set(id, {id, ...p}); }, chapter: c => { CHAPTERS.push(c); for (const m of c.missions) MISSIONS.set(m.id, m); }, side: m => { MISSIONS.set(m.id, {...m, side: true}); }, cast: o => Object.assign(CAST, o), place: (id, p) => { PLACES[id] = {id, ...p}; }, bill: b => BILLS.push(b), event: e => { EVENTS.push(e); if (e.picks) ASKS[e.id] = e; }, ask: (id, picks) => { ASKS[id] = {picks}; }, talkTo: (id, c) => { CHATS[id] = {...CHATS[id], ...c}; }, step: (kind, s) => { STEPS[kind] = s; }, daily: f => DAILY.push(f), loaded: f => LOADED.push(f), starts: f => begins.push(f),
     // for chapters, steps and the phone apps
     L, gain, earn, spend, funds, record: book, text, reply, card, finale, talk, start, fail, retry, hold, giveUp, skipTo, dayOf, dateOf, short, long, cash, worth, upcoming, payOwed, settleUp: () => { purse = save.cash; }, billState, fame, love, loveOf, met, near, inRoom, indoors, placeOf, goalAt, travel, free, mission, upNext, current: chapter, chapters, built, finished, label, phoneName, happen, whole,
-    PATHS, CHAPTERS, MISSIONS, PLACES, BILLS, EVENTS, ASKS, CAST, STATS, CATS, MONTHS, WEEK, BIRTHDAY, state: () => ({cur: L()?.cur, st, now, lines, around}), skip: ms => { idle = ms; }};
+    PATHS, CHAPTERS, MISSIONS, PLACES, BILLS, EVENTS, ASKS, CHATS, CAST, STATS, CATS, MONTHS, WEEK, BIRTHDAY, state: () => ({cur: L()?.cur, st, now, lines, around}), skip: ms => { idle = ms; }};
   return api;
 })();
