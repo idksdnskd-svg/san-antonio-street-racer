@@ -4,9 +4,7 @@
   const {L, gain, dayOf, short, finished, travel, placeOf} = story, {named, career, drill, chooser, record, stat, percent, show, UT, qualifies} = story.football, {ST} = campus, T = football.TEAMS;
   story.cast({
     coach: {name: 'Coach Garza', role: 'Head coach, East Central Hornets', skin: '#a9714b', hair: '#8a8580', cut: 'short', shirt: '#1b1a1e', hz: 125, love: 35},
-    dre: {name: 'Andre', role: 'Wide receiver, and your best target', skin: '#7a4a2e', hair: '#17120f', cut: 'afro', shirt: '#f2b51d', hz: 175, love: 45},
-    whitfield: {name: 'Coach Whitfield', role: 'Recruiter, University of Texas', skin: '#e2b793', hair: '#b9b3a8', cut: 'short', shirt: '#bf5700', hz: 140, love: 20},
-    salinas: {name: 'Coach Salinas', role: 'Recruiter, Texas State University', skin: '#b57a4e', hair: '#2a1712', cut: 'curly', shirt: '#501214', hz: 250, love: 40}});
+    dre: {name: 'Andre', role: 'Wide receiver, and your best target', skin: '#7a4a2e', hair: '#17120f', cut: 'afro', shirt: '#f2b51d', hz: 175, love: 45}});
   const door = key => { const d = campus.doors.find(d => d.key === key); return {x: d.x, y: d.y + 28}; };
   story.place('field', {name: 'Hornet stadium', where: 'at Hornet stadium, East Central High', field: 'ec', x: ST.x - 110, y: ST.y + 172, people: ['coach'], if: l => l.path === 'athlete' && !l.grad});
   story.place('judson', {name: 'Rutledge Stadium', field: 'judson', x: 10080, y: 1685 + 150}); story.place('utsa', {name: 'Roadrunner Stadium', field: 'utsa', x: 4680, y: 735 + 150}); story.place('dome', {name: 'the Alamodome', field: 'sight2', room: 'sight2', map: 'Alamodome', door: {x: LANDMARKS[2].x, y: LANDMARKS[2].y + 75}});
@@ -52,7 +50,7 @@
 
   // ---------- National Signing Day ----------
   const offers = l => { const c = career(), yes = qualifies(), short = [c.rating < UT.rating && `a rating of ${UT.rating}, and you are at ${Math.floor(c.rating)}`, c.interest < UT.interest && `interest of ${UT.interest}, and you are at ${Math.floor(c.interest)}`].filter(Boolean).join(', and '); return {yes, short}; };
-  const sign = (id, name) => l => { l.flags.college = id; l.school = `${name}, class of 2031`; career().school = id; story.athlete?.enroll(); };
+  const sign = (id, name) => l => { l.flags.college = id; l.school = `${name}, class of 2031`; career().school = id; };
   const missions = [
     {id: 'coach', title: 'Meet the coach', giver: 'coach', at: 'field', gain: {coach: 5, discipline: 2}, next: 'Tryouts are next',
       invite: 'This is Coach Garza at East Central. Your mom says you can throw. I say come show me. Hornet stadium.',

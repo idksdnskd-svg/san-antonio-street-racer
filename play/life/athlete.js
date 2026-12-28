@@ -5,16 +5,14 @@ story.athlete = (() => {
   const {L, gain, earn, deposit, cash, dayOf, long, travel, placeOf, step, card, finished, bar, line} = story, F = story.football, {career, named} = F, T = football.TEAMS;
   const mark = name => LANDMARKS.find(l => l.name === name), S = id => schools.SCHOOLS.find(s => s.id === id), team = id => { const s = S(id); return [s.team, s.main, '#f4f1ea', s.hue]; }, on = l => l.path === 'athlete' && !!l.career?.school;
 
-  // ---------- The colleges. big: four quarterbacks were there before you, so you start on the bench, but sponsors pay more ----------
-  // home: the city whose apartments are close. road: the way to the rival. vs: who else you play, [the easy one, the loud one, the conference one, the ranked one]
-  const COLLEGE = {
-    ut: {name: 'the University of Texas', short: 'Texas', city: 'Austin', field: 'dkr', big: true, rival: 'txst', road: 'I-35', vs: ['utsa', 'uh', 'tcu', 'smu']},
-    txst: {name: 'Texas State University', short: 'Texas State', city: 'San Marcos', rival: 'ut', road: 'I-35', vs: ['utsa', 'uh', 'tcu', 'smu']},
-    utsa: {name: 'UTSA', short: 'UTSA', city: 'San Antonio', rival: 'uh', road: 'I-10', vs: ['txst', 'ut', 'tcu', 'smu']},
-    uh: {name: 'the University of Houston', short: 'Houston', city: 'Houston', rival: 'utsa', road: 'I-10', vs: ['txst', 'ut', 'tcu', 'smu']},
-    smu: {name: 'SMU', short: 'SMU', city: 'Dallas', big: true, rival: 'tcu', road: 'I-30', vs: ['txst', 'uh', 'utsa', 'ut']},
-    tcu: {name: 'TCU', short: 'TCU', city: 'Fort Worth', home: 'Dallas', big: true, rival: 'smu', road: 'I-30', vs: ['txst', 'uh', 'utsa', 'ut']}};
-  for (const [id, c] of Object.entries(COLLEGE)) Object.assign(c, {id, field: c.field || id, home: c.home || c.city, shirt: S(id).main, title: c.name.replace('the ', '')});
+  // ---------- The colleges, from colleges.js, with what only football needs ----------
+  // big: other quarterbacks were there before you, so you start on the bench. home: the city whose apartments are close. road: the way to the rival
+  // vs: who else you play, [the easy one, the loud one, the conference one, the ranked one]
+  const GAMES = {
+    ut: {rival: 'txst', road: 'I-35', vs: ['utsa', 'uh', 'tcu', 'smu']}, txst: {rival: 'ut', road: 'I-35', vs: ['utsa', 'uh', 'tcu', 'smu']},
+    utsa: {rival: 'uh', road: 'I-10', vs: ['txst', 'ut', 'tcu', 'smu']}, uh: {rival: 'utsa', road: 'I-10', vs: ['txst', 'ut', 'tcu', 'smu']},
+    smu: {rival: 'tcu', road: 'I-30', vs: ['txst', 'uh', 'utsa', 'ut']}, tcu: {home: 'Dallas', rival: 'smu', road: 'I-30', vs: ['txst', 'uh', 'utsa', 'ut']}};
+  const COLLEGE = Object.fromEntries(story.COLLEGES.map(c => [c.id, {home: c.city, ...GAMES[c.id], id: c.id, name: c.the, short: c.short, city: c.city, field: c.field, lights: c.lights, big: c.lights >= .7, shirt: c.main, title: c.name}]));
   const school = () => COLLEGE[L()?.career?.school] || COLLEGE.txst, us = () => team(school().id), rival = () => COLLEGE[school().rival], foe = n => COLLEGE[school().vs[n]], big = () => !!school().big;
   const room = (s, kind) => { const d = schools.doors.find(d => d.s.id === s && d.kind === kind); return d && {room: d.key, door: {x: d.x, y: d.y + 28}}; }, hall = (name, more) => { const l = mark(name), key = 'sight' + LANDMARKS.indexOf(l); return {mark: l, room: key, map: name, door: {x: l.x, y: l.y + 75}, ...more}; };
   const pitch = (id, more) => { const f = football.fields.find(f => f.key === id); return {name: S(id).arena.name, where: `at ${S(id).arena.name}`, field: id, x: f.x - 90, y: f.y + 150, ...more}; };
@@ -32,7 +30,7 @@ story.athlete = (() => {
     bryce: {name: 'Bryce Keller', role: 'The other quarterback', skin: '#e2b793', hair: '#c9a04a', cut: 'short', shirt: '#501214', hz: 180, love: 20}, doc: {name: 'Doc Ellis', role: 'Team trainer', skin: '#e2b793', hair: '#b9b3a8', cut: 'bald', shirt: '#501214', hz: 140, love: 40},
     marisol: {name: 'Marisol Vega', role: 'Owner, Vega Tacos', skin: '#a9714b', hair: '#2a1712', cut: 'long', shirt: '#c1502e', hz: 290, love: 40}});
   for (const c of Object.values(COLLEGE)) story.place('away-' + c.id, pitch(c.field)); // where you play on the road
-  enroll(); story.loaded(yes => { if (yes && L()?.career?.school) enroll(); });
+  enroll(); story.enrolled(enroll); story.loaded(yes => { if (yes && L()?.career?.school) enroll(); });
   function arrive(id) { // straight to a place, and through its door if it has one
     const p = placeOf(id); if (story.near(id)) return; travel(p); if (p.shop) enter(p.shop, 'home', p.shop.name); else if (p.room) enter(p.mark || {x: p.door.x, y: p.door.y - 28}, p.room, p.map || p.name); }
   const go = id => ({do: () => arrive(id)});
