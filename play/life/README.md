@@ -14,8 +14,16 @@ The player starts at Mom's house as a high school senior and picks a path: Athle
 | `opening.js` | The three paths, Mom's house, the first bills, the first scene, Mom and Natalie |
 | `football.js` | Drills, story games, quarterback rating and college interest |
 | `homes.js` | Homes: renting, loans, eviction, decorating and the Real Estate app |
+| `people.js` | The five people you can date: who they are, where they go, and everything they say |
+| `romance.js` | Relationships: meeting, dates, plans, trust, weddings, breakups and Contacts |
+| `work.js` | Side jobs, legal races, weekly pay, the equivalency test and the Jobs app |
 | `athlete1.js` | Athlete, chapter 1: Friday Night Lights |
+| `athlete.js` | What Athlete chapters 2 to 6 share: the campus, classes and GPA, sponsors, injuries, scouts, the draft projection, game weeks and four small games |
+| `athlete2.js` to `athlete4.js` | Athlete, chapters 2 to 4: freshman, sophomore and junior year |
+| `athlete5.js` | Athlete, chapter 5: agent, combine, interview, draft night and the contract |
+| `athlete6.js` | Athlete, chapter 6: the Dallas Lone Stars, and a new season for as long as you want |
 | `events.js` | Things that happen on every path |
+| `moments.js` | More of them for grown-up life, tuition, repair payments and the monthly money summary |
 | `life.css` | The full screen cards and the phone pages |
 
 ## Adding a chapter
@@ -47,12 +55,47 @@ Make one new file, such as `street1.js`, and load it in `play/index.html` in the
 
 ## Homes
 
-`l.home` is the id of the place where you live, and it works in every step: `{go: l.home}` or `{meet: 'dre', at: l.home}`. The kinds, from the smallest: `mom`, `dorm`, `budget`, `standard`, `luxury`, `starter`, `suburban`, `mansion`. Homes to rent are in `RENTALS` in `homes.js` (`sa-budget`, `sa-standard`, `sa-luxury`, `dorm-ut`, `atx-…`, `dorm-txst`, `sm-…`, `dal-…`, `hou-…`, `rgv-budget`), and houses are `house-1` to `house-21`.
+`l.home` is the id of the place where you live, and it works in every step: `{go: l.home}` or `{meet: 'dre', at: l.home}`. The kinds, from the smallest: `mom`, `dorm`, `budget`, `standard`, `luxury`, `starter`, `suburban`, `mansion`. Homes to rent are in `RENTALS` in `homes.js` (`sa-budget`, `sa-standard`, `sa-luxury`, `utsa-budget`, `atx-…`, `sm-…`, `dal-…`, `smu-budget`, `fw-…`, `hou-…`, `uh-budget`, `rgv-budget`), every college has a dorm (`dorm-ut`, `dorm-tcu` and so on), and houses are `house-1` to `house-21`.
 
 - `{home: ['dorm', 'budget'], city: ['Austin', 'San Marcos'], text}` is a step that waits until you live somewhere that fits. The player picks it in the Real Estate app and pays the first month. `home` can be a kind, an id, `'any'`, a list, or a function of the home. `city` can be left out.
 - `story.homes.set('sa-budget')` moves you without asking and without charging. Rent starts at least 20 days later, on the first of the month.
 - `story.homes.now()`, `.kind()`, `.city()` and `.atLeast('luxury')` say where you live. `.late()` is null, or `{days, owed}` when the rent is late. After ten late days you move to a house you own, or back to Mom, and `l.homes.lost` is `{id, day}`. `story.homes.moved.push(home => ...)` runs after every move.
-- A dorm is only for students. Sign up with `story.enroll(id)`, `l.flags.housingPaid = true` if a scholarship covers the dorm, and `l.flags.alum = true` when college is over.
+- A dorm is only for students. `story.enroll(id)` makes you one. Set `l.flags.housingPaid = true` if a scholarship covers the dorm, and `l.flags.alum = true` when college is over.
+
+## Relationships
+
+Emma, Sofia, Madison, Isabella and Natalie are in `people.js`. The stages are Stranger, Acquaintance, Friend, Dating, Serious relationship, Engaged and Married. Everything stays closed until `l.grad` is true and the player is 18. `l.out` alone does not open it. Natalie also waits for her own graduation, on May 28, 2027, and Isabella comes a year later. The evening itself (picking her up, dinner, the view) is the one from Torta Finder, through `torta.outing`.
+
+- `story.couple.partner()` is `{id, name, stage, n}` or null. `n` is 3 for Dating up to 6 for Married. `.words()` is a short line such as "Dating Emma".
+- `story.couple.react('win')` lets your partner text you about it. It knows `win`, `loss`, `injury`, `draft`, `promotion` and `graduated`. It gives back the id, or null when you are single.
+- `story.couple.hurt(10, 'you missed our dinner')` costs you that much of her happiness, and half of it in trust. The words are a sentence she sends you. An arrest does this by itself.
+- `story.couple.shares()` is the part of the rent that is left for you when you live together.
+
+## Work and pay
+
+- `story.work.start('restaurant')` starts a side job, or says why not. The jobs are `food`, `package`, `wash`, `restaurant`, `grocery`, `landscape`, `rideshare`, `build`, and `race1` to `race4`. `story.work.done(id)` counts them. A path mission that is on hold waits in `l.shelf` meanwhile, and comes back after.
+- `story.payroll.start({id, from, name, yearly})` pays every Friday into the bank. Call it again with the same id for a raise. `story.payroll.stop(id)` ends it. A jump in the calendar pays at most one check.
+- `l.flags.tuition = 400` charges that much on the 10th of each month while `l.flags.college` is set and `l.flags.alum` is not.
+- The steps `{bar: rounds, title, words, verb, act, at}`, `{to: point, text, secs, foot, crate}` and `{track: tier}` come from `work.js`.
+- A player with `l.out` can take the equivalency test in the Jobs app. It sets `l.grad`.
+
+## College and pro football
+
+`story.athlete` holds what the later Athlete chapters share. `story.enroll(id)` points the places `stadium`, `class`, `lounge`, `quad` and `rivals` at the college you picked, so each mission is written once and works at all six. Rivals and schedules are in `GAMES` in `athlete.js`.
+
+- `game({...})` is a whole game week as one mission: what you do before it, the GPA check, the kickoff card, the game, and what it did for you.
+- `lecture(questions)` is a class with a grade. Under a 2.0 there is a makeup exam before the game, as often as it takes.
+- Losing never stops the story. It changes your numbers, the draft projection (`stock()` and `TIERS`) and your contract. Only the signing bonus and the checks for games you play reach the bank.
+- After high school each rating point is harder to get than the one before.
+
+## Added for these chapters, for every path
+
+- `story.card` also takes `picks` (choices), `secs` (time runs out and gives -1), `quick` (no fade) and `input: {label, value, max}`.
+- The steps `{film: {...}, result}`, `{signals: rounds, result}` and `{steady: {title, words, button, rounds, wide}, result}` are small games on a full screen card. `result` gets how many you got right.
+- `story.awards({id: {name, words}})` adds achievements and `story.award(id)` gives one. They show in Statistics.
+- `story.deposit(n, what, category)` pays into the bank instead of cash.
+- `story.travel` gets you out of the car first when the place is indoors.
+- A `game` step takes `us` (your team), `start` (`{quarter, clock, score, spot}`, to begin mid-game), `last` (the quarter it ends after) and `loud` (no changing the play). They are passed to `gridiron.js`, and without them a game there plays out exactly as before, so watched and multiplayer games do not change.
 
 ## Rules every chapter keeps
 

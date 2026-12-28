@@ -1013,6 +1013,7 @@ for (let i = 0; i < 26; i++) coins.push(inWater()); for (let i = 0; i < 9; i++) 
 function curb(from, lo, hi) { const near = STREETS.filter(s => segDist(from, s) < hi), all = near.length ? near : [...STREETS].sort((a, b) => segDist(from, a) - segDist(from, b)).slice(0, 4); for (let i = 0; i < 400; i++) { const s = pick(all), t = .12 + rand(.76), a = Math.atan2(s.b.y - s.a.y, s.b.x - s.a.x), p = {x: s.a.x + (s.b.x - s.a.x) * t - Math.sin(a) * 36, y: s.a.y + (s.b.y - s.a.y) * t + Math.cos(a) * 36, stand: {x: s.a.x + (s.b.x - s.a.x) * t - Math.sin(a) * (s.w / 2 + WALK), y: s.a.y + (s.b.y - s.a.y) * t + Math.cos(a) * (s.w / 2 + WALK)}}, d = dist(p, from); if ((d > lo && d < hi) || i === 399) return p; } }
 const rank = kind => 1 + Math.floor((save.shifts[kind] || 0) / 5);
 function openJobs() {
+  if (story?.on()) return phone.open('jobs'); // the story has its own list of jobs, with its own pay
   openMenu('Job Center', 'Pick a job to clock on. Press J any time to clock off, or back on again. Every five tasks earns you a raise.', Object.entries(JOBS).map(([kind, j]) => ({disc: j.color, name: `${j.name}, level ${rank(kind)}`, info: j.info, button: job?.kind === kind ? 'Clock off' : 'Start', run: () => { if (job?.kind === kind) stopJob(); else startJob(kind); }})), openJobs);
 }
 function startJob(kind) { if (story?.busy()) return say('You are on a mission', 'Finish it, or put it on hold in the Career app.'); if (race) return; save.job = kind; job = {kind}; nextTask(); }
@@ -1403,6 +1404,9 @@ hud(); requestAnimationFrame(loop);
 <script src="life/football.js"></script>
 <script src="life/opening.js"></script>
 <script src="life/homes.js"></script>
+<script src="life/people.js"></script>
+<script src="life/romance.js"></script>
+<script src="life/work.js"></script>
 <!-- Athlete -->
 <script src="life/athlete1.js"></script>
 <script src="life/athlete.js"></script>
@@ -1415,6 +1419,7 @@ hud(); requestAnimationFrame(loop);
 <!-- Businessman -->
 <!-- Things that happen on every path -->
 <script src="life/events.js"></script>
+<script src="life/moments.js"></script>
 <!-- End of story mode -->
 <script src="menu.js"></script>
 <script src="phone.js"></script>

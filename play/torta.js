@@ -33,7 +33,7 @@ torta = (() => {
     const quick = now() - (r.sweet ?? -1e9) < DAY * .35, [mine, back] = line(SWEET.smalltalk); log(r, true, mine); touch(r); if (quick) return later(r, line(SWEET.busy)); r.sweet = now(); loved(r, r.stage === 'steady' ? 6 : 4); later(r, back);
   }
   // ---------- Your girlfriend texts you first. She asks about you, remembers what you said, and wants to come over ----------
-  const homes = () => SHOPS.filter(h => h.type === 'home' && save.houses.includes(h.id ?? h.tier)), nearHome = () => inside && homes().includes(inside.place) ? inside.place : closest(homes()), WISH = ['over', 'drive'];
+  const homes = () => [...(story?.on() ? [story.homes.shop()] : []), ...SHOPS.filter(h => h.type === 'home' && save.houses.includes(h.id ?? h.tier))], nearHome = () => inside && homes().includes(inside.place) ? inside.place : closest(homes()), WISH = ['over', 'drive'];
   function starts(p, r) { // one text, whichever fits best right now
     const t = now(), send = (w, more = {}) => { buzz = t; r.sent = (r.sent || 0) + 1; r.next = t + DAY * (.4 + Math.random() * .35); r.q.push({at: t + .5, w, ...more}); }; if (r.recall && t > r.recall.at) { const {w} = r.recall; r.recall = null; return send(w); }
     if (!date && t > (r.wish || 0)) { r.wish = t + DAY * 1.3; return homes().length ? send(line(SWEET.over2), {ask: 'over'}) : send(line(SWEET.drive), {ask: 'drive'}); }
@@ -88,6 +88,9 @@ torta = (() => {
   function invite(p, r, words) {
     const h = nearHome(); if (!h) return; view = 'chat'; log(r, true, words); touch(r); const here = inside?.place === h; later(r, line(here ? SWEET.near : SWEET.coming)); const door = view3d?.doors?.(h)?.[0] || {x: h.x, y: h.y}, at = {x: door.x + 26, y: door.y + 28};
     date = {p, r, spot: {kind: 'home', name: h.name, place: h}, her: Object.assign(body(p), {girl: true, ...at, a: Math.PI / 2}), at, stage: 'porch', until: clock + 900, knock: here ? clock + 9 : 0, fun: 1, path: [], quiet: 6, v: 0, did: {}}; if (!here) say(`${p.name} is coming over`, `Meet her at ${h.name}. Follow the line.`, 6);
+  }
+  function outing(p, r, spot, at) { // for the people in your story: life/romance.js keeps how they feel, and this runs the evening. r is only for tonight. at: they are standing right there, so there is nobody to pick up
+    if (busy()) return null; if (spot.kind === 'hang') hang(p, r, 'I am on my way'); else if (spot.kind === 'home') invite(p, r, 'Come over!'); else ask(p, r, spot); if (date) { if (at && date.stage === 'pickup') { date.at = {x: at.x, y: at.y}; Object.assign(date.her, {x: at.x, y: at.y}); r.q = []; } view = 'deck'; } return date;
   }
   function porch() { // she is at your door
     const d = date, {her, p, r, spot} = d; if (clock > d.until) { loved(r, -12); later(r, 'I waited on your porch for a while. I went home.'); date = null; return; }
@@ -197,8 +200,8 @@ torta = (() => {
   }
   const tidy = ([a, b]) => Math.abs((a.y + b.y) / 2 - 240) + (a.x > b.x ? 5 : 0) + Math.abs(a.y - b.y); // a table near the middle of the room, side on to the camera
   function course(n) {
-    const {p} = date; if (n === 0) return quiz(p, memory(p), () => course(1)); const ex = n === 1 && rels().filter(q => q.r.stage === 'ghosted' && q.p !== p)[0]; if (ex && Math.random() < .45) return surprise(ex, () => course(2));
-    if (n < 3) { date.had ||= []; const q = line(SWEET.table.filter(q => !date.had.includes(q))); date.had.push(q); return quiz(p, [q[0], ...q.slice(1)], () => course(n + 1)); } wrap();
+    const {p} = date; if (n === 0) return quiz(p, p.recall ? line(p.recall) : memory(p), () => course(1)); const ex = n === 1 && rels().filter(q => q.r.stage === 'ghosted' && q.p !== p)[0]; if (ex && Math.random() < .45) return surprise(ex, () => course(2));
+    if (n < 3) { date.had ||= []; const q = line([...(p.table || []), ...SWEET.table].filter(q => !date.had.includes(q))); date.had.push(q); return quiz(p, [q[0], ...q.slice(1)], () => course(n + 1)); } wrap();
   }
   function surprise({p: old, r}, next) { // somebody you ghosted eats here too
     const x = Object.assign(body(old), {x: (inside.x + date.her.x) / 2, y: Math.max(inside.y, date.her.y) + 46, a: -Math.PI / 2}); inside.people.push(x); const gone = () => { if (inside) inside.people = inside.people.filter(q => q !== x); }, end = (fun, words) => () => { gone(); date.fun += fun; r.q = []; r.stage = 'over'; r.until = now() + DAY * 4; react(words, next); };
@@ -209,12 +212,12 @@ torta = (() => {
   }
   function lookAround() { // at a landmark: a view and a picture together
     const {her} = date; date.stage = 'view'; me.a = Math.atan2(her.y - me.y, her.x - me.x); her.a = me.a + Math.PI; const pic = () => { me.act = 'selfie'; me.actAt = clock; date.mine = clock + 1.6; const n = 8 + Math.floor(rand(25)); save.followers += n; date.fun += 1; react(`Send me that one! (+${n} followers)`, wrap); }, ends = [['Take a picture together', pic], ['Just enjoy it', () => { date.fun += .6; react('Yeah. Let us just stand here a minute.', wrap); }]];
-    if (!save.found.includes(date.spot.name)) save.found.push(date.spot.name); quiz(date.p, line(SWEET.view), () => tell('The light is really good right now.', ends));
+    if (!save.found.includes(date.spot.name)) save.found.push(date.spot.name); const {asks = [line(SWEET.view)], close = 'The light is really good right now.'} = date.spot, more = i => i < asks.length ? quiz(date.p, asks[i], () => more(i + 1)) : tell(close, ends); more(0); // a night from the story brings its own questions
   }
   function wrap() { // how did it go?
     const {p, r, fun} = date, good = fun >= 3, okay = fun >= 1, debut = !r.dates; if (!date.done) { date.done = true; r.dates++; if (good) r.good++; loved(r, Math.round(clamp(fun * 5 + 6, -20, 34))); r.lastDate = now(); r.moan = 0; touch(r); if (r.stage === 'match') r.stage = 'dating'; }
     const picks = [[okay ? 'Hug her goodnight' : 'Wave goodnight', () => finish(okay ? 'Goodnight! Text me when you are home. I mean it.' : 'Okay. Well. Drive safe.')]]; if (ready(r) && okay) picks.unshift(['Ask her to be your girlfriend', () => { official(p, r); finish('YES. Obviously yes. I was going to ask you if you took one more week.'); }]);
-    if (r.stage !== 'steady') picks.push(['Say "I will call you", and never call', () => { finish('Okay! Talk soon!'); ghost(p, r); }]);
+    if (r.stage !== 'steady' && !r.story) picks.push(['Say "I will call you", and never call', () => { finish('Okay! Talk soon!'); ghost(p, r); }]);
     tell(good ? debut ? 'I almost did not come tonight. I am so glad I did.' : 'I always have the best time with you.' : okay ? 'That was fun. We should do it again some time.' : 'So. That happened. My ride is almost here.', picks);
   }
   const ready = r => r.stage === 'dating' && r.love >= 65 && r.good >= 2;
@@ -315,5 +318,5 @@ torta = (() => {
   }
   function back() { if (view === 'eat') { view = 'chat'; return true; } if (view === 'chat') { view = 'list'; return true; } flash = null; return false; } // true when there was a page to go back to
   const fresh = () => { shut(); stop(); date = leaving = flash = null; soon = []; buzz = 0; view = 'deck'; open = seen = ''; }, caught = () => { if (date) { shut(); stop(); const {r} = date; loved(r, -15); later(r, 'So you got arrested. On our date. I took a cab.', 6); date = null; } leaving = null; };
-  return {page, paint, back, unread, tick, folks, goal, hold, talking: () => !!panel || !!scene, action, together, bedside, rider, covers, draw, invite: id => invite(who(id), rel(id), 'Come over!'), hang: id => hang(who(id), rel(id), 'Want to hang out?'), scene: () => scene, key, cam, roomCam, fresh, caught, portrait, choose, state: () => ({view, open, date, panel}), rel, matched: id => matched(who(id)), ask: (id, spot) => ask(who(id), rel(id), spot), eats, views};
+  return {page, paint, back, unread, tick, folks, goal, hold, talking: () => !!panel || !!scene, action, together, bedside, rider, covers, draw, invite: id => invite(who(id), rel(id), 'Come over!'), hang: id => hang(who(id), rel(id), 'Want to hang out?'), scene: () => scene, key, cam, roomCam, fresh, caught, portrait, choose, state: () => ({view, open, date, panel}), rel, matched: id => matched(who(id)), ask: (id, spot) => ask(who(id), rel(id), spot), eats, views, outing, busy, current: () => date, cancel, homes};
 })();
