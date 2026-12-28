@@ -17,6 +17,7 @@ A 3D open-world driving game that runs in the browser. Plain HTML and JavaScript
 - `play/daylight.js`: the light for every hour of the day: where the sun and moon stand, and the colours of the sky, the light and the haze
 - `play/interiors.js` and `play/interiors3d.js`: how every building looks inside: where the furniture stands, and the furniture, floors, walls, posters and ceilings themselves
 - `play/items.js`: the inventory, the item bar, the guns and their ammo
+- `play/arsenal.js`: the five guns with a trick of their own: the stun gun, the crossbow, the fifty-cal rifle, the minigun and the grenade launcher
 - `play/wheel.js`: drawing your gun, and the weapon wheel you get by holding the same button
 - `play/ambience.js`: what you hear around you: traffic, horns and building work in the city, wind in the country, and your footsteps
 - `play/sights.js`: aiming your gun: the zoom, the white reticle and where the shots go
@@ -28,8 +29,12 @@ A 3D open-world driving game that runs in the browser. Plain HTML and JavaScript
 - `play/npcs.js`: how the city moves: the sidewalk paths people walk, and the lanes, turns and junctions of everyday traffic
 - `play/vehicles.js`: the real car and motorcycle brands, their prices and speeds, and the dealerships that sell them
 - `play/cars.js` and `play/bikes3d.js`: the 3D cars, and the motorcycles with their riders
+- `play/torta.js` and `play/singles.js`: Torta Finder, the dating app on the phone: matching, texting, dates, ghosting and relationships. `singles.js` holds the people and everything they say
+- `play/clothes.js` and `play/clothes3d.js`: the clothes you can buy and wear, the catalogue, and the two clothing chains, Thread District and Crockett & Main. `clothes.js` lists every piece and remembers what you own. `clothes3d.js` draws the pieces, on people, on the racks and in the catalogue
+- `play/market.js` and `play/market3d.js`: Marketplace on the phone, with its one-of-a-kind cars and the instruments, rides and gear you can really use. The cars are listed in `MARKET_CARS` in `vehicles.js`
 - `play/hunting.js` and `play/hunting3d.js`: the wild animals in the open country, shooting them, picking them up and selling them
 - `play/roadside.js` and `play/roadside3d.js`: the countryside along the freeways: real exits with frontage roads, shops and shopping centers, billboards, wind pumps and pump jacks
+- `play/sports.js` and `play/sports3d.js`: seeing your friends play sports: their moves, the balls they throw, hit and kick, who they play against, and their fishing lines
 - `play/together.js`: the traffic and the car crashes that friends near each other share
 - `play/net.js`: multiplayer. `play/p2p.js` connects players directly to each other through [PeerJS](https://peerjs.com) and its free public matchmaking server
 

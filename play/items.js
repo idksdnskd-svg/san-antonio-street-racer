@@ -24,15 +24,15 @@ pack = (() => {
   const GUNS = {
     pistol: {name: 'Pistol', price: 0, power: 1, range: 715, rate: .2, info: 'Never runs out', pic: short('#8a92a0', '#4d525c')}, revolver: {name: 'Six-shooter', price: 250, power: 2, range: 800, rate: .42, ammo: 'a357', info: 'Slow, and hits twice as hard', pic: short('#8d969b', '#7a4a2e', true)},
     shotgun: {name: 'Pump shotgun', price: 450, power: 1, pellets: 6, spread: .2, range: 420, rate: .85, ammo: 'shells', info: 'Six pellets. Best up close', pic: long('#a5653a', '#8a92a0', () => slab('#a5653a', 6, -1, 10, 4, 1.5))},
-    rifle: {name: 'Deer rifle', price: 700, power: 4, range: 1450, rate: 1.1, ammo: 'a308', info: 'One big shot from far away', pic: long('#b5793f', '#8a92a0', () => { slab('#c3cad2', -5, -10, 14, 4, 2); R('#c3cad2', -2, -7, 2, 3); R('#c3cad2', 5, -7, 2, 3); })}, carbine: {name: 'Ranch carbine', price: 1200, power: 1, range: 950, rate: .1, ammo: 'a223', info: 'Fast, and goes through ammo', pic: long('#8a9068', '#a3abb5', () => P('#a3abb5', -1, 1, 5, 1, 7, 11, 1, 11))}};
-  for (const id in GUNS) Object.assign(GUNS[id], {id, pellets: GUNS[id].pellets || 1, spread: GUNS[id].spread || 0});
+    rifle: {name: 'Deer rifle', price: 700, power: 4, range: 1450, rate: 1.1, ammo: 'a308', scope: .42, info: 'One big shot from far away', pic: long('#b5793f', '#8a92a0', () => { slab('#c3cad2', -5, -10, 14, 4, 2); R('#c3cad2', -2, -7, 2, 3); R('#c3cad2', 5, -7, 2, 3); })}, carbine: {name: 'Ranch carbine', price: 1200, power: 1, range: 950, rate: .1, ammo: 'a223', info: 'Fast, and goes through ammo', pic: long('#8a9068', '#a3abb5', () => P('#a3abb5', -1, 1, 5, 1, 7, 11, 1, 11))}};
+  const arm = (id, q) => { GUNS[id] = {id, pellets: 1, spread: 0, speed: 1300, ...q}; }; for (const id in GUNS) arm(id, GUNS[id]); // arsenal.js adds more
   const owned = () => { const l = save.guns ||= ['pistol']; if (!l.includes('pistol')) l.unshift('pistol'); return l.filter(id => GUNS[id]); }, owns = id => owned().includes(id), gun = () => GUNS[owns(save.gun) ? save.gun : 'pistol'], rounds = (q = gun()) => q.ammo ? count(q.ammo) : Infinity;
   function give(id) { if (!GUNS[id] || owns(id)) return; owned(); save.guns.push(id); save.gun = id; }
   let dry = -9;
   function fire() { // one pull of the trigger: the gun that went off, or null when it is empty
     const q = gun(); if (!q.ammo || take(q.ammo, 1)) return q; if (au && clock - dry > .4) note(au.fx, au.ctx.currentTime, 900, .08, .04, 'square', .002); if (clock - dry > 4) say('Out of ' + ITEMS[q.ammo].name.toLowerCase(), 'Gun stores and Bass Pro Shops sell more.', 3); dry = clock; return null;
   }
-  const bullets = (q, x, y, a) => Array.from({length: q.pellets}, (_, i) => { const turn = q.pellets > 1 ? (i / (q.pellets - 1) - .5) * q.spread + rand(.03) - .015 : 0; return {x: x + Math.cos(a) * 20, y: y + Math.sin(a) * 20, a: a + turn, life: q.range / 1300, power: q.power, gun: q.id}; });
+  const bullets = (q, x, y, a) => Array.from({length: q.pellets}, (_, i) => { const turn = q.pellets > 1 ? (i / (q.pellets - 1) - .5) * q.spread + rand(.03) - .015 : q.wild ? rand(q.wild) - q.wild / 2 : 0; return {x: x + Math.cos(a) * 20, y: y + Math.sin(a) * 20, a: a + turn, life: q.range / q.speed, power: q.power, gun: q.id}; });
 
   // ---------- Putting things in and taking them out ----------
   const bag = () => save.bag ||= [], find = id => bag().find(q => q.id === id), count = id => find(id)?.n || 0;
@@ -40,7 +40,7 @@ pack = (() => {
   function add(id, n = 1) { if (!ITEMS[id]) return 0; n = Math.min(n, room(id)); if (n < 1) return 0; const s = find(id); if (s) s.n += n; else bag().push({id, n}); return n; }
   function take(id, n = 1) { const s = find(id); if (!s || s.n < n) return false; if ((s.n -= n) < 1) bag().splice(bag().indexOf(s), 1); return true; }
   const row = (id, price = ITEMS[id].price) => { const q = ITEMS[id], n = q.box || 1, fits = room(id) >= n; return {pic: q.pic, name: q.box ? `${q.name}, box of ${q.box}` : q.name, info: q.info + (count(id) ? `. You have ${count(id)}` : ''), button: fits ? 'Buy $' + price : 'Bag is full', off: !fits || save.cash < price, run: () => { save.cash -= price; add(id, n); chime([660, 880]); draw(); }}; }; // a line in a store's menu
-  const gunRow = id => { const q = GUNS[id], mine = owns(id); return {pic: q.pic, name: q.name, info: q.info + (q.ammo ? `. Takes ${ITEMS[q.ammo].name.toLowerCase()}` : ''), button: mine ? 'Yours' : 'Buy $' + q.price, off: mine || save.cash < q.price, run: () => { save.cash -= q.price; give(id); add(q.ammo, ITEMS[q.ammo].box); chime([523, 659, 880]); say(q.name, 'It comes with one box of ammo. Hold C to change guns.', 4); draw(); }}; };
+  const gunRow = id => { const q = GUNS[id], mine = owns(id); return {pic: q.pic, name: q.name, info: q.info + (q.ammo ? `. Takes ${ITEMS[q.ammo].name.toLowerCase()}` : ''), button: mine ? 'Yours' : 'Buy $' + q.price, off: mine || save.cash < q.price, run: () => { save.cash -= q.price; give(id); if (q.ammo) add(q.ammo, ITEMS[q.ammo].box); chime([523, 659, 880]); say(q.name, `${q.ammo ? 'It comes with one box of ammo. ' : ''}Hold C to change guns.`, 4); draw(); }}; };
 
   // ---------- The bar: the first six things you can eat or drink ----------
   let sel = -1, eating = 0, shownAs = '';
@@ -68,7 +68,7 @@ pack = (() => {
     if (save.weed) list.push({key: 'weed', name: 'Weed', n: save.weed, pic: () => { slab('#cfe8b4', -14, -15, 28, 31, 4); R('#4e8c4a', -14, -15, 28, 7); for (const [x, y] of [[-6, 3], [6, 1], [0, 9]]) C('#5fa257', x, y, 6); }, info: 'Sell it to people with a green dot', acts: []});
     if (save.fish?.length) list.push({key: 'fish', name: 'Fish', n: save.fish.length, pic: water('#b5603a', '#e8c8a4'), info: pounds(save.fish) + '. Sell them at the bait shop or Bass Pro Shops', acts: []});
     if (save.game?.length) list.push({key: 'game', name: 'Game', n: save.game.length, pic: paw, info: pounds(save.game) + '. Sell it at a gun store or Bass Pro Shops', acts: []});
-    return list;
+    list.push(...(market?.things() || [])); return list; // what you bought on Marketplace
   }
   function show() {
     if (phone?.shown()) phone.close(); const list = things(), now = list.find(q => q.key === at) || list[0]; at = now.key; openMenu('Inventory', `$${save.cash}`, []);
@@ -83,5 +83,5 @@ pack = (() => {
   }
   function key(e) { if (e.code === 'KeyI') { toggle(); return true; } const n = /^(?:Digit|Numpad)([1-6])$/.exec(e.code); if (n && bar()[n[1] - 1]) { pickUp(n[1] - 1); return true; } if (e.code === 'KeyU' && bar()[sel]) { use(); return true; } return false; }
   $('sack').onclick = e => { toggle(); e.currentTarget.blur(); };
-  return {ITEMS, GUNS, DRAW, define, food, add, take, count, room, row, gunRow, owned, owns, gun, give, rounds, fire, bullets, bar, held, draw, tick, key, menuKey, toggle, pickUp, use, status: () => me.gun && gun().ammo ? `${gun().name}, ${rounds()} left` : '', fresh: () => { sel = -1; eating = 0; shownAs = ''; draw(); }};
+  return {ITEMS, GUNS, DRAW, define, arm, food, add, take, count, room, row, gunRow, owned, owns, gun, give, rounds, fire, bullets, bar, held, draw, tick, key, menuKey, toggle, pickUp, use, status: () => me.gun && gun().ammo ? `${gun().name}, ${rounds()} left` : '', fresh: () => { sel = -1; eating = 0; shownAs = ''; draw(); }};
 })();

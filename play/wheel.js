@@ -12,8 +12,8 @@ wheel = (() => {
     all.forEach((q, i) => {
       const a = i * turn - Math.PI / 2, mine = pack.owns(q.id), on = i === hot; g.beginPath(); g.arc(0, 0, far, a - turn / 2 + gap, a + turn / 2 - gap); g.arc(0, 0, hole, a + turn / 2 - gap * 2, a - turn / 2 + gap * 2, true); g.closePath();
       g.fillStyle = on ? mine ? '#d81e6a' : '#54405c' : mine ? '#3a1d4af0' : '#1c0b27c0'; g.fill(); if (on) { g.strokeStyle = '#ffd23f'; g.lineWidth = 4; g.stroke(); }
-      g.save(); g.translate(Math.cos(a) * mid * .71, Math.sin(a) * mid * .71); g.save(); g.scale(size / 205, size / 205); g.globalAlpha = mine ? 1 : .28; q.pic(); g.restore();
-      g.fillStyle = mine ? '#fff' : '#cdbbd6'; g.font = `700 ${Math.max(13, size * .036)}px Barlow,sans-serif`; g.textAlign = 'center'; g.fillText(mine ? q.ammo ? pack.rounds(q) : '∞' : '$' + q.price, 0, size * .125); g.restore();
+      g.save(); g.translate(Math.cos(a) * mid * .79, Math.sin(a) * mid * .79); g.scale(size / 248, size / 248); g.globalAlpha = mine ? 1 : .28; q.pic(); g.restore();
+      g.fillStyle = mine ? '#fff' : '#cdbbd6'; g.font = `700 ${Math.max(13, size * .036)}px Barlow,sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(mine ? q.ammo ? pack.rounds(q) : '∞' : '$' + q.price, Math.cos(a) * mid * .54, Math.sin(a) * mid * .54); // the number is closer to the middle than the picture
     }); g = old;
     const q = all[hot], mine = pack.owns(q.id); name.textContent = q.name; info.textContent = !mine ? 'Not bought yet' : q.ammo ? `${pack.rounds(q)} ${pack.ITEMS[q.ammo].name.toLowerCase()}` : q.info;
   }
@@ -36,8 +36,8 @@ wheel = (() => {
   }
   function tick(now) { if (open ? away() : since && away()) { if (open) close(); } else if (since && !open && now - since > HOLD) show(); }
   function key(e) { // true when the key was for the wheel
-    if (!open) return false; const n = /^(?:Digit|Numpad)([1-9])$/.exec(e.code), step = {ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1}[e.code];
-    if (e.code === 'Escape') close(); else if (n && all[n[1] - 1]) { moved = true; light(n[1] - 1); } else if (step) { moved = true; light((hot + step + all.length) % all.length); } else if (e.code === 'Enter') choose(); else return false; e.preventDefault(); return true;
+    if (!open) return false; const n = /^(?:Digit|Numpad)([0-9])$/.exec(e.code), nth = n && (+n[1] || 10) - 1 /* 0 is the tenth */, step = {ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1}[e.code];
+    if (e.code === 'Escape') close(); else if (n && all[nth]) { moved = true; light(nth); } else if (step) { moved = true; light((hot + step + all.length) % all.length); } else if (e.code === 'Enter') choose(); else return false; e.preventDefault(); return true;
   }
   // The mouse, and fingers once the wheel stays open. While a finger holds Draw gun on a phone, controls.js follows it
   addEventListener('pointermove', e => { at.x = e.clientX; at.y = e.clientY; if (open && e.pointerType === 'mouse' && Math.hypot(at.x - from.x, at.y - from.y) > DEEP) mouseAt(e); }, true);
