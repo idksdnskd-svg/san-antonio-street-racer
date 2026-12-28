@@ -101,6 +101,7 @@
   <div><button class="touch" data-k="left">Left</button><button class="touch" data-k="right">Right</button><button class="touch" data-k="boost" id="run">Boost</button>
   <button class="touch" data-k="down" id="down">Brake</button><button class="touch" data-k="up" id="up">Gas</button></div></div>
 <script src="vehicles.js"></script>
+<script src="houses.js"></script>
 <script src="npcs.js"></script>
 <script>
 let g = document.getElementById('game').getContext('2d');
@@ -245,17 +246,17 @@ const SHOPS = [
   spot('store', 'Culebra Drive-In Grocery', 'W3', 'ZC', .5, -1, 75, {wall: '#d8517f', shade: '#a5325a', sign: '#2f7de1'}), spot('store', 'East Side Grocery', 'NI', 'M5', .5, -1, 130, {wall: '#c97b54', shade: '#985434', sign: '#2b9c9a'}),
   spot('weed', 'Lalo', 'DS', 'M3', .3, 1, 26, {base: 24}), spot('weed', 'Dee', 'ZM', 'M1', .6, 1, 26, {base: 18}), spot('weed', 'Mo', 'H5', 'NB', .5, -1, 26, {base: 28}), spot('weed', 'Ray', 'HW', 'H1', .5, -1, 26, {base: 21}),
   spot('cars', 'Puro Motors', 'ZM', 'DW', .5, -1, 70),
-  spot('home', 'Westside Casita', 'ZM', 'M1', .28, 1, 130, {price: 1200, tier: 0, wall: '#38a9a4', shade: '#25817d', roof: '#b5533c', info: 'Small, cozy and close to the car lot.'}),
-  spot('home', 'Southtown Bungalow', 'DS', 'M3', .68, 1, 130, {price: 3000, tier: 1, wall: '#f2c14e', shade: '#c8952f', roof: '#5b4a6b', info: 'A big porch, minutes from downtown.'}),
-  spot('home', 'Pearl Loft', 'H2', 'DN', .45, 1, 130, {price: 6500, tier: 2, wall: '#b65a3c', shade: '#8c3f29', roof: '#3d4650', info: 'Brick, tall windows and a pool table.'}),
-  spot('home', 'Monte Vista Estate', 'N1', 'H2', .5, 1, 190, {price: 15000, tier: 3, wall: '#f3ead8', shade: '#cfc0a4', roof: '#7a4a3a', info: 'Columns, a fountain and room for everything.'}),
+  spot('home', 'Westside Casita', 'ZM', 'M1', .28, 1, 130, {price: 1200, ...HOUSES[0], tier: 0, wall: '#38a9a4', shade: '#25817d', roof: '#b5533c', info: 'Small, cozy and close to the car lot.'}),
+  spot('home', 'Southtown Bungalow', 'DS', 'M3', .68, 1, 130, {price: 3000, ...HOUSES[1], tier: 1, wall: '#f2c14e', shade: '#c8952f', roof: '#5b4a6b', info: 'A big porch, minutes from downtown.'}),
+  spot('home', 'Pearl Loft', 'H2', 'DN', .45, 1, 130, {price: 6500, ...HOUSES[2], tier: 2, wall: '#b65a3c', shade: '#8c3f29', roof: '#3d4650', info: 'Brick, tall windows and a pool table.'}),
+  spot('home', 'Monte Vista Estate', 'N1', 'H2', .5, 1, 190, {price: 15000, ...HOUSES[3], tier: 3, wall: '#f3ead8', shade: '#cfc0a4', roof: '#7a4a3a', info: 'Columns, a fountain and room for everything.'}),
   spot('barber', 'Fresh Fades', 'H2', 'DN', .78, 1, 125, {wall: '#f7f1e6', shade: '#cfc4b2', sign: '#2458c9'}), spot('barber', 'Military Dr Barbers', 'M3', 'M4', .5, -1, 60, {wall: '#8fd0dc', shade: '#64a3b0', sign: '#d42a2a'}),
   spot('job', 'Job Center', 'ZM', 'DW', .8, 1, 150, {wall: '#c9d3da', shade: '#98a5af', sign: '#1f7a78'}),
   spot('store', 'Elmendorf Country Store', 'EJ', 'EM', .8, -1, 75, {wall: '#b5533c', shade: '#8a3b2a', sign: '#3f6a78'}),
   spot('diner', "Rosa's Taqueria", 'DS', 'M3', .13, 1, 66, {wall: '#f2c14e', shade: '#c98f2c', sign: '#c1502e'}), spot('garage', "Beto's Towing", 'M3', 'M4', .78, 1, 66, {wall: '#8aa0ad', shade: '#5e7380', sign: '#d42a2a'}),
   spot('store', 'City Base Market', 'M4', 'CB', .62, -1, 66, {wall: '#dfe5e8', shade: '#b3bec5', sign: '#d42a2a'}), spot('store', 'La Vernia Country Store', 'V3', 'V4', .16, -1, 60, {wall: '#c97b54', shade: '#985434', sign: '#3f55c9'}), spot('diner', 'Bluebonnet Cafe', 'V3', 'V4', .84, -1, 60, {wall: '#8fb8e0', shade: '#6a93bd', sign: '#3f55c9'}),
   spot('store', 'Floresville Food Mart', 'F3', 'F4', .16, -1, 60, {wall: '#f2c14e', shade: '#c98f2c', sign: '#7a4a2a'}), spot('diner', 'Peanut Patch Cafe', 'F3', 'F4', .84, -1, 60, {wall: '#e9d3a4', shade: '#c2a873', sign: '#a5632c'}), spot('barber', 'Courthouse Cuts', 'F1', 'F2', .5, -1, 60, {wall: '#f7f1e6', shade: '#cfc4b2', sign: '#a5352c'})];
-const SHOP_HALF = p => p.half ? p.half : p.type === 'cars' ? 118 : p.type === 'home' ? [70, 84, 78, 112][p.tier] : 80;
+const SHOP_HALF = p => p.half ? p.half : p.type === 'cars' ? 118 : p.type === 'home' ? p.wide || [70, 84, 78, 112][p.tier] : 80;
 
 // ---------- Buildings and trees fill every block that is clear of roads, water and landmarks ----------
 let campus = null, airport = null, parks = null, rivers = null, boats = null; /* parks.js: paved blocks and parks. rivers.js: how far below the street the water is. boats.js: docks and boats */ const CAMPUS = {x0: 11500, x1: 15420, y0: 6400, y1: 9180}; // East Central High School, north of the lake. campus.js fills it in
@@ -327,15 +328,17 @@ settle(DOWN); for (let cx = SOUTH.x0 + 65; cx < SOUTH.x1; cx += 130) { const nea
 { // The gun store, Bass Pro Shops, Twin Peaks, Valero and H-E-B are placed after everything else, on clear roadside, and only the houses and trees in their way make room. stores.js runs them
   const HEB = {room: 'heb', brand: 'H-E-B', half: 170, high: 165, dot: '#dc1f26', look: ['#e6d6b8', '#dc1f26', '#fff']}, BASS = {room: 'basspro', brand: 'Bass Pro Shops', half: 170, high: 190, dot: '#2f5a3a', look: ['#a5764a', '#23462d', '#ffe9b0']}, PEAKS = {room: 'twinpeaks', brand: 'Twin Peaks', half: 100, high: 135, dot: '#7a3b1e', look: ['#7d5233', '#3b2417', '#ffd9a0']}, GUNS = {room: 'guns', brand: 'Lone Star Guns', half: 88, high: 125, dot: '#4a4f3a', look: ['#c9b48c', '#3a3f2e', '#ffe9b0']}, VAL = {room: 'valero', brand: 'Valero', gas: true, half: 104, high: 125, dot: '#00708a', sign: '#00708a', wall: '#f3efe6'};
   const THREADS = {room: 'threads', brand: 'Thread District', half: 104, high: 130, dot: '#e4572e', look: ['#e9e7e2', '#23252b', '#e4572e']}, CROCKETT = {room: 'crockett', brand: 'Crockett & Main', half: 104, high: 130, dot: '#1f3a34', look: ['#7a5233', '#1f3a34', '#c9a04a']}; // clothes.js runs these two
-  const build = (seed, list) => {
-    const first = SHOPS.length; for (const [k, from, to] of list) if (!fit(from, to, .5, k.brand, {...k, late: true})) console.error('No room for', k.brand, from, to);
-    const fresh = SHOPS.slice(first), lots = LOTS.length; PUMPS.push(...fresh.filter(p => p.gas).flatMap(p => [-62, 62].map(x => ({x: p.x + x, y: p.y + 88, shop: p})))); seedCity(seed); layLots(fresh); const paved = LOTS.slice(lots);
+  const build = (seed, list, parking = true) => {
+    const first = SHOPS.length; for (const [k, from, to, t = .5] of list) if (!fit(from, to, t, k.brand, {...k, late: true})) console.error('No room for', k.brand, from, to);
+    const fresh = SHOPS.slice(first), lots = LOTS.length; PUMPS.push(...fresh.filter(p => p.gas).flatMap(p => [-62, 62].map(x => ({x: p.x + x, y: p.y + 88, shop: p})))); seedCity(seed); if (parking) layLots(fresh); const paved = LOTS.slice(lots);
     for (let i = buildings.length - 1; i >= 0; i--) { const b = buildings[i], w = b.tree ? 20 : b.w, d = b.tree ? 20 : b.d; if (fresh.some(p => Math.abs(b.x - p.x) < p.half + w + 30 && b.y > p.y - 100 - d && b.y < p.y + (p.gas ? 190 : 110) + d) || paved.some(l => (Math.abs(b.x - l.x) < l.w + w + 14 && Math.abs(b.y - l.y) < l.h + d + 14) || (l.way && segDist(b, l.way) < 30 + Math.max(w, d)))) buildings.splice(i, 1); }
   };
   build(1977, [[GUNS, 'DE', 'NB'], [GUNS, 'EJ', 'CN'], [HEB, 'H1', 'H2'], [HEB, 'M2', 'M3'], [HEB, 'SE', 'EC'], [VAL, 'H2', 'H3'], [VAL, 'M1', 'M2'], [VAL, 'HW', 'H1'], [BASS, 'N1', 'N2'], [PEAKS, 'N2', 'N3'],
     [HEB, 'd6', 'n3'], [VAL, 'q5', 'm3'], [BASS, 't2', 'ap'], [PEAKS, 'l1', 'g1'], [GUNS, 'q4', 'e3'], [HEB, 'D22', 'D23'], [VAL, 'D41', 'D42'], [BASS, 'D40', 'D41'], [PEAKS, 'D13', 'D14'], [GUNS, 'D30', 'D31'],
     [HEB, 'Q43', 'Q44'], [VAL, 'Q12', 'Q13'], [BASS, 'Q03', 'Q04'], [PEAKS, 'Q11', 'Q12'], [GUNS, 'Q30', 'Q31'], [HEB, 'R11', 'R12'], [VAL, 'R31', 'R32'], [BASS, 'R01', 'R02'], [PEAKS, 'R42', 'R43'], [GUNS, 'R33', 'R34']]);
   build(2026, [[THREADS, 'H3', 'H4'], [THREADS, 'ZM', 'DW'], [THREADS, 'M3', 'M4'], [CROCKETT, 'H1', 'H2'], [CROCKETT, 'DE', 'NB'], [CROCKETT, 'W1', 'M1'], [THREADS, 'd3', 'g3'], [CROCKETT, 'g4', 'q4'], [THREADS, 'D21', 'D22'], [CROCKETT, 'D12', 'D13'], [THREADS, 'Q21', 'Q22'], [CROCKETT, 'Q11', 'Q12'], [THREADS, 'R21', 'R22'], [CROCKETT, 'R12', 'R13']]);
+  // The houses from houses.js come last, so they step around every store. They have a yard and a driveway of their own, so no parking lot
+  { const homes = HOUSES.filter(h => h.at); build(1836, homes.map(({at, ...h}) => [{...h, type: 'home', brand: h.name, wall: h.look.wall}, ...at]), false); for (const p of SHOPS) if (p.type === 'home' && p.half) { p.wide = p.half; delete p.half; } }
 }
 
 const cells = new Map(), cellKey = (x, y) => Math.floor(x / 200) * 1000 + Math.floor(y / 200); // quick lookup for collisions
@@ -702,7 +705,7 @@ function crime(amount) {
 function clearHeat() { heat = 0; bust = 0; cops = []; seenAt = null; police?.clear(); }
 function caught(title, text, share) { me.fishing = null; campus?.reset(); boss?.stop(); cozy?.clear(); runover?.stop(); Object.assign(me, {flooded: false, towed: false, soak: 0}); phone?.reset(); // busted or shot: pay up and start again downtown
   const fine = Math.round(save.cash * share); save.cash -= fine; if (race) endRace(); clearHeat(); rob = null; bullets = []; parked = null; health = 1; street?.fresh(); paint(me);
-  inside = null; raid = false; const home = SHOPS.find(p => p.type === 'home' && p.tier === save.home), at = me.x > 32000 || me.y > SIZE ? {...nearCity(me).back, a: Math.PI / 2} : home ? home.road : {x: 6450, y: 6130, a: 0};
+  inside = null; raid = false; const home = houseNear(me), at = home ? home.road : me.x > 32000 || me.y > SIZE ? {...nearCity(me).back, a: Math.PI / 2} : {x: 6450, y: 6130, a: 0};
   Object.assign(me, {foot: false, gun: false, x: at.x, y: at.y, a: at.a, vx: 0, vy: 0, boost: 1}); say(title, `${text} It cost you $${fine}.`, 7); story?.caught(); torta?.caught();
 }
 function arrest() { const had = save.weed; save.weed = 0; caught('Busted', had ? 'The police took all the weed you had on you.' : 'The police let you go with a fine.', .1); }
@@ -771,7 +774,7 @@ function action() {
   const window = candelas?.action(); if (window) return window;
   const shop = SHOPS.find(p => close(p, p.type === 'cars' ? !me.foot && p.reach || 240 : p.type === 'weed' ? 90 : 135));
   if (shop?.type === 'cars' && me.foot) return {label: 'Go inside', run: () => goIn(shop, shop.room || 'showroom', shop.name)};
-  if (shop?.type === 'home') return save.houses.includes(shop.tier) ? {label: me.foot ? 'Go home' : '', run: () => me.foot ? goIn(shop, 'home', shop.name) : say(shop.name, 'Get out of the car to go in.')} : {label: 'View house', run: () => openHouse(shop)};
+  if (shop?.type === 'home') return ownsHouse(shop) ? {label: me.foot ? 'Go home' : '', run: () => me.foot ? goIn(shop, 'home', shop.name) : say(shop.name, 'Get out of the car to go in.')} : {label: 'View house', run: () => openHouse(shop)};
   if (shop?.type === 'cars') return {label: shop.bikes ? 'Browse bikes' : 'Browse cars', run: () => stars() ? say('Closed to you', 'Lose the police before you go car shopping.') : openCars(shop)};
   if (me.foot && shop?.type === 'store') return {label: 'Go inside', run: () => goIn(shop, shop.room || 'store', shop.name)};
   if (me.foot && shop?.type === 'barber') return {label: 'Go inside', run: () => goIn(shop, 'barber', shop.name)};
@@ -1062,8 +1065,8 @@ function openBait() {
     {disc: '#2fa39b', name: save.rod < 3 ? 'Stronger rod' : 'Best rod in the shop', info: `Level ${save.rod + 1} of 4. A strong line is harder to snap.`, button: save.rod < 3 ? 'Buy $' + cost : 'Yours', off: save.rod > 2 || save.cash < cost, run: () => { save.cash -= cost; save.rod++; }}], openBait);
 }
 function openHouse(p) {
-  openMenu(p.name, `${p.info} You have $${save.cash}.`, [{disc: p.wall, name: 'Buy this house', info: 'Sleep to heal, stash cash and weed where police cannot take it, swap cars in the garage, and restart here if you are caught.', button: '$' + p.price, off: save.cash < p.price || stars() > 0,
-    run: () => { save.cash -= p.price; save.houses.push(p.tier); save.home = p.tier; closeMenu(); say('Welcome home', p.name + ' is yours. Get out and press E to go in.', 6); }}], () => {});
+  openMenu(p.name, `${p.info} You have $${save.cash}.`, [{pic: () => housePic(p), name: 'Buy this house', info: 'Sleep to heal, stash cash and weed where police cannot take it, swap cars in the garage, and restart here if you are caught.', button: '$' + p.price, off: save.cash < p.price || stars() > 0,
+    run: () => { save.cash -= p.price; save.houses.push(p.id); save.home = p.id; closeMenu(); say('Welcome home', p.name + ' is yours. Get out and press E to go in.', 6); }}], () => {});
 }
 function openStash() {
   const move = (key, n) => { save[key] -= n; save.stash[key] += n; }, half = Math.ceil(save.cash / 2), take = Math.min(MAX_WEED - save.weed, save.stash.weed);
@@ -1379,6 +1382,7 @@ hud(); requestAnimationFrame(loop);
 <script src="people.js"></script>
 <script src="clothes3d.js"></script>
 <script src="stores3d.js"></script>
+<script src="houses3d.js"></script>
 <script src="interiors3d.js"></script>
 <script src="world3d.js"></script>
 <script src="market3d.js"></script>
