@@ -36,7 +36,7 @@ const INTERIOR3D = (() => {
   function shadows(t, room) { // a soft shadow where furniture meets the floor
     t.save(); t.shadowColor = '#000000a0'; t.shadowBlur = 22; t.shadowOffsetX = 4000; t.fillStyle = '#000'; for (const [k, x, y, w, h] of room.items) if (!LOW.has(k)) t.fillRect(x * 2 - 4000 + 4, y * 2 + 4, w * 2 - 8, h * 2 - 4); t.restore();
   }
-  const roughness = room => FLOORS[room.floor[0]]?.[0] ?? .4;
+  const roughness = room => Math.max(.42, FLOORS[room.floor[0]]?.[0] ?? .42); // shiny, but no white-hot spots under the lamps
 
   // ---------- Walls ----------
   const wainscot = (t, W, H, c, top = 108) => { box(t, c, 0, H - top, W, top); for (let x = 14; x < W; x += 92) { t.lineWidth = 3; t.strokeStyle = '#0000002e'; t.strokeRect(x, H - top + 18, 68, top - 44); t.strokeStyle = '#ffffff40'; t.strokeRect(x + 3, H - top + 21, 68, top - 44); } box(t, shade(c, .18), 0, H - top - 6, W, 9); box(t, '#00000030', 0, H - top + 3, W, 3); };
