@@ -27,7 +27,7 @@ pro = (() => {
   let wait = null, later = null; const soon = (secs, run) => { later = {at: performance.now() + secs * 1000, run}; };
   const why = () => atlas.why() || (campus.busy() || boss?.busy() || towns?.running() || street?.busy() || runover?.busy() || torta?.talking() || compete?.busy() || me.boat || me.swim ? 'Finish what you are doing first.' : '');
   function free() { const no = why(); if (no) say('Not right now', no, 4); return !no; }
-  function onFoot() { if (me.foot) return true; me.vx = me.vy = 0; footKey(); return me.foot; }
+  function onFoot() { if (me.foot) return true; me.vx = me.vy = 0; footKey(); street?.reset(); return me.foot; }
   function visit(v, ready, run) { // v: {key, mark, name}, a room. run starts it as soon as ready() says so
     if (!free()) return false; closeMenu(); phone?.close(); if (inside?.kind !== v.key) { if (inside) leaveRoom(); if (!onFoot()) return false; atlas.go({name: v.name, x: v.mark.x, y: v.mark.y, at: v.mark}); enter(v.mark, v.key, v.name); } me.gun = false; wait = {key: v.key, ready, run, until: clock + 12}; return true;
   }
@@ -36,10 +36,11 @@ pro = (() => {
     if (dist(me, q) > 1200) atlas.go({name: q.name, x: q.x, y: q.y, foot: {x: q.x, y: q.y}}); campus.begin(run ? 'run' : key, {key: run ? key : undefined, ...o}); return !!campus.state();
   }
   const COURT = () => ({key: 'procourt', mark: athletics.doors[0], name: 'Practice court'}), shoot = pro => visit(COURT(), () => !campus.busy(), () => { campus.begin('hoops', {pro}); return !!campus.state(); });
+  let timed = null; // a drill against the clock: it ends when time is up, also while you are still picking a play
   const aimOf = r => clamp(2.05 - r / 62, .5, 1.25);
   function throws(v, d, title, done, line) { // a throwing drill on an empty field. d: {secs or tries, defense, plays, spot}
     let tries = 0, good = 0, began = clock; const left = () => d.secs ? Math.max(0, d.secs - (clock - began)) : d.tries - tries, over = () => left() <= 0;
-    return visit(v, () => football.field()?.key === v.key && football.canPlay(), () => { began = clock; return football.stage({title: () => `${title}: ${one(good, 'catch', 'catches')}`, text: () => (line?.() || '') + (over() ? 'Done' : d.secs ? `${Math.ceil(left())} seconds left` : `Throw ${Math.min(tries + 1, d.tries)} of ${d.tries}`), opt: {aim: aimOf(card('football').r || 58), help: 1.05, edge: .95, drill: {spot: d.spot || 0, defense: d.defense, plays: d.plays, over, log: p => { tries++; if (p.caught) { good++; d.hit?.(good); } }}}, done: r => done(good, r.over)}); });
+    return visit(v, () => football.field()?.key === v.key && football.canPlay(), () => { began = clock; timed = d.secs ? over : null; return football.stage({title: () => `${title}: ${one(good, 'catch', 'catches')}`, text: () => (line?.() || '') + (over() ? 'Done' : d.secs ? `${Math.ceil(left())} seconds left` : `Throw ${Math.min(tries + 1, d.tries)} of ${d.tries}`), opt: {aim: aimOf(card('football').r || 58), help: 1.05, edge: .95, drill: {spot: d.spot || 0, defense: d.defense, plays: d.plays, over, log: p => { tries++; if (p.caught) { good++; d.hit?.(good); } }}}, done: r => { timed = null; done(good, r.over || over()); }}); });
   }
 
   // ---------- Tryouts ----------
@@ -188,7 +189,7 @@ pro = (() => {
   }
   const action = () => { const m = bid && !why() && mate(bid.from); return m ? {label: `Take on ${m.name}`, run: accept} : null; };
   function tick() {
-    const now = performance.now(); if (later && now > later.at) { const {run} = later; later = null; run(); } duelling(now);
+    const now = performance.now(); if (later && now > later.at) { const {run} = later; later = null; run(); } duelling(now); if (timed) { const G = football.game(); if (!G) timed = null; else if (G.phase === 'line' && timed()) football.quit(); }
     if (wait) { if (inside?.kind !== wait.key || stars()) wait = null; else if (wait.ready()) { const {run} = wait; wait = null; if (run() === false) say('It did not start', 'Try again from the Pro Sports app.', 4); } else if (clock > wait.until) { wait = null; say('The field is taken', 'Somebody is using it. Try again in a moment.', 4); } }
   }
   net.channel('pr', {write, read});
