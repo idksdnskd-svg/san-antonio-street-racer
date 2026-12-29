@@ -31,13 +31,13 @@ phone = (() => {
   function deliver(i) {
     const c = street.own(); if (cannot() || !save.cars.includes(i) || market?.meeting(i) || (c.flooded && i === save.car)) return;
     const spot = atlas.kerb(me, [me, ...street.still().filter(o => o !== c), ...(parked && parked !== c ? [parked] : []), ...lotCars, ...cops]); if (!spot) return say('No room on the road', 'Move a little and call Beto again.', 4);
-    const {name, color, stripe, kind} = CARS[i], paid = c.flooded ? Math.min(save.cash, price()) : 0; save.cash -= paid; save.car = i; market?.unlist(i); market?.delivered(); // a car you drive is not for sale
-    Object.assign(c, {x: spot.x, y: spot.y, a: spot.a, vx: 0, vy: 0, color, stripe, kind, flooded: false, towed: false, soak: 0, ajar: 0}); close(); chime([523, 659, 784]);
+    const {name, color, stripe, kind, mods = ''} = tunedCar(i), paid = c.flooded ? Math.min(save.cash, price()) : 0; save.cash -= paid; save.car = i; market?.unlist(i); market?.delivered(); // a car you drive is not for sale
+    Object.assign(c, {x: spot.x, y: spot.y, a: spot.a, vx: 0, vy: 0, color, stripe, kind, flooded: false, towed: false, soak: 0, ajar: 0}); c.mods = mods; close(); chime([523, 659, 784]);
     const road = roadAt(spot)?.name; say(`Your ${name} is here`, `Beto parked it on ${road || 'the closest road'}.${paid ? ` He towed the flooded one home for $${paid}.` : ''}`, 5);
   }
   function garage() { // only the cars you own are listed
     const no = cannot(), wet = street.own()?.flooded; return `<div class="card"><b>Car delivery</b>${no || `Beto brings any car or motorcycle you own to the closest road${wet ? `, and tows the flooded one home for $${price()}` : ', for free'}.`}</div>` + save.cars.filter(i => CARS[i]).map(i => { const now = i === save.car, sold = market?.meeting(i), soaked = now && wet;
-      return `<div class="card item">${pic(() => sidePic(CARS[i]))}<div><b>${CARS[i].name}</b>${sold ? 'You are meeting its buyer.' : soaked ? 'Flooded. It needs a tow first.' : now ? 'The car you are using now.' : 'Kept at the shop.'}<div class="acts">${btn('Bring it here', () => deliver(i), no || sold || soaked)}</div></div></div>`; }).join('');
+      return `<div class="card item">${pic(() => sidePic(tunedCar(i)))}<div><b>${CARS[i].name}</b>${sold ? 'You are meeting its buyer.' : soaked ? 'Flooded. It needs a tow first.' : now ? 'The car you are using now.' : 'Kept at the shop.'}<div class="acts">${btn('Bring it here', () => deliver(i), no || sold || soaked)}</div></div></div>`; }).join('');
   }
 
   // ---------- TikTok: a feed of little animated clips, and your own clips recorded straight from the game ----------

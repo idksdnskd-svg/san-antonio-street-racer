@@ -40,6 +40,8 @@ A 3D open-world driving game that runs in the browser. Plain HTML and JavaScript
 - `play/npcs.js`: how the city moves: the sidewalk paths people walk, and the lanes, turns and junctions of everyday traffic
 - `play/vehicles.js`: the real car and motorcycle brands, their prices and speeds, and the dealerships that sell them
 - `play/cars.js` and `play/bikes3d.js`: the 3D cars, and the motorcycles with their riders
+- `play/carlooks.js`: what each car looks like from the front, back and sides, and every bumper, rim, spoiler, finish and livery with its price
+- `play/bodyshop.js`, `play/bodyshop3d.js` and `play/bodyshop.css`: Lone Star Customs, the body shop in every big city: its page, its building, and the photos of cars in the menus
 - `play/wheelie.js`: wheelies on a motorcycle, by pulling back on a controller's left stick
 - `play/life/`: story mode. You start as a high school senior and pick a path. `play/life/README.md` explains its parts and how to add a chapter
 - `play/torta.js` and `play/singles.js`: Torta Finder, the dating app on the phone: matching, texting, dates, ghosting and relationships. `singles.js` holds the people and everything they say. A girlfriend also texts first, comes over, rides with you and joins you at home; `play/seat3d.js` draws her in the car or on the bike, and the two of you under the covers

@@ -344,5 +344,5 @@ if (typeof GFX !== 'undefined' && GFX) GFX.tailor = (() => {
     k.box('#3b4046', 0, 0, 33.4, 56, 48, 1.4); for (const x of [-25, 25]) k.box(warm, x, 2, 34, 8, 44, 1.2); door(k, 0, 34.6, 40, 42, 'glass', {trim}); for (const s of [-1, 1]) { k.box(urban ? '#3a3d44' : '#a79f90', s * (H - 14), 0, 48, 18, 9, 10); for (let i = 0; i < 3; i++) k.ball(i % 2 ? '#4e8c4a' : '#6aa35a', s * (H - 14) - 5 + i * 5, 13, 48, 4.6); }
   }
 
-  return {cut, photo, portrait, models, front, hatParts, glassParts, HATS, rim, lineAt};
+  return {cut, photo, portrait, snap, set, models, front, hatParts, glassParts, HATS, rim, lineAt};
 })();
