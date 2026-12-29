@@ -13,9 +13,8 @@ story = (() => {
   const merge = old => { const base = NEW(), out = {...base, ...old}; for (const k of ['flags', 'totals', 'bills', 'people', 'seen', 'stats', 'events']) out[k] = {...base[k], ...old?.[k]}; return out; };
 
   // ---------- Days ----------
-  const EPOCH = Date.UTC(2026, 7, 3), WEEK = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']; // day 0 is Monday, August 3, 2026
-  const dayOf = (year, month, date) => Math.round((Date.UTC(year, month - 1, date) - EPOCH) / 864e5);
-  const dateOf = (day = L().day) => { const d = new Date(EPOCH + day * 864e5); return {y: d.getUTCFullYear(), m: d.getUTCMonth(), d: d.getUTCDate(), w: d.getUTCDay()}; };
+  const {WEEK, MONTHS, dayOf} = almanac; // the calendar is the same one as in the rest of the game: day 0 is Monday, August 3, 2026
+  const dateOf = (day = L().day) => almanac.date(day);
   const short = day => { const d = dateOf(day); return `${WEEK[d.w]}, ${MONTHS[d.m].slice(0, 3)} ${d.d}`; }, long = day => { const d = dateOf(day); return `${MONTHS[d.m]} ${d.d}, ${d.y}`; };
   const BIRTHDAY = dayOf(2027, 3, 14), left = (l = L()) => !l || l.grad || l.out, OUT = dayOf(2027, 5, 28), adult = (l = L()) => !on() || left(l) && l.day >= OUT, minor = () => !adult(); // you turn 18 in March of your senior year. adult: 18 and out of high school. Dating, bars and dealers wait for that, on every path and until the school year is over (OUT). left: high school is behind you, with a diploma (grad) or without one (out)
 
@@ -182,7 +181,7 @@ story = (() => {
   }
   const task = () => { if (!st) return ''; const s = STEPS[st.kind], t = s.task ? s.task(st) : wordsOf(st); return st.time ? `${t}, ${Math.max(0, Math.ceil(st.time - st.t))}s` : t; };
   function status() { // the corner of the screen
-    const l = L(), top = `$${save.cash}, ${short()}`, cur = l.cur, m = cur ? mission() : upNext(); if (cur && m) return `${top}\n${label(m)}${cur.fail ? ', on hold' : task() ? `: ${task()}` : ''}`; if (m) return `${top}\nNext: ${label(m)}, talk to ${phoneName(m.giver)}`; return settings?.off() ? '' : top;
+    const l = L(), top = `$${save.cash}`, cur = l.cur, m = cur ? mission() : upNext(); if (cur && m) return `${top}\n${label(m)}${cur.fail ? ', on hold' : task() ? `: ${task()}` : ''}`; if (m) return `${top}\nNext: ${label(m)}, talk to ${phoneName(m.giver)}`; return settings?.off() ? '' : top;
   }
   const mark = {x: 0, y: 0}; let point = null; function onScreen(x, y, h) { point ||= new view3d.kit.T.Vector3(); point.set(x, h, y).project(view3d.lens()); return point.z < 1 && Math.abs(point.x) < 1.1 && Math.abs(point.y) < 1.1 ? [(point.x + 1) * cv.clientWidth / 2, (1 - point.y) * cv.clientHeight / 2] : null; }
   function gem(x, y, s, color) { g.save(); g.translate(x, y); g.scale(s, s); P('#1c0b27', 0, -17, 13, 0, 0, 17, -13, 0); P(color, 0, -12, 9, 0, 0, 12, -9, 0); P('#ffffff80', 0, -12, 9, 0, 0, 0); g.restore(); }
