@@ -83,7 +83,7 @@ pro = (() => {
   function play(k) {
     const c = card(k), q = next(k); if (!q) return; book().last = k; if (k === 'track') return meet(q); const mine = teamOf(k), edge = .93 + strong(k, q.foe) * .11, done = r => played(k, q, r);
     if (k === 'football') return visit(q.venue, () => football.field()?.key === q.venue.key && football.canPlay(), () => football.stage({teams: [mine.look, q.foe.look], opt: {...q.tw[1], edge, help: 1.05 + c.r * .0004, burn: .6, aim: aimOf(c.r), loud: q.away}, done}));
-    const H = court(); if (!H) return say('The arenas are closed', 'Basketball season opens soon.', 4); return visit(q.venue, () => football.field()?.key === q.venue.key && H.canPlay(), () => H.stage({teams: [mine.look, q.foe.look], opt: {quarter: 80, edge, skill: c.r, pos: 0}, title: () => q.title, done}));
+    const H = court(); if (!H) return say('The arenas are closed', 'Basketball season opens soon.', 4); return visit(q.venue, () => football.field()?.key === q.venue.key && H.canPlay(), () => H.stage({teams: [mine.look, q.foe.look], opt: {edge, skill: c.r, pos: 0}, title: () => q.title, done}));
   }
   function played(k, q, r) {
     const c = card(k), s = c.s; if (!s) return; const [a, b] = r.score, st = r.stats || {}; let won = a > b, extra = ''; if (!r.over && !a && !b) return say('You left before it started', 'The game is still on your schedule.', 5); if (!r.over) { won = false; extra = 'You left early, so it goes down as a loss'; } else if (a === b) { won = Math.random() < .5; extra = won ? 'Your team won it in overtime' : 'You lost it in overtime'; }
