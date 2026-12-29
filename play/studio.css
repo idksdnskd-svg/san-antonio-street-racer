@@ -25,3 +25,4 @@ body.gigging :is(#bar,#ring,#sack,#foot){visibility:hidden} body.gigging #bar .u
   #gig{bottom:auto;top:228px} #moves button{font-size:15px;padding:5px 10px;min-height:46px}}
 @media(max-height:520px) and (orientation:landscape){#menu:has(.mus){width:calc(100vw - 20px);max-height:calc(100% - 10px);padding:6px 12px} #menu:has(.mus) h2{display:none} .mus{height:calc(100dvh - 74px);gap:6px;margin-top:0} .mus .feet button{min-height:36px;font-size:15px;padding:4px} .pads button{min-height:70px} #live{bottom:6px;padding:6px 10px} #gig{top:8px;padding:6px 12px} #moves{bottom:8px} #beatdot{bottom:90px;width:48px;height:48px;margin-left:-24px}}
 .touchmode .pads button i,.touchmode #moves kbd{display:none}
+@media(max-height:520px) and (orientation:landscape){.mus .roll{height:118px} .mus h3{margin:7px 0 4px;font-size:18px} #menu:has(.mus) #close{min-height:34px;padding:3px} .mus .picks button{min-height:42px}}
