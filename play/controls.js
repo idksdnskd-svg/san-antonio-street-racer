@@ -31,7 +31,7 @@ controls = (() => {
   const guiding = () => !$('menu').hidden && !$('guide').hidden;
   function guide(note = '') {
     if (phone?.shown()) phone.close(); openMenu(mode === 'pad' ? 'Xbox controls' : mode === 'touch' ? 'Mobile controls' : 'Keyboard controls', note || (mode === 'pad' ? 'The game is paused. Press D-pad down again to close this.' : 'The game is paused.'), []);
-    $('guide').replaceChildren(...(quarterback?.on() ? quarterback.controls(mode) : LIST[mode] || LIST.keyboard).flatMap(([k, does]) => { const dt = document.createElement('dt'), key = document.createElement('kbd'); key.textContent = k; key.dataset.b = k; dt.append(key); return [dt, Object.assign(document.createElement('dd'), {textContent: does})]; })); $('guide').hidden = false; $('close').focus();
+    $('guide').replaceChildren(...(hoops?.on() ? hoops.controls(mode) : quarterback?.on() ? quarterback.controls(mode) : LIST[mode] || LIST.keyboard).flatMap(([k, does]) => { const dt = document.createElement('dt'), key = document.createElement('kbd'); key.textContent = k; key.dataset.b = k; dt.append(key); return [dt, Object.assign(document.createElement('dd'), {textContent: does})]; })); $('guide').hidden = false; $('close').focus();
   }
 
   // ---------- Choosing ----------
@@ -91,6 +91,7 @@ controls = (() => {
       const go = lean(x, y); if (!afoot()) { go.up = v(B.RT); go.down = v(B.LT); go.wheelie = tug(x, y); } return hold(go);
     }
     if (quarterback?.on() && !menuing) { if (hit(B.MENU)) { release(); return settings.show(); } if (hit(B.DOWN)) return guide(); quarterback.pad(hit, down, rx); return hold(layer() ? {} : {...lean(x, y), boost: down(B.RT)}); } // you have the ball: quarterback.js
+    if (hoops?.on() && !menuing) { if (hit(B.MENU)) { release(); return settings.show(); } if (hit(B.DOWN)) return guide(); hoops.pad(hit, down, rx, ry); return hold(layer() ? {} : {...lean(x, y), boost: down(B.RT)}); } // you are in a basketball game: hoops.js
     if ((rx || ry) && !campus?.busy() && !boss?.busy() && !cozy?.busy()) { // the right stick looks around, slowly at first and faster the further you push it
       const quick = Math.hypot(rx, ry); if (sights?.on()) sights.turn(rx * quick * 2.8 * dt, -ry * quick * 1.7 * dt); else { gaze.yaw = angle(gaze.yaw + rx * quick * 3.2 * dt); gaze.pitch = clamp(gaze.pitch + ry * quick * 1.8 * dt, -.55, .8); gaze.idle = 0; }
     }
@@ -177,7 +178,7 @@ controls = (() => {
   // The words inside the round buttons: short enough to fit, with the full name kept for screen readers
   const TURN = ['race', 'foot', 'gun', 'sit'].map($);
   function round() {
-    const on = mode === 'touch'; if (on) $('shoot').hidden = me.foot && !me.gun && !me.fishing && !campus?.busy() && !boss?.busy() && !football?.holding() && !quarterback?.label() && !canPunch(); else $('shoot').hidden = false; // Punch and Shoot share the spot where Gas was. It goes away where you can do neither
+    const on = mode === 'touch'; if (on) $('shoot').hidden = me.foot && !me.gun && !me.fishing && !campus?.busy() && !boss?.busy() && !football?.holding() && !quarterback?.label() && !hoops?.on() && !canPunch(); else $('shoot').hidden = false; // Punch and Shoot share the spot where Gas was. It goes away where you can do neither
     $('jump').hidden = !on || !(canJump() || me.leap); $('aim').hidden = !on || !sights?.able(); $('aim').classList.toggle('lit', !!sights?.on()); $('aim').setAttribute('aria-pressed', !!sights?.on());
     for (const b of TURN) { if (!on) { b.style.fontSize = ''; b.removeAttribute('aria-label'); continue; } const full = b.textContent.trim(), text = b.id === 'race' && /^Race /.test(full) ? 'Race' : full, long = Math.max(...text.split(' ').map(w => w.length)); b.setAttribute('aria-label', full); b.textContent = text; b.style.fontSize = (long < 6 && text.length < 11 ? 17 : long < 8 && text.length < 17 ? 14 : 11.5) + 'px'; }
   }
@@ -202,5 +203,5 @@ controls = (() => {
     if (trigger) mouse.down = --trigger > 0; if (mode === 'touch') { for (const [id, b] of fingers) if (!showing(b)) raise(id); for (const [id, b] of both) if (!showing(b) || me.foot) { both.delete(id); free(b); } if (layer() || chatting()) { letGo(); release(); } else if (thumb || Object.keys(held).length) hold(lean(...tilt)); }
   }
   return {tick, set, walk, round, look, follow, still, ahead, orbit, zoom, center, words, guide, fill, filled, mode: () => mode, last: () => XBOX ? 'pad' : last || (find() ? 'pad' : matchMedia('(pointer:coarse)').matches ? 'touch' : 'keyboard'), name: () => NAMES[mode], touch: () => mode === 'touch', pad: () => mode === 'pad', ready: () => !!find(), seen: () => seen, canFill: () => !installed,
-    aims: () => !(XBOX && mode === 'pad') && (mode !== 'touch' || !me.foot || me.gun || me.fishing || campus?.busy() || boss?.busy())}; // on a phone, a stray tap on the street does not draw your gun, and on an Xbox neither does the browser's cursor
+    aims: () => !(XBOX && mode === 'pad') && !hoops?.on() && (mode !== 'touch' || !me.foot || me.gun || me.fishing || campus?.busy() || boss?.busy())}; // on a phone, a stray tap on the street does not draw your gun, and on an Xbox neither does the browser's cursor
 })();

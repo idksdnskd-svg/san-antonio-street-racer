@@ -14,7 +14,7 @@ settings = (() => {
     const step = {ArrowDown: 1, KeyS: 1, ArrowUp: -1, KeyW: -1}[e.code]; if (!step) return false; e.preventDefault();
     const all = [...$('menu').querySelectorAll('button')].filter(b => !b.disabled && b.offsetParent), i = all.indexOf(document.activeElement); all[(i + step + all.length) % all.length].focus(); return true;
   }
-  const turn = () => change('angle', (pick.angle + 1) % 3), camera = () => { turn(); say('Camera', ANGLES[pick.angle], 1.5); };
+  const turn = () => change('angle', (pick.angle + 1) % 3), camera = () => { if (hoops?.on()) return hoops.turn(); turn(); say('Camera', ANGLES[pick.angle], 1.5); };
   $('gear').onclick = show; $('lens').onclick = turn; $('angle').onclick = camera; $('dialpick').onclick = () => change('dial', DIALS[(DIALS.indexOf(pick.dial) + 1) % 3]); $('unitpick').onclick = () => change('kmh', !pick.kmh); $('mappick').onclick = () => change('map', !pick.map);
   $('mus').onclick = () => { openRadio(); back = true; }; apply();
   return {show, key, camera, angle: () => pick.angle, back: () => back && (show(), true), full: () => pick.dial === 'full', off: () => pick.dial === 'off', speed: v => Math.round(v / 5 * (pick.kmh ? 1.609 : 1))};
