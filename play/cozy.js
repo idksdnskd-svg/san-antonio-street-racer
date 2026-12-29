@@ -50,7 +50,7 @@ cozy = (() => {
   }
   const POSED = {
     sofa: () => has('tv') ? {label: 'Change channel', run: turn} : relax,
-    bed: () => own() ? {label: 'Sleep', run: () => stars() ? sleep() : nap(sleep)} : {label: 'Take a nap', run: () => nap(() => { save.time = (save.time + 2) % 24; health = 1; say('Good nap', 'Two hours went by. You are at full health.', 4); })},
+    bed: () => own() ? {label: 'Sleep', run: () => stars() ? sleep() : nap(sleep)} : {label: 'Take a nap', run: () => nap(() => { const {hours, up, shared} = almanac.rest(2); health = 1; say('Good nap', shared ? `You are at full health. Friends share your clock, so it is still ${almanac.clock()}.` : up ? `You got up for your plans: ${up.words}, ${almanac.when(up.at)}.` : `${hours > 1.9 ? 'Two hours went by. ' : ''}It is ${almanac.clock()}, and you are at full health.`, 5); })},
     table: () => has('peaks') ? {label: 'Order to the table', run: () => stores.open('peaks')} : has('food') ? {label: 'Order to the table', run: () => air.order()} : has('tacos', 'snack', 'drink') ? {label: 'Order tacos $8', run: () => meal(8, 'Tacos at your table')} : has('books', 'stacks') ? {label: 'Read', run: read} : has('fridge', 'cabinets') ? {label: 'Have a snack', run: () => meal(0, 'Chips and salsa')} : relax,
     counter: () => ({label: 'Order a drink $6', run: () => meal(6, 'Agua fresca, on ice')}), lunch: () => ({label: 'Eat lunch $3', run: () => meal(3, 'Pizza day', 1)}),
     chair: () => ({label: 'Get a haircut', run: openBarber}), pew: () => ({label: 'Take a moment', run: () => { heal(.3); say('It is quiet in here', line(['You can hear the candles.', 'Light moves slowly across the floor.', 'Your shoulders drop a little.']), 4); }}),

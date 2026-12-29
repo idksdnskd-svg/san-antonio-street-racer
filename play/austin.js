@@ -56,7 +56,7 @@ air = (() => {
   function land() {
     const {a, b, kind} = trip, l = lot(b); trip = null; fade = 1; me.hidden = false; street?.claim(); const own = parked; // your own car came along. Anything you borrowed stays behind
     if (own) { const p = l ? {x: l.x, y: l.rows > 1 ? l.y : l.y + l.h - 24, a: 0} : {x: b.at.x - 200, y: b.at.y + 160, a: 0}; Object.assign(own, p, {vx: 0, vy: 0, flooded: false, towed: false}); phone?.reset(); }
-    Object.assign(me, {x: b.at.x, y: b.at.y + 105, a: Math.PI / 2, vx: 0, vy: 0, foot: true, hidden: false}); save.time = (save.time + 1) % 24; save.flights = (save.flights || 0) + 1; if (kind === 'first') { health = 1; me.boost = 1; } arrive();
+    Object.assign(me, {x: b.at.x, y: b.at.y + 105, a: Math.PI / 2, vx: 0, vy: 0, foot: true, hidden: false}); almanac.pass(1); save.flights = (save.flights || 0) + 1; if (kind === 'first') { health = 1; me.boost = 1; } arrive();
     say(`Welcome to ${b.city}`, own ? 'Your car is waiting in the airport lot.' : 'Your own car is not here, so you will have to find a ride.', 7);
   }
   function arrive() { fade = 1; rehome(true); populate(300); } // cars and people for wherever you just turned up
