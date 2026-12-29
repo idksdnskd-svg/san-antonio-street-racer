@@ -77,7 +77,7 @@ torta = (() => {
   }
 
   // ---------- Going out: pick her up, drive there, walk in ----------
-  const body = p => ({x: 0, y: 0, a: 0, step: 0, skin: p.look.skin, hair: p.look.hair, cut: p.look.cut, shirt: p.look.shirt, style: p.look.style, fine: true, bare: true, who: {name: p.name, kind: p.vibe, mood: 2, n: 0, hz: 250, met: true}});
+  const body = p => ({x: 0, y: 0, a: 0, step: 0, skin: p.look.skin, hair: p.look.hair, cut: {pony: 'pony', bob: 'bob', bun: 'bun'}[p.look.do] || p.look.cut, sex: p.look.sex || 'f', shirt: p.look.shirt, style: p.look.style, fine: true, bare: true, who: {name: p.name, kind: p.vibe, mood: 2, n: 0, hz: 250, met: true}});
   const busy = () => race ? 'Finish your race first.' : stars() ? 'Lose the police first.' : air?.busy() ? 'Wait until you land.' : story?.busy() ? 'Finish your mission first.' : date ? 'You already have a date.' : '';
   function ask(p, r, spot) {
     const words = spot.kind === 'view' ? `Want to go see ${spot.name}?` : `Dinner tonight? I was thinking ${spot.name}.`; view = 'chat'; log(r, true, words); touch(r); if (r.love < 20) return later(r, line(SWEET.shy));

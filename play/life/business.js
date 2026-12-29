@@ -10,16 +10,16 @@
   story.cast({
     molina: {name: 'Ms. Molina', role: 'Academic counselor, East Central', skin: '#b57a4e', hair: '#5b3420', cut: 'curly', shirt: '#7b3f6b', hz: 285, love: 40},
     kowalski: {name: 'Mr. Kowalski', role: 'Math teacher, East Central', skin: '#e6c3a0', hair: '#c9c4ba', cut: 'bald', shirt: '#6b7f5a', hz: 118, love: 30},
-    ibarra: {name: 'Ms. Ibarra', role: 'Economics teacher, East Central', skin: '#a9714b', hair: '#17120f', cut: 'long', shirt: '#c1502e', hz: 265, love: 35},
+    ibarra: {name: 'Ms. Ibarra', role: 'Economics teacher, East Central', skin: '#a9714b', hair: '#17120f', cut: 'bob', shirt: '#c1502e', hz: 265, love: 35},
     trevino: {name: 'Mr. Trevino', role: 'Your first boss', skin: '#b57a4e', hair: '#2a2420', cut: 'short', shirt: '#24456b', hz: 132, love: 35},
     bryce: {name: 'Bryce Caldwell', role: 'Your rival since freshman year', skin: '#f0cba8', hair: '#d9b25c', cut: 'short', shirt: '#9fd0e8', hz: 190, love: 15},
     priya: {name: 'Priya Nair', role: 'Classmate, and smarter than both of us', skin: '#8f5c3a', hair: '#15100d', cut: 'long', shirt: '#e0a92c', hz: 310, love: 40},
     abernathy: {name: 'Dr. Abernathy', role: 'Professor of business', skin: '#7a4a2e', hair: '#d8d4cc', cut: 'afro', shirt: '#3b4fa8', hz: 230, love: 30},
-    gloria: {name: 'Gloria Fuentes', role: 'Department head, Lone Star Enterprises', skin: '#a9714b', hair: '#3a3230', cut: 'long', shirt: '#0f6b4f', hz: 245, love: 30},
+    gloria: {name: 'Gloria Fuentes', role: 'Department head, Lone Star Enterprises', skin: '#a9714b', hair: '#3a3230', cut: 'bun', shirt: '#0f6b4f', hz: 245, love: 30},
     dale: {name: 'Dale', role: 'Supplies, copiers and opinions', skin: '#e2b793', hair: '#8a6a4a', cut: 'mohawk', shirt: '#b98a2c', hz: 105, love: 45},
     tina: {name: 'Tina Boyd', role: 'Human resources', skin: '#5b3a26', hair: '#1a1412', cut: 'curly', shirt: '#d8517f', hz: 320, love: 40},
     marcus: {name: 'Marcus Bell', role: 'Data analyst', skin: '#6b4329', hair: '#17120f', cut: 'fade', shirt: '#39434b', hz: 160, love: 35},
-    ruth: {name: 'Ruth Castellano', role: 'Chief executive, for now', skin: '#efc9a6', hair: '#e8e4da', cut: 'short', shirt: '#8f2742', hz: 215, love: 25},
+    ruth: {name: 'Ruth Castellano', role: 'Chief executive, for now', skin: '#efc9a6', hair: '#e8e4da', cut: 'bob', sex: 'f', shirt: '#8f2742', hz: 215, love: 25},
     haskell: {name: 'Walter Haskell', role: 'Chairman of the board', skin: '#e8c4a2', hair: '#f2efe8', cut: 'short', shirt: '#23252b', beard: true, hz: 98, love: 20},
     graceo: {name: 'Grace Okafor', role: 'Owner, Okafor Freight of Dallas', skin: '#5b3a26', hair: '#17120f', cut: 'afro', shirt: '#7b5aa6', hz: 240, love: 25}});
 

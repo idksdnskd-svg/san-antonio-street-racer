@@ -3,7 +3,7 @@
 {
   const A = story.athlete, {L, gain, cash, dayOf, finished, text, placeOf} = story, {school, team, lecture, game, drill, choose, again, press} = A, F = story.football, {career, named} = F;
   const D = {start: dayOf(2029, 8, 20), tv: dayOf(2029, 9, 1), conference: dayOf(2029, 10, 6), showcase: dayOf(2029, 11, 3), final: dayOf(2030, 1, 7), declare: dayOf(2030, 1, 14)}, HERONS = ['Night Herons', '#1d2430', '#e9e4d6', '#e07a1e'];
-  story.cast({vance: {name: 'Sid Vance', role: 'Says he is a "friend of the program"', skin: '#e2b793', hair: '#17120f', cut: 'fade', shirt: '#6b6f78', hz: 150, love: 25}, castillo: {name: 'Renee Castillo', role: 'Sports agent', skin: '#a9714b', hair: '#17120f', cut: 'long', shirt: '#16305c', hz: 240, love: 40}});
+  story.cast({vance: {name: 'Sid Vance', role: 'Says he is a "friend of the program"', skin: '#e2b793', hair: '#17120f', cut: 'fade', shirt: '#6b6f78', hz: 150, love: 25}, castillo: {name: 'Renee Castillo', role: 'Sports agent', skin: '#a9714b', hair: '#17120f', cut: 'bob', shirt: '#16305c', hz: 240, love: 40}});
   const quiet = l => l.flags.cash === 'took', big = l => !!l.flags.title;
   const missions = [
     {id: 'jr-scouts', title: 'People with clipboards', giver: 'brandt', at: 'stadium', gain: {discipline: 2}, next: 'The opener is on national television', invite: 'There are nine strangers in the stands with clipboards. Do not wave at them. Come here.',
