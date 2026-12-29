@@ -3,12 +3,13 @@
 // Each player's own page decides what happens to that player. All that travels is a small "here I am" note, sent about 12 times a second.
 // Whatever arrives comes from someone else's page, so it is cleaned before use and only ever drawn as text
 net = (() => {
-  const VERSION = 2; // sent with every note. Raise it when friends with an older copy of the game still open would see something wrong, such as a new way to move around. rides.js checks it
+  const VERSION = 3; // sent with every note. Raise it when friends with an older copy of the game still open would see something wrong, such as a new way to move around. rides.js checks it
   const KINDS = ['car', 'pickup', 'low', 'sport', 'c1500', ...VEHICLES.map(v => v.kind), ...MARKET_CARS.map(v => v.kind)], OPEN = 'city', GREEN = '#7dffa8', KEYS = Object.keys(N), KEYOF = new Map(KEYS.map(k => [N[k], k]));
   const mates = new Map(), muted = new Set(), log = []; let room = null, code = '', mine = '', state = 'off', off = [], sentAt = 0, was = '', count = 0, invite = null, asked = null, waveUntil = 0, safe = 0, score = 0, lastTime = 0, lastWhere = '', sayUntil = 0, held = null, session = 0;
   const line = (v, max) => String(v ?? '').replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]/g, '').trim().slice(0, max);
   const num = (v, lo, hi, or = 0) => Number.isFinite(v) ? clamp(v, lo, hi) : or, tint = (v, or) => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? v : or, obj = v => v && typeof v === 'object' ? v : {};
   const chans = new Map(); // other files can send something along with every note: channel('key', {write: () => value or undefined, read: (mate, value) => {}}). What arrives is not checked here, so read() has to
+  const direct = new Set(); // functions that get (mate, value) when something arrives straight from one friend. It is not checked here either
   const channel = (key, c) => { chans.set(key, c); };
   let name = ''; try { name = line(localStorage.getItem('sa-racer-name'), 14); } catch {} if (!name) name = 'Racer ' + Math.floor(100 + rand(900));
   function rename(v) { name = line(v, 14) || name; try { localStorage.setItem('sa-racer-name', name); } catch {} if (room) tell({n: name}); }
@@ -24,7 +25,7 @@ net = (() => {
     if (turn !== session) { got?.leave(); return 'Cancelled.'; } if (!got) { state = 'off'; return why; }
     room = got; code = want.toUpperCase(); state = 'on'; score = 0; count = 0; was = ''; held = null; safe = clock + 4; save.pvp ??= true;
     const lost = () => { if (turn !== session) return; leave(); say('Multiplayer disconnected', 'You are playing on your own now. Join again from the main menu.', 6); };
-    off = [room.onPeers(c => { if (turn === session) meet(c.peers); }, lost)]; tell({n: name, sc: 0}); push(true); return '';
+    off = [room.onPeers(c => { if (turn === session) meet(c.peers); }, lost)]; room.onDirect?.((from, d) => { const m = mates.get(from); if (turn === session && m) for (const f of direct) f(m, d); }); tell({n: name, sc: 0}); push(true); return '';
   }
   function leave() { session++; if (race?.live) endRace(); for (const f of off) f(); off = []; room?.leave().catch(() => {}); room = null; state = 'off'; mates.clear(); mine = ''; invite = asked = null; log.length = 0; drawLog(); closeChat(); }
 
@@ -136,7 +137,7 @@ net = (() => {
     const update = {name: 'Update your game', info: 'A friend has a newer version. Your game is saved. Join them again afterwards', disc: '#ffd23f', button: 'Update', run: () => { title?.keep(); location.reload(); }};
     openMenu(code ? `Room ${code}` : 'Open city', `${all.length + 1} ${all.length ? 'players' : 'player'} here. ${code ? 'Friends join with this code from Multiplayer on the main menu.' : all.length ? 'Pull up beside someone to race them.' : 'You are the first one in. Others show up here when they join.'}`, [...(behind ? [update] : []),
       {name: `${name} (you)`, info: `${score} ${score === 1 ? 'takedown' : 'takedowns'}. Player fights are ${save.pvp !== false ? 'on' : 'off'}`, car: {color: me.color, stripe: me.stripe, kind: me.kind, mods: me.mods}, button: save.pvp !== false ? 'Turn fights off' : 'Turn fights on', run: () => { save.pvp = save.pvp === false; }},
-      ...all.map(m => ({name: m.name, info: `${m.version < VERSION ? 'Has an older version and should reload the game. ' : ''}${m.away ? 'Paused, ' : ''}${place(m)}. ${m.score} ${m.score === 1 ? 'takedown' : 'takedowns'}`, car: {color: m.color, stripe: m.stripe, kind: m.kind, mods: m.mods}, button: 'Go to', run: () => { closeMenu(); atlas.go(spot(m)); }, more: [...(rides?.aboard(m) ? [{text: 'Drop off', run: () => { closeMenu(); rides.dropOff(m); }}] : []), {text: 'Race', run: () => { closeMenu(); challenge(m); }}, {text: 'Sports', run: () => { closeMenu(); setTimeout(() => compete?.choose('', m)); }}, ...(pro?.on() ? [{text: 'Pro duel', run: () => { closeMenu(); setTimeout(() => pro.versus(m)); }}] : []), {text: muted.has(m.id) ? 'Unmute' : 'Mute', run: () => { muted.has(m.id) ? muted.delete(m.id) : muted.add(m.id); }}]})),
+      ...all.map(m => ({name: m.name, info: `${m.version < VERSION ? 'Has an older version and should reload the game. ' : ''}${m.away ? 'Paused, ' : ''}${versus?.about(m) || place(m)}. ${m.score} ${m.score === 1 ? 'takedown' : 'takedowns'}`, car: {color: m.color, stripe: m.stripe, kind: m.kind, mods: m.mods}, button: 'Go to', run: () => { closeMenu(); atlas.go(spot(m)); }, more: [...(versus?.watchable(m) ? [{text: 'Watch', run: () => { closeMenu(); setTimeout(() => versus.watch(m)); }}] : []), {text: 'Play a game', run: () => { closeMenu(); setTimeout(() => versus?.choose(m)); }}, ...(rides?.aboard(m) ? [{text: 'Drop off', run: () => { closeMenu(); rides.dropOff(m); }}] : []), {text: 'Race', run: () => { closeMenu(); challenge(m); }}, {text: 'Sports', run: () => { closeMenu(); setTimeout(() => compete?.choose('', m)); }}, ...(pro?.on() ? [{text: 'Pro duel', run: () => { closeMenu(); setTimeout(() => pro.versus(m)); }}] : []), {text: muted.has(m.id) ? 'Unmute' : 'Mute', run: () => { muted.has(m.id) ? muted.delete(m.id) : muted.add(m.id); }}]})),
       {name: 'Leave multiplayer', info: 'Keep playing on your own', disc: '#d81e6a', button: 'Leave', run: () => { leave(); closeMenu(); say('You left multiplayer', 'You are playing on your own again.', 4); }}], () => { if (!$('menu').hidden && room) panel(); });
   }
   function action() {
@@ -147,5 +148,5 @@ net = (() => {
   function hud() { $('online').hidden = !room; if (room) $('crowd').textContent = `Players ${mates.size + 1}${controls?.mode() === 'keyboard' ? ' (O)' : ''}`; }
   return {join, leave, rename, tick, tickRace, fired, swung, downed, wound, struck, action, panel, openChat, hud, challenge, accept, on: () => !!room, state: () => state, name: () => name, code: () => code, all: () => [...mates.values()], targets: () => near(520).filter(m => !m.rides && fights(m)),
     folks: () => live().filter(m => m.foot && !m.rides), cars: () => live().flatMap(m => m.foot ? m.park ? [m.park] : [] : [m]), places: () => [...mates.values()].map(spot), tags: () => live().map(m => ({t: says(m) + (pro?.badge(m) || ''), x: m.x, y: m.y, h: m.rides ? 62 + 14 * m.rides.seat : m.foot ? 54 : 48, c: GREEN, far: 1600})),
-    channel, news: t => note2(line(t, 90)), hurry: () => { sentAt = 0; }, quiet: m => muted.has(m.id), fights, muted: m => muted.has(m.id), guests, doorway, says, resting, id: () => mine, KINDS, tint, num, road};
+    channel, direct, fast: () => !!room?.direct, send: (m, d) => { room?.direct?.(m.id, d); }, news: t => note2(line(t, 90)), hurry: () => { sentAt = 0; }, quiet: m => muted.has(m.id), fights, muted: m => muted.has(m.id), guests, doorway, says, resting, id: () => mine, KINDS, tint, num, road};
 })();
