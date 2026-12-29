@@ -16,7 +16,7 @@ police = (() => {
 
   // ---------- In and out of the car ----------
   const roomy = (c, side) => { const p = beside(c, side, 36); return !solid(p.x, p.y, 8) && !wet(p); }, door = (c, side) => roomy(c, side) || !roomy(c, -side) ? side : -side; // not into a wall or the river
-  const recruit = (c, side) => ({...beside(c, side, 14), a: c.a - Math.PI / 2 * side, car: c, side, uniform: true, shirt: NAVY, style: 'shirt', pants: '#161c2e', shoes: '#14151a', skin: pick(SKIN), hair: pick(HAIR.slice(0, 3)), cut: pick(['short', 'fade']), step: 0, vx: 0, vy: 0, panic: 0, down: 0, life: LIFE, reload: 1 + rand(1.5), hold: 0, aim: 0});
+  const recruit = (c, side) => ({...beside(c, side, 14), a: c.a - Math.PI / 2 * side, car: c, side, uniform: true, shirt: NAVY, style: 'shirt', pants: '#161c2e', shoes: '#14151a', skin: pick(SKIN), hair: pick(HAIR.slice(0, 3)), ...pick([{sex: 'm', cut: 'short'}, {sex: 'm', cut: 'fade'}, {sex: 'f', cut: 'bun'}, {sex: 'f', cut: 'pony'}]), step: 0, vx: 0, vy: 0, panic: 0, down: 0, life: LIFE, reload: 1 + rand(1.5), hold: 0, aim: 0});
   function getOut(c) {
     c.v = 0; c.empty = true; for (let i = 0; i < c.crew; i++) officers.push(Object.assign(recruit(c, door(c, i ? -1 : 1)), {move: {t: 0, way: 1}, act: 'getin', bend: 1})); c.crew = 0;
     if (!save.footcops) { save.footcops = true; say('Police on foot', 'Run, or fight back with your fists or your gun.', 5); }
