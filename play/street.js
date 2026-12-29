@@ -13,7 +13,7 @@ street = (() => {
 
   // ---------- Building doors ----------
   function doorOf(o, kind) { // where the door is, which way it faces and how big it is
-    const own = schools?.door(o); if (own) return own;
+    const own = schools?.door(o) || athletics?.door(o); if (own) return own;
     if (campus?.doors.includes(o)) return {x: o.x, y: o.y + 4.8, a: Math.PI / 2, w: [8340, 8110, 7880, 8290].includes(o.y) ? 19 : 34, h: 39, pair: ![8340, 8110, 7880, 8290].includes(o.y), color: '#1c1b20', trim: '#e6b422'};
     const real = view3d?.doors?.(o) || [], one = real.reduce((a, d) => !a || dist(d, me) < dist(a, me) ? d : a, null); // the closest of the doors you can see
     if (one) return {...one, a: Math.PI / 2, ...(LANDMARKS.includes(o) ? {big: true, out: Math.abs(one.x - o.x) > 130 ? 40 : Math.max(40, o.y + 92 - one.y)} : {})};
@@ -66,7 +66,7 @@ street = (() => {
     list.push({t: .36, begin() { me.act = 'getin'; }, go: k => { const s = seat(c, 34 - (isBike(c) ? 28 : 21) * E(k), -3 + 4 * k); me.bend = E(clamp(k * 1.3, 0, 1)); place(s.x, s.y, c.a); me.hidden = k > .85; }, end: () => { steps = null; swap(target, how, theft); }}); play(list); steps.car = c; return true;
   }
   function driver(c) { // whoever was behind the wheel is now on foot
-    const s = seat(c, 14, 6), p = {x: s.x, y: s.y, a: c.a - Math.PI / 2, panic: 0, down: 0, step: 0, pace: 45 + rand(20), offer: 0, wants: 1, cash: 10 + Math.floor(rand(40)), shirt: c.cop ? '#1d2742' : pick(CAR_COLORS), skin: pick(SKIN), hair: pick(HAIR), cut: pick(Object.keys(CUTS)), act: 'getin', bend: 1, held: true};
+    const s = seat(c, 14, 6), p = {x: s.x, y: s.y, a: c.a - Math.PI / 2, panic: 0, down: 0, step: 0, pace: 45 + rand(20), offer: 0, wants: 1, cash: 10 + Math.floor(rand(40)), ...passerby(c.cop ? {shirt: '#1d2742'} : {}), act: 'getin', bend: 1, held: true};
     let far = 0; people.forEach((q, i) => { if (dist(q, me) > dist(people[far], me)) far = i; }); people[far] = p; return p;
   }
   function swap(c, how, theft) { // from now on you are driving this one

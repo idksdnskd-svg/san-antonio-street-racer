@@ -4,7 +4,7 @@
 // start together see the same plays. When you play quarterback (you: your team's number), quarterback.js calls the plays and moves the ball carrier.
 // For friends to see the same game, nothing in here may use Math.random, Math.sin (it can differ between phones), the clock or anything about the player
 const gridiron = (() => {
-  const STEP = 1 / 30, HALF = 50, SIDE = 26.67, FULL = 900, RUSH = 10; // FULL: seconds in a quarter. RUSH: how much faster the game clock runs than a real one
+  const STEP = 1 / 30, HALF = 50, SIDE = 26.67, FULL = 900, RUSH = 10, EASY = 8; // FULL: seconds in a quarter. RUSH: how much faster the game clock runs than a real one, in a game you watch. EASY: the same in a game you play, slower so that you get more plays
   const G = 10.7, round = v => Math.round(v * 1e4) / 1e4, len = (a, b) => Math.sqrt((a.x - b.x) ** 2 + (a.y - b.y) ** 2), lim = (v, a, b) => Math.max(a, Math.min(b, v)); // rounding keeps different phones and computers in step
   // Who plays where, as [yards behind the ball, yards across]
   const OFF = [['QB', 5, 0, 6.6], ['RB', 5.4, 2.6, 8.3], ['C', .8, 0, 5], ['G', 1, -1.9, 5], ['G', 1, 1.9, 5], ['T', 1.3, -3.8, 5], ['T', 1.3, 3.8, 5], ['WR', 1, -19, 8.8], ['WR', 1.4, 19, 8.8], ['SL', 1.6, 11.5, 8.5], ['TE', 1.2, 5.9, 7.6]];
@@ -182,7 +182,7 @@ const gridiron = (() => {
       if (phase === 'line') { for (const m of g.men) { const left = Math.max(.4, (yours() ? 2 : 3.1) - age), d = len({x: m.tx, y: m.ty}, m); run(m, m.tx, m.ty, lim(d / left * 1.3, 2.6, 12), true); if (d < .5) { const f = dir(g.team); m.a = m.team === g.team ? (f > 0 ? 0 : round(Math.PI)) : f > 0 ? round(Math.PI) : 0; if (g.kind !== 'kickoff' && m.i > 1 && m.i < 7 && m.team === g.team || (m.team !== g.team && m.i < 4)) m.act = 'set'; } } if (yours() && !/fg|punt/.test(g.kind)) { if (g.hike && !g.huddle && age > .8 && (age > 4 || g.men.every(m => len({x: m.tx, y: m.ty}, m) < .8))) snap(); } else if (age > 4.1 && (age > 7 || g.men.every(m => len({x: m.tx, y: m.ty}, m) < 1))) snap(); }
       else if (phase === 'play') { playOn(); if (g.ball.by) { const m = g.ball.by; Object.assign(g.ball, {x: m.x, y: m.y, h: 1.1, a: m.a}); } apart(); }
       else if (phase === 'dead') { for (const m of g.men) if (m.act === 'cheer') run(m, m.x, m.y, 0, true); else if (!m.down) run(m, m.x + m.vx * .4, m.y + m.vy * .4, 1.5, true); if (g.ball.by) { const m = g.ball.by; Object.assign(g.ball, {x: m.x, y: m.y, h: m.down ? .3 : 1.1}); } if (drill) { if (age > .9) { if (drill.over()) { g.over = true; g.phase = 'over'; g.won = -1; for (const m of g.men) m.down = false; } else again(); } return; } if (age > (g.loud > 1 && g.cheer >= g.at - .1 ? 3.6 : 1.9)) { const then = g.play.then; if (g.clock <= 0 && !/^Touchdown/.test(g.note) && whistle()) return; then(); } }
-      if (g.phase === 'play' || g.phase === 'line' && !/kickoff|xp/.test(g.kind) && !yours()) g.clock = Math.max(0, round(g.clock - STEP * RUSH * (g.away ? opt.burn || 1 : 1)));
+      if (g.phase === 'play' || g.phase === 'line' && !/kickoff|xp/.test(g.kind) && !yours()) g.clock = Math.max(0, round(g.clock - STEP * (you >= 0 ? EASY : RUSH) * (g.away ? opt.burn || 1 : 1)));
     }
     function whistle() { // the end of a quarter. True when play does not simply go on
       if (g.quarter === 4 && opt.last !== 4 && g.score[0] === g.score[1] && !g.extra) { g.extra = true; g.clock = QUARTER; g.quarter = 5; g.note = 'Tied up. Overtime!'; kickoff(g.receive); return true; }

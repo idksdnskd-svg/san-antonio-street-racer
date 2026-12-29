@@ -24,6 +24,7 @@ GLOWS = (() => {
   // A lamp on each side of every shopfront
   for (const b of buildings) if (!b.tree) for (const s of [-1, 1]) add('wall', b.x + s * (b.w - 5), b.y + b.d + 22, 46, 150, {py: b.y + b.d + 2, power: .55});
   for (const l of airport.lamps) add('lot', l.x, l.y, 92, l.r, {px: l.px, py: l.py, dx: 0, bare: true}); // the airports: airport3d.js draws the posts
+  for (const l of athletics.lamps) add('lantern', l.x, l.y, 50, 280); for (const v of [-76, 76]) add('lantern', athletics.C.pod.x + v, athletics.C.pod.y - 14, 50, 200, {power: 1.5});
   for (const l of schools.lamps) add('lantern', l.x, l.y, 50, 270);
   for (const l of festival.lamps) add('lot', l.x, l.y, 92, l.r, {bare: true}); // the festival: festival3d.js draws the posts
   // Whatever is still dark gets a lantern

@@ -121,7 +121,7 @@ story = (() => {
     if (st.beast) { const p = AT.farm; let q; for (let i = 0; i < 300; i++) { const a = rand(TAU), d = 430 + rand(260); q = {x: p.npc.x + Math.cos(a) * d, y: p.npc.y + Math.sin(a) * d}; if (!roadAt(q) && !inRiver(q) && !near9(q).some(b => Math.abs(b.x - q.x) < b.w + 40 && Math.abs(b.y - q.y) < b.d + 40)) break; } st.beast = {...q, a: 0, step: 0, pace: 0, beast: true, turn: 0, seen: 0}; }
     say(cur.name, st.text, 6);
   }
-  const person = (id, at) => { const c = CAST[id]; return {x: at.x, y: at.y, a: Math.PI / 2, step: 0, shirt: c.shirt, skin: c.skin, hair: c.hair, cut: c.cut, beard: c.beard}; };
+  const person = (id, at) => { const c = CAST[id]; return {x: at.x, y: at.y, a: Math.PI / 2, step: 0, sex: !c.beard && c.hz > 222 ? 'f' : 'm', shirt: c.shirt, skin: c.skin, hair: c.hair, cut: c.cut, beard: c.beard}; };
   function finish() { const m = cur; if (m.boss) { cur = st = null; wait = 60; return; } save.cash += m.pay; if (m.gig) save.gigs++; else save.story = MISSIONS.indexOf(m) + 1; cur = st = null; wait = m.gig ? 60 : 26; chime([523, 659, 784, 1047]); say((m.gig ? 'Gig complete: ' : 'Mission complete: ') + m.name, m.pay ? `You earned $${m.pay}.` : 'Your phone will ring when there is more to do.', 7); }
   function fail(why) { if (!cur) return; if (race?.foe.story) endRace(); cur = st = null; lines = null; now = null; $('talk').hidden = true; wait = 20; say('Mission failed', `${why}. They will call you back, or you can call from the Story app.`, 7); }
   function finale(id) {

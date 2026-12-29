@@ -21,7 +21,7 @@ quarterback = (() => {
 
   let page = 0, late = 0, aim = null, was = false, shown = '', cut = true, slots = [], bubbles = [], told = new Set(), stats = null, flick = false;
   const stick = {x: 0, y: 0}, view = {x: 0, y: 0, back: 0, up: 0, look: 0, vx: 0, vy: 0, at: 0};
-  const game = () => football?.passing() || null, on = () => !!game(), mode = () => controls?.mode() || 'keyboard', way = g => g.dir(g.you), tell = (key, title, words, secs = 6) => { if (told.has(key)) return; told.add(key); say(title, '\u200b' + words[mode()], secs); };
+  const game = () => !football?.field()?.court && football?.passing() || null, on = () => !!game(), mode = () => controls?.mode() || 'keyboard', way = g => g.dir(g.you), tell = (key, title, words, secs = 6) => { if (told.has(key)) return; told.add(key); say(title, '\u200b' + words[mode()], secs); };
   function stage(g = game()) { // huddle: pick a play. line: waiting for the snap. pocket: you can throw. air: your pass is on its way. run: you have the ball. Anything else you only watch
     if (!g || g.away || g.over) return 'watch'; if (g.phase === 'line') return g.huddle ? 'huddle' : g.pick?.kick ? 'watch' : 'line'; const p = g.play; if (g.phase !== 'play' || !p?.mine) return 'watch'; if (p.carrier) return p.side === g.you ? 'run' : 'watch'; return p.kind !== 'pass' || p.toss ? 'watch' : g.ball.air ? 'air' : 'pocket';
   }

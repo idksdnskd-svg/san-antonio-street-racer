@@ -24,13 +24,13 @@ market = (() => {
 
   // ---------- Listings and meetups ----------
   let ads = [], selling = [], deal = null, gone = null /* the car you just bought, until Beto fetches it */, tab = 'things', restock = 60;
-  const stranger = at => ({...at, a: Math.PI / 2, step: 0, shirt: pick(CAR_COLORS), skin: pick(SKIN), hair: pick(HAIR), cut: pick(Object.keys(CUTS))}), near5 = (n, q) => Math.max(q, Math.round(n / q) * q);
+  const seller = at => passerby({...at, a: Math.PI / 2, step: 0}), near5 = (n, q) => Math.max(q, Math.round(n / q) * q);
   const listing = kind => { const worth = GOODS[kind].price * (.8 + rand(.5)); return {kind, price: near5(worth * (.55 + rand(.45)), 5), worth, seller: pick(NAMES), note: pick(NOTES)}; }, carAd = car => ({car, price: near5(CARS[car].price * (.93 + rand(.14)), 50), seller: pick(NAMES)});
   const carsUp = () => ads.filter(a => a.car !== undefined && !save.cars.includes(a.car)), thingsUp = () => ads.filter(a => a.kind);
   function stock() { ads = [...Object.keys(GOODS).map(listing), ...MARKET_CARS.map((c, i) => carAd(MARKET_AT + i))]; } stock();
   const nameOf = i => i.car !== undefined ? CARS[i.car].name : GOODS[i.kind].name, valueOf = i => i.car !== undefined ? CARS[i.car].price * .65 : i.worth, art = i => i.car !== undefined ? () => sidePic(CARS[i.car]) : GOODS[i.kind].pic, mph = c => Math.round((620 + c.top) / 5);
   function meetUp(kind, who, extra) {
-    const at = curb(me, 500, 2300), item = extra.ad || extra.item, spot = item.car !== undefined && atlas.kerb(at.stand, [me]), folk = stranger(spot ? {x: spot.x - Math.sin(spot.a) * 34, y: spot.y + Math.cos(spot.a) * 34} : at.stand), {name, color, stripe, kind: body} = CARS[item.car] || {};
+    const at = curb(me, 500, 2300), item = extra.ad || extra.item, spot = item.car !== undefined && atlas.kerb(at.stand, [me]), folk = seller(spot ? {x: spot.x - Math.sin(spot.a) * 34, y: spot.y + Math.cos(spot.a) * 34} : at.stand), {name, color, stripe, kind: body} = CARS[item.car] || {};
     deal = {kind, who, at: spot ? {x: spot.x - Math.cos(spot.a) * 62, y: spot.y - Math.sin(spot.a) * 62} : at, folk, hold: 0, car: spot && kind === 'buy' ? {...spot, color, stripe, kind: body, empty: true, v: 0} : null, ...extra}; phone.text(who, kind === 'buy' ? 'Yes, still available. Come meet me, it is on your map.' : `I have the cash for the ${item.car !== undefined ? name : nameOf(item).toLowerCase()}. I am at the spot on your map.`);
   }
   function updateDeal(dt) {

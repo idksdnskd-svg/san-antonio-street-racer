@@ -1,10 +1,10 @@
 'use strict';
-// Competing with friends at East Central High School: shot put, discus and the track races, for a little prize money.
+// Competing with friends: shot put, discus and the track races at East Central High School, hurdles and the long jump at the pro track, for a little prize money.
 // One player opens an event and their friends join it. campus.js still plays the sport itself. This file decides who is in, whose turn it is and who won.
 // There is no referee: everyone sends their own marks, and because every page has the same marks, every page works out the same turns and the same winner
 compete = (() => {
-  const EVENTS = {shot: ['shot', 'Shot put', 'Three throws each, taking turns. The farthest one wins'], disc: ['disc', 'Discus', 'Three throws each, taking turns. The farthest one wins'], run100: ['run', '100 m dash', 'One straight, flat out'], run400: ['run', '400 m lap', 'Once around the stadium'], run800: ['run', '800 m run', 'Two laps']};
-  const MOST = 6, THROWS = 3, LANES = [2, 3, 1, 4, 0, 5], NTH = ['1st', '2nd', '3rd', '4th', '5th', '6th'], {num} = net, prize = n => 100 + Math.max(0, n - 2) * 25, SPOT = {run: 'Track', shot: 'Shot put', disc: 'Discus'};
+  const EVENTS = {shot: ['shot', 'Shot put', 'Three throws each, taking turns. The farthest one wins'], disc: ['disc', 'Discus', 'Three throws each, taking turns. The farthest one wins'], run100: ['run', '100 m dash', 'One straight, flat out'], run400: ['run', '400 m lap', 'Once around the stadium'], run800: ['run', '800 m run', 'Two laps'], run110: ['run', '110 m hurdles', 'Ten hurdles, one button'], jump: ['jump', 'Long jump', 'Three jumps each, taking turns. The farthest one wins']};
+  const MOST = 6, THROWS = 3, LANES = [2, 3, 1, 4, 0, 5], NTH = ['1st', '2nd', '3rd', '4th', '5th', '6th'], {num} = net, prize = n => 100 + Math.max(0, n - 2) * 25, SPOT = {run100: 'Track', run400: 'Track', run800: 'Track', run110: 'Pro track', shot: 'Shot put', disc: 'Discus', jump: 'Long jump'}, spotOf = key => [...campus.spots, ...campus.proSpots].find(q => q.name === SPOT[key]);
   const LIMIT = 15000, GONE = 35000, LATE = 15000, LOST = 24000, AWAY = 8000; // how long you have to throw, when the others stop waiting for a silent page, how long a race goes on after its first finisher, and how long you may pause in one
   let my = null, invite = null, count = 0, before = performance.now(); const seen = new Set(), askedAt = new Map();
   const kindOf = key => EVENTS[key][0], nameOf = key => EVENTS[key][1], race1 = () => kindOf(my.key) === 'run', state = () => campus.state(), mate = id => net.all().find(m => m.id === id), inMine = m => !!my && m?.meet?.i === my.id, who = id => id === net.id() ? 'You' : my?.names[id] || 'Someone';
@@ -27,7 +27,7 @@ compete = (() => {
     const s = state(); return atlas.why() || (inside || me.boat || me.swim || me.fishing || me.hidden || boss?.busy() || football?.busy() || towns?.running() || street?.busy() || runover?.busy() || cozy?.busy() || torta?.talking() || s && !(my && (my.stage === 'over' || my.stage === 'lobby' && my.order.length < 2)) ? 'Finish what you are doing first.' : '');
   }
   function enter(key, more) { // to the ring or the start line, wherever you are now
-    const kind = kindOf(key), q = campus.spots.find(q => q.name === SPOT[kind]); closeMenu(); phone?.close(); invite = null;
+    const kind = kindOf(key), q = spotOf(key); closeMenu(); phone?.close(); invite = null;
     if (!me.foot || dist(me, q) > 1500) { if (!me.foot) { me.vx = me.vy = 0; footKey(); if (!me.foot) return false; } atlas.go({name: q.name, x: q.x, y: q.y, foot: {x: q.x, y: q.y}}); }
     my = {key, stage: 'lobby', order: [net.id()], names: {}, rows: {}, out: new Set(), row: [], since: performance.now(), idle: 0, ...more}; campus.begin(kind, {key: kind === 'run' ? key : undefined, meet: true, lane: LANES[0]}); if (!state()) { my = null; return false; } net.hurry(); return true;
   }
@@ -43,10 +43,10 @@ compete = (() => {
   function drop(title1, text) { my = null; campus.reset(); net.hurry(); say(title1, text, 5); }
 
   // ---------- The menus ----------
-  const choose = (kind, m) => openMenu(m ? `Compete with ${m.name}` : nameOf(kind), m ? 'You both go to East Central High School.' : 'Throw by yourself, or see who throws the farthest.', m ? Object.keys(EVENTS).map(key => ({disc: '#f2b51d', name: nameOf(key), info: `${EVENTS[key][2]}. The winner gets $${prize(2)}`, button: 'Invite', run: () => { closeMenu(); host(key, [m.id]); }}))
-    : [{disc: '#f2b51d', name: 'Compete with friends', info: `${EVENTS[kind][2]}. The winner gets $${prize(2)}, and more with more players`, button: 'Invite', run: () => { closeMenu(); host(kind); }}, {disc: '#fff', name: 'On your own', info: 'Three throws for medals and records', button: 'Throw', run: () => campus.begin(kind)}]);
+  const choose = (kind, m) => openMenu(m ? `Compete with ${m.name}` : nameOf(kind), m ? 'You both go straight there.' : `${kind === 'jump' ? 'Jump' : 'Throw'} by yourself, or see who goes the farthest.`, m ? Object.keys(EVENTS).map(key => ({disc: '#f2b51d', name: nameOf(key), info: `${EVENTS[key][2]}. The winner gets $${prize(2)}`, button: 'Invite', run: () => { closeMenu(); host(key, [m.id]); }}))
+    : [{disc: '#f2b51d', name: 'Compete with friends', info: `${EVENTS[kind][2]}. The winner gets $${prize(2)}, and more with more players`, button: 'Invite', run: () => { closeMenu(); host(kind); }}, {disc: '#fff', name: 'On your own', info: 'Three tries for medals and records', button: 'Start', run: () => campus.begin(kind)}]);
   function at(q) { // standing at a sport: join the friend who opened it, or open it yourself
-    const kind = Object.keys(SPOT).find(k => SPOT[k] === q.name); if (!kind || !others().length) return null; const m = others().find(m => open('', m) && kindOf(m.meet.e) === kind); if (m) return {label: `Join ${m.name}`, run: () => join(m)}; return kind === 'run' ? null : {label: q.label, run: () => choose(kind)};
+    const key = Object.keys(SPOT).find(k => SPOT[k] === q.name), kind = key && kindOf(key); if (!kind || !others().length) return null; const m = others().find(m => open('', m) && SPOT[m.meet.e] === q.name); if (m) return {label: `Join ${m.name}`, run: () => join(m)}; return kind === 'run' ? null : {label: q.label, run: () => choose(kind)};
   }
   const more = key => others().length ? [{text: 'Against friends', run: () => { closeMenu(); host(key); }}] : null;
   function invited() { const m = invite && !my && mate(invite.from); return m && open('', m) && !why() ? {label: `Join ${m.name}`, run: () => join(m)} : null; }
@@ -81,7 +81,7 @@ compete = (() => {
   function turns(now, s) {
     const id = playing().filter(id => !finished(rowOf(id))).sort((a, b) => rowOf(a).length - rowOf(b).length || my.order.indexOf(a) - my.order.indexOf(b))[0]; if (id !== my.turn) { my.turn = id; my.turnAt = now; } if (!id) return; const t = now - my.turnAt;
     if (id !== net.id()) { if (t > GONE) { my.out.add(id); say(`${who(id)} is not answering`, 'The rest of you go on.', 4); } return; }
-    if (s.stage === 'watch') { if (t > 1200) { campus.stepUp(my.row.length); chime([660, 880]); } } else if (t > LIMIT && ['power', 'angle', 'spin'].includes(s.stage)) { say('Out of time', `You have ${LIMIT / 1000} seconds for each throw.`, 3); mark(0); }
+    if (s.stage === 'watch') { if (t > 1200) { campus.stepUp(my.row.length); chime([660, 880]); } } else if (t > LIMIT && ['power', 'angle', 'spin'].includes(s.stage)) { say('Out of time', `You have ${LIMIT / 1000} seconds for each try.`, 3); mark(0); }
   }
   function mark(ft) { const v = +ft.toFixed(1), s = state(); my.row.push(v); s.best = Math.max(...my.row); s.n = my.row.length; s.stage = 'watch'; s.t = 0; campus.sideline(); net.hurry(); } // campus.js calls this after each of your throws
   function running(now, s) {
@@ -92,7 +92,7 @@ compete = (() => {
   }
   function judge(s) {
     const run = race1(), all = my.order.filter(id => !my.out.has(id)).map(id => { const row = rowOf(id); return {id, name: who(id), v: best(row), next: run ? 0 : [...row].sort((a, b) => b - a)[1] || 0}; }), good = all.filter(q => q.v > 0).sort((a, b) => run ? a.v - b.v : b.v - a.v || b.next - a.next), pay = prize(my.order.length), won = good[0]?.id === net.id();
-    my.stage = 'over'; my.board = [...good, ...all.filter(q => !q.v)]; my.pay = won ? pay : 0; if (!run) campus.finish(my.key, s.best, 'Your best throw was'); if (won) { save.cash += pay; chime([523, 659, 784, 1047]); } else if (good.length) chime([392, 330]);
+    my.stage = 'over'; my.board = [...good, ...all.filter(q => !q.v)]; my.pay = won ? pay : 0; if (!run) campus.finish(my.key, s.best, my.key === 'jump' ? 'Your best jump was' : 'Your best throw was'); if (won) { save.cash += pay; chime([523, 659, 784, 1047]); } else if (good.length) chime([392, 330]);
     s.t = 0; my.note = s.result; if (good.length) s.rank = good.map(q => ({p: q.id === net.id() ? me : {step: 0}, name: q.name})); s.medal = 1; // campus.js walks the top three up to the podium from here
   }
   function tick(dt) {
@@ -117,8 +117,8 @@ compete = (() => {
     if (!my) return null; const n = my.order.length;
     if (my.stage === 'lobby') { const list = my.order.map(who).join(', '); return {title: `${nameOf(my.key)}, ${n} in`, text: my.host ? n > 1 ? `${list}. The winner gets $${prize(n)}. E to start, F to call it off` : 'Waiting for friends to join. F to call it off' : `${list}. Waiting for ${who(my.hostId)} to start. F to leave`}; }
     if (my.stage === 'over') { const top = my.board[0], won = my.pay > 0; return {title: !top?.v ? 'Nobody put up a mark' : won ? `You won! +$${my.pay}` : `${top.name} won`, text: `${table()}.${s.stage === 'podium' || !s.rank ? ' E to go again, F to leave.' : ` ${my.note}`}`}; }
-    if (s.kind === 'run') { if (s.stage === 'done') return {title: my.row[1] > 0 ? show(my.row[1] / 1000) : 'Time ran out', text: 'Waiting for the others to finish'}; if (s.stage !== 'go') return null; const mine = s.pos - s.from, ahead = playing().filter(id => { if (id === net.id()) return false; const m = mate(id), [d, t] = rowOf(id); return t > 0 || d + (m ? m.v * Math.min(.4, (performance.now() - m.meet?.at || 0) / 1000) : 0) > mine; }).length, long = +my.key.slice(3); return {title: `${(s.t * 2.5).toFixed(1)} s, ${NTH[ahead]} of ${playing().length}`, text: `${Math.max(0, Math.round((1 - mine / (s.end - s.from)) * long))} m to go`, at: clamp(s.v / 235, 0, 1), lo: .78, hi: 1}; }
-    if (s.stage === 'watch') { const id = my.turn; return {title: !id ? standings() !== 'No marks yet' ? 'Adding it up' : 'Get ready' : id === net.id() ? 'You are up' : `${who(id)}, throw ${rowOf(id).length + 1} of ${THROWS}`, text: standings()}; } return null;
+    if (s.kind === 'run') { if (s.stage === 'done') return {title: my.row[1] > 0 ? show(my.row[1] / 1000) : 'Time ran out', text: 'Waiting for the others to finish'}; if (s.stage !== 'go') return null; const mine = s.pos - s.from, ahead = playing().filter(id => { if (id === net.id()) return false; const m = mate(id), [d, t] = rowOf(id); return t > 0 || d + (m ? m.v * Math.min(.4, (performance.now() - m.meet?.at || 0) / 1000) : 0) > mine; }).length, long = +my.key.slice(3); return {title: `${(s.t * s.k).toFixed(1)} s, ${NTH[ahead]} of ${playing().length}`, text: `${Math.max(0, Math.round((1 - mine / (s.end - s.from)) * long))} m to go`, ...(my.key === 'run110' ? campus.hurdleBar() : {at: clamp(s.v / 235, 0, 1), lo: .78, hi: 1})}; }
+    if (s.stage === 'watch') { const id = my.turn; return {title: !id ? standings() !== 'No marks yet' ? 'Adding it up' : 'Get ready' : id === net.id() ? 'You are up' : `${who(id)}, ${s.kind === 'jump' ? 'jump' : 'throw'} ${rowOf(id).length + 1} of ${THROWS}`, text: standings()}; } return null;
   }
   const ball = () => { const m = my?.turn && my.turn !== net.id() ? mate(my.turn) : null; return m?.shot && !m.shot.gone ? m.shot : null; }; // the throw everyone is watching
   return {tick, invited, at, more, choose, host, join, left, mark, crossed, press, action, panel, ball, with: m => inMine(m), busy: () => !!my, state: () => my};

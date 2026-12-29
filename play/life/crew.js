@@ -25,7 +25,7 @@
     chuy: {name: 'Chuy', role: 'Drives. Never stops talking', skin: '#c58a5c', hair: '#17120f', cut: 'curly', shirt: '#f2b51d', hz: 190, love: 40},
     tash: {name: 'Tasha', role: 'Counts everything twice', skin: '#7a4a2e', hair: '#17120f', cut: 'long', shirt: '#2f8f83', hz: 270, love: 35},
     ollie: {name: 'Big Ollie', role: 'Lifts heavy things. Bakes', skin: '#e2b793', hair: '#8a5a2e', cut: 'short', beard: true, shirt: '#3b4fa8', hz: 100, love: 40},
-    ramos: {name: 'Detective Ramos', role: 'San Antonio Police', skin: '#a9714b', hair: '#2a1712', cut: 'long', shirt: '#2b3350', style: 'jacket', hz: 240, love: 25},
+    ramos: {name: 'Detective Ramos', role: 'San Antonio Police', skin: '#a9714b', hair: '#2a1712', cut: 'bun', shirt: '#2b3350', style: 'jacket', hz: 240, love: 25},
     buyer: {name: 'Mr. Pickett', role: 'Collector of things he should not have', skin: '#e2b793', hair: '#b9b3a8', cut: 'bald', shirt: '#8a6a3a', style: 'jacket', hz: 165, love: 30}});
   const shop = (name, n = 0) => SHOPS.filter(p => p.name === name)[n], MART = shop('Zarzamora Mini Mart'), street = l => l.path === 'street' && finished('talk');
   const kerb = (id, name, p, more) => story.place(id, {name, where: 'at ' + name, x: p.road.x, y: p.road.y, ...more}); // a place to stop the car in front of a shop

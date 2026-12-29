@@ -11,11 +11,17 @@ A 3D open-world driving game that runs in the browser. Plain HTML and JavaScript
 - `play/airport.js` and `play/airport3d.js`: the five airports: the terminal, gates, planes, control tower, hangar, drop-off road and parking
 - `play/schools.js`, `play/schoolrooms.js` and `play/schools3d.js`: SMU, TCU, the University of Houston, UTSA, Judson and Harlingen High, and the bigger campuses of UT, Texas State and New Braunfels High. Every school has its own football stadium (`arena` in its entry), and UT plays at Texas Memorial Stadium east of the Tower. Every school is one entry in the `SCHOOLS` list at the top of `schools.js`, so that is where to add, move or rename one
 - `play/football.js` and `play/football3d.js`: the bigger Alamodome and the other football fields, playing catch with friends, and watching a game together from the stands
+- `play/turf3d.js`: what every football field shares: the painted grass with its logos and numbers, the benches and everything else along the sidelines, and the people in the seats
+- `play/athletics.js` and `play/athletics3d.js`: the Lone Star Sports Complex north of the Frost Bank Center: the pro track, the Performance Center with the agent's desk, and the practice court. The races and the long jump themselves are in `campus.js`
+- `play/pro.js`: going pro in free roam and multiplayer: tryouts, contracts, seasons, playoffs, practice, the friends league and duels. Everything is kept in `save.pro`
+- `play/squad3d.js`: the football players and referees, with their helmets, pads and uniforms, drawn a whole team at a time. Other sports can use it too
 - `play/festival.js` and `play/festival3d.js`: the Austin City Limits festival by Zilker Park, with its five stages, the bands and their original songs, the crowd, and watching a show
 - `play/gridiron.js`: the football game that plays itself: 11 on 11, with the same plays for everyone who watches
 - `play/quarterback.js`: playing quarterback on any football field: the play cards, throwing, running and dodging on a controller, a keyboard and a phone, and the camera behind you. `gridiron.js` holds the rules
-- `play/basketball.js`: the basketball game that plays itself at the Frost Bank Center: 5 on 5, with the same plays for everyone who watches. `football.js` starts it
-- `play/basketball3d.js`: the Frost Bank Center inside and out, the players and the scoreboard
+- `play/basketball.js`: the rules of basketball, 5 on 5. A game that nobody plays runs by itself, with the same plays for everyone who watches. It also holds what you can do when you play: timed shots, dribble moves, passes, steals and blocks. `football.js` starts it
+- `play/hoops.js`: playing basketball yourself in any arena: the 2K-style buttons on a controller, a keyboard and a phone, the shot meter, the score and the cameras. `hoops.stage()` starts a game for something else, such as a career
+- `play/arenas.js` and `play/arenas3d.js`: Toyota Center, American Airlines Center, Moody Center and Bert Ogden Arena. Every arena is one entry in the `ARENAS` list, with its size, colors, team and rivals, and `arenas3d.js` builds the outside
+- `play/basketball3d.js`: the Frost Bank Center outside, the inside of every arena, the players and the scoreboard
 - `play/daylight.js`: the light for every hour of the day: where the sun and moon stand, and the colours of the sky, the light and the haze
 - `play/interiors.js` and `play/interiors3d.js`: how every building looks inside: where the furniture stands, and the furniture, floors, walls, posters and ceilings themselves
 - `play/items.js`: the inventory, the item bar, the guns and their ammo
