@@ -40,7 +40,7 @@ market = (() => {
       if (ad.kind) { save.stuff.push({kind: ad.kind, worth: Math.round(ad.worth)}); say(`You bought the ${GOODS[ad.kind].name.toLowerCase()}`, `You paid ${money(ad.price)}. It is in your inventory (I).`, 6); }
       else { save.cars.push(ad.car); gone = {car: q.car, folk: q.folk}; say(`The ${CARS[ad.car].name} is yours`, `You paid ${money(ad.price)}. Open Mechanic on your phone and Beto will bring it to you.`, 7); }
     } else {
-      if (q.item.car !== undefined) { save.cars = save.cars.filter(i => i !== q.item.car); for (const s of save.stuff) if (s.kind === 'rims' && s.on === q.item.car) delete s.on; } else { shed(q.item); save.stuff.splice(save.stuff.indexOf(q.item), 1); }
+      if (q.item.car !== undefined) { save.cars = save.cars.filter(i => i !== q.item.car); if (save.tuned) delete save.tuned[q.item.car]; for (const s of save.stuff) if (s.kind === 'rims' && s.on === q.item.car) delete s.on; } else { shed(q.item); save.stuff.splice(save.stuff.indexOf(q.item), 1); }
       save.cash += q.offer; selling = selling.filter(s => s.item !== q.item); chime([659, 880, 1047]); say(`Sold for ${money(q.offer)}`, `${q.who} counted it out in cash.`, 5);
     }
     phone.refresh();

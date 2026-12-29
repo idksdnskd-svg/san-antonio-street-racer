@@ -44,8 +44,8 @@ street = (() => {
   // ---------- Cars: yours, the ones you took, and everybody else's ----------
   let left = null, strays = [], taken = []; // left: your own car while you drive somebody else's
   const STATS = {car: ['Sedan', 0, 0, 1], pickup: ['Pickup', 10, 40, .95], low: ['Lowrider', -20, 10, 1], sport: ['Sports car', 110, 90, 1.08], cop: ['Police cruiser', 90, 80, 1.05]};
-  const pickKind = () => { const r = Math.random(); return r < .7 ? 'car' : r < .84 ? 'pickup' : r < .92 ? 'low' : 'sport'; }; for (const c of traffic) c.kind = pickKind(); // more than sedans on the road
-  const hotOf = c => { const kind = c.cop ? 'cop' : STATS[c.kind] ? c.kind : 'car', [name, top, pull, turn] = STATS[kind]; return {name, top, pull, turn, price: 0, color: c.color, stripe: c.stripe || null, kind: c.kind || 'car'}; };
+  const COMMON = ['car', 'car', 'civic', 'civic', 'elantra', 'chrysler300', 'q50', 'gti', 'models', 'xc90', 'navigator', 'wrangler', 'f150', 'f150', 'ram1500', 'sierra', 'tacoma', 'pickup', 'low', 'mustang', 'stinger', 'miata'], pickKind = () => pick(COMMON); for (const c of traffic) c.kind = pickKind(); // more than sedans on the road
+  const hotOf = c => { const kind = c.cop ? 'cop' : STATS[c.kind] ? c.kind : STATS[bodyOf(c.kind)] ? bodyOf(c.kind) : 'car', [name, top, pull, turn] = STATS[kind]; return {name, top, pull, turn, price: 0, color: c.color, stripe: c.stripe || null, kind: c.kind || 'car'}; };
   const still = () => left ? [left, ...strays] : strays, seat = (c, side, along = 1) => ({x: c.x + Math.cos(c.a) * along + Math.sin(c.a) * side, y: c.y + Math.sin(c.a) * along - Math.cos(c.a) * side}); // side counts from the middle of the car to the driver's side
   function reach() { // the car you could get into from here
     if (!me.foot || inside || race || me.swim || campus?.busy() || boss?.busy()) return null; const list = [];
