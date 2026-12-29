@@ -86,12 +86,12 @@ festival = (() => {
     }};
   const cheer = (o, t, v) => { hiss(o, t, .16 * v, 2.4, 'bandpass', 1100); hiss(o, t + .15, .12 * v, 2, 'bandpass', 1900); for (let i = 0; i < 4; i++) note(o, t + Math.random() * 1.3, 1500 + Math.random() * 500, .02 * v, .35, 'sine', .04, 2300); };
   // Everyone hears the same bar at the same moment, because the show runs on the time of day
-  const now = () => Date.now() / 1000, beat = i => now() % 86400 * STAGES[i].bpm / 60, section = () => { const b = beat(0), bar = Math.floor(b / 4), s = place(bar); return {...s, beat: b, along: (s.bar + b / 4 % 1) / s.of, song: Math.floor(bar / BARS)}; };
+  const now = () => Date.now() / 1000, guest = () => gigs?.festival() || null, beat = i => !i && guest() ? guest().beat : now() % 86400 * STAGES[i].bpm / 60, section = () => { const q = guest(); if (q) return q.part; /* a player has the main stage */ const b = beat(0), bar = Math.floor(b / 4), s = place(bar); return {...s, beat: b, along: (s.bar + b / 4 % 1) / s.of, song: Math.floor(bar / BARS)}; };
 
   // ---------- Your radio stops at the gate, and the bands take over, on foot too. updateRadio in index.html brings it back once you drive off ----------
   let on = false, buses = null; const spots = STAGES.map(() => ({step: null, level: 0}));
   const inArea = (p, q = 0) => [...YARD, path, lobby].some(r => within(p, r, q)), zone = (p, q = 0) => YARD.some(r => within(p, r, q));
-  const levels = () => { const d = STAGES.map(s => Math.hypot(s.x + Math.cos(s.a) * s.d - me.x, s.y + Math.sin(s.a) * s.d - me.y)), side = d.map((v, i) => i ? clamp((250 - v) / 170, 0, 1) : 0), near = Math.max(...side), stand = me.under || inside ? 0 : 1; return d.map((v, i) => stand * (i ? side[i] * .8 : clamp(1.12 - v / 1100, .3, 1) * (1 - .88 * near))); };
+  const levels = () => { const d = STAGES.map(s => Math.hypot(s.x + Math.cos(s.a) * s.d - me.x, s.y + Math.sin(s.a) * s.d - me.y)), side = d.map((v, i) => i ? clamp((250 - v) / 170, 0, 1) : 0), near = Math.max(...side), stand = me.under || inside ? 0 : 1; const q = guest(); return d.map((v, i) => stand * (q ? i ? side[i] * .25 : 0 : i ? side[i] * .8 : clamp(1.12 - v / 1100, .3, 1) * (1 - .88 * near))); };
   function mix() { // called often: how loud each stage is from where you are, and the notes that are coming up
     if (!au || au.ctx.state !== 'running') return; const c = au.ctx; if (!buses) { if (!on) return; const all = c.createGain(); all.gain.value = 0; all.connect(au.fx); buses = STAGES.map(() => { const g = c.createGain(), p = c.createStereoPanner?.(); g.gain.value = 0; if (p) { g.connect(p); p.connect(all); } else g.connect(all); return {g, p}; }); buses.all = all; }
     buses.all.gain.setTargetAtTime(on ? .62 : 0, c.currentTime, on ? .25 : .35); if (!on) { for (const s of spots) s.step = null; return; } const want = levels(), t0 = now() % 86400;
@@ -105,12 +105,12 @@ festival = (() => {
   let seen = null, cut = 0, from = 0, yelled = -9, told = false; const busy = () => !!seen;
   const free = () => me.foot && !me.boat && !me.swim && !me.hidden && !inside && !race && !me.fishing && !cozy?.busy() && !street?.busy() && !air?.busy() && !runover?.busy();
   const near = () => { let best = null; STAGES.forEach(s => { const o = {x: me.x - s.x, y: me.y - s.y}, out = o.x * Math.cos(s.a) + o.y * Math.sin(s.a), d = Math.hypot(o.x, o.y); if (out > 0 && d < s.far && (!best || d / s.far < best.d)) best = {s, d: d / s.far}; }); return best?.s; };
-  function watch(s) { seen = s; cut = 0; from = clock; me.vx = me.vy = 0; me.gun = false; me.fight = null; me.act = 'nod'; me.a = Math.atan2(s.y - me.y, s.x - me.x); say(s.band, `Playing "${s.song}". ${controls?.words('Press E to cheer and F to stop watching.') ?? ''}`, 5); }
+  function watch(s) { if (s === main && guest()) return; seen = s; cut = 0; from = clock; me.vx = me.vy = 0; me.gun = false; me.fight = null; me.act = 'nod'; me.a = Math.atan2(s.y - me.y, s.x - me.x); say(s.band, `Playing "${s.song}". ${controls?.words('Press E to cheer and F to stop watching.') ?? ''}`, 5); }
   function leave() { if (!seen) return false; seen = null; if (['nod', 'up'].includes(me.act)) me.act = null; return true; }
   function yell() { me.act = 'up'; yelled = clock; if (au) cheer(au.fx, au.ctx.currentTime, .7); say(pick(['Woo!', 'Yeehaw!', 'Turn it up!', 'One more song!', 'Austin, Texas!']), '', 1.4); }
   function order(t) { openMenu(t.name, `You have $${save.cash}. Your food goes into the bar at the bottom of the screen.`, t.food.map(id => pack.row(id)), () => order(t)); }
   function action() { // E
-    if (!free() || !zone(me, 10)) return null; if (seen) return {label: 'Cheer', run: yell}; const t = TRUCKS.find(t => Math.abs(me.x - t.x) < 60 && me.y < t.y && me.y > t.y - 75); if (t) return {label: 'Order food', run: () => order(t)}; const s = near(); return s ? {label: `Watch ${s.watch}`, run: () => watch(s)} : null;
+    if (!free() || !zone(me, 10)) return null; if (seen) return {label: 'Cheer', run: yell}; const t = TRUCKS.find(t => Math.abs(me.x - t.x) < 60 && me.y < t.y && me.y > t.y - 75); if (t) return {label: 'Order food', run: () => order(t)}; const s = near(); return s && !(s === main && guest()) ? {label: `Watch ${s.watch}`, run: () => watch(s)} : null;
   }
   // The camera moves around the stage and cuts to a new view every few seconds: [eye x, height, y, look x, height, y]
   const SHOTS = [(t, s, k) => [at(s, 250 * k + 60, -90 * k + t * 5 * k), 74 * k + 14, at(s, 0, 0), s.h + 38 * k], (t, s, k) => [at(s, s.d + 34, s.w * .45 - t * 5 * k), s.h + 22, at(s, -s.d * .1, 0), s.h + 26], (t, s, k) => [at(s, s.d + 330 * k - t * 7 * k, 0), 150 * k + 6, at(s, 0, 0), s.h + 44 * k], (t, s, k) => [at(s, s.d * .2, s.w * .8 - t * 3 * k), s.h + 44, at(s, s.d + 160 * k, -s.w * .3), 20], (t, s, k) => [at(s, s.d + 26, -s.w * .55 + t * 6 * k), s.h + 14, at(s, 0, -s.w * .12), s.h + 30]];
@@ -128,5 +128,5 @@ festival = (() => {
   const tags = () => Math.hypot(me.x - 43250, me.y - 4700) > 1900 || seen ? [] : [{t: 'Austin City Limits', x: 43250, y: 5195, h: 150, c: '#ffd23f', far: 1700}, ...STAGES.map((s, i) => ({t: s.name, x: s.x, y: s.y, h: i ? 104 : 300, c: '#fff', far: i ? 420 : 800})), ...TRUCKS.map(t => ({t: t.name, x: t.x, y: t.y, h: 68, c: '#fff', far: 230}))];
   const lamps = [[42760, 4700], [43330, 4700], [43318, 5150], [43560, 5090], [43760, 4800], [42780, 5110], [43420, 4920], [42980, 4960]].map(([x, y]) => ({x, y, px: x, py: y, r: 420})); // tall lights around the grounds, for lamps.js
   const cover = t => { for (const r of clearing) t.fillRect(r.x - r.w, r.y - r.h, r.w * 2, r.h * 2); }; // no wild grass here
-  return {YARD, GATES, FENCE, POSTS, STAGES, BOOTH, RAIL, TRUCKS, TREES, LOOS, TENT, LOOKS, fans, moved, lamps, lot, path, at, beat, section, cover, zone, inArea, action, leave, cam, tick, tags, busy, on: () => on, spot: {name: 'Austin City Limits', x: 43250, y: 4700, foot: {x: 43250, y: 5240}, rank: 0, color: '#c2272d'}};
+  return {guest, YARD, GATES, FENCE, POSTS, STAGES, BOOTH, RAIL, TRUCKS, TREES, LOOS, TENT, LOOKS, fans, moved, lamps, lot, path, at, beat, section, cover, zone, inArea, action, leave, cam, tick, tags, busy, on: () => on, spot: {name: 'Austin City Limits', x: 43250, y: 4700, foot: {x: 43250, y: 5240}, rank: 0, color: '#c2272d'}};
 })();
