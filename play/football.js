@@ -132,7 +132,7 @@ football = (() => {
   // ---------- Every frame ----------
   function leave() { drop(); dismiss(); trail.clear(); if (me.act === 'throw') me.act = null; const was = game; F = ball = game = null; if (was) settle(was); vote = stop = tv = false; mySeat = -1; flash = streak = 0; result = null; }
   function tick(dt) {
-    loud = Math.max(0, loud - dt); const f = here(); if (f !== F) { if (F) leave(); F = f; if (F) { ball = fresh(); ended = new Set(); tip('field' + F.key, F.name, F.court ? 'Press X to play a game or watch one, or walk onto the court and shoot around.' : 'Pick up the football at midfield to play catch, or press Q to play a whole game as the quarterback.'); } } if (!F) return;
+    loud = Math.max(0, loud - dt); const f = here(); if (f !== F) { if (F) leave(); F = f; if (F) { ball = fresh(); ended = new Set(); if (!concert()) tip('field' + F.key, F.name, F.court ? 'Press X to play a game or watch one, or walk onto the court and shoot around.' : 'Pick up the football at midfield to play catch, or press Q to play a whole game as the quarterback.'); } } if (!F) return;
     pacing(dt); if (!dt && !game?.link?.live) return; watch(dt); if (F && !game) { if (!cozy?.busy()) mySeat = -1; if (concert()) ball = ball && fresh(ball.n); else if (ball) handle(dt); else if (result && clock > result.at) { say(result.text, result.more, 2); if (result.hit) { crowdNoise(.6); if (au) hiss(au.fx, au.ctx.currentTime, .16, .22, 'highpass', 2600); } result = null; } if (F.court && me.act === 'throw' && clock - flash > .5) { me.act = null; flash = 0; } }
     if (!F.hall && ball?.kind === 'held') { const m = mates().find(m => m.id === ball.by); if (m && !m.act && !game) m.act = 'carry'; }
   }
