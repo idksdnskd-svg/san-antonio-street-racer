@@ -29,7 +29,7 @@ pro = (() => {
   function free() { const no = why(); if (no) say('Not right now', no, 4); return !no; }
   function onFoot() { if (me.foot) return true; me.vx = me.vy = 0; footKey(); street?.reset(); return me.foot; }
   function visit(v, ready, run) { // v: {key, mark, name}, a room. run starts it as soon as ready() says so
-    if (!free()) return false; closeMenu(); phone?.close(); if (inside?.kind !== v.key) { if (inside) leaveRoom(); if (!onFoot()) return false; atlas.go({name: v.name, x: v.mark.x, y: v.mark.y, at: v.mark}); enter(v.mark, v.key, v.name); } me.gun = false; wait = {key: v.key, ready, run, until: clock + 12}; return true;
+    if (!free()) return false; closeMenu(); phone?.close(); if (inside?.kind !== v.key) { if (inside) leaveRoom(); if (!onFoot()) return false; atlas.go({name: v.name, x: v.mark.x, y: v.mark.y, at: v.mark}); enter(v.mark, v.key, v.name); } if (cozy?.busy()) cozy.clear(); me.gun = false; wait = {key: v.key, ready, run, until: clock + 12}; return true;
   }
   function field(key, o) { // a track or a throwing ring. key: run100, jump and so on
     if (!free()) return false; closeMenu(); phone?.close(); if (inside) leaveRoom(); if (!onFoot()) return false; const run = key.startsWith('run'), pro1 = o.at === 'pro' || key === 'run110' || key === 'jump', q = [...campus.spots, ...campus.proSpots].find(q => q.name === (key === 'jump' ? 'Long jump' : key === 'shot' ? 'Shot put' : pro1 ? 'Pro track' : 'Track'));

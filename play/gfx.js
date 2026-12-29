@@ -49,11 +49,15 @@ float gHash(vec3 p) { p = fract(p * .1031); p += dot(p, p.zyx + 31.32); return f
 float gNoise(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); vec2 e = vec2(0., 1.); return mix(mix(mix(gHash(i), gHash(i + e.yxx), f.x), mix(gHash(i + e.xyx), gHash(i + e.yyx), f.x), f.y), mix(mix(gHash(i + e.xxy), gHash(i + e.yxy), f.x), mix(gHash(i + e.xyy), gHash(i + e.yyy), f.x), f.y), f.z); }
 #endif`);
   // DETAIL: 1 skin, 2 hair, 3 cloth, 4 car paint, 5 face, 6 eyes. Positions are the model's own, so the detail stays put when things move
-  add('uv_pars_vertex', '#ifdef DETAIL\nvarying vec3 vObj;\n#endif'); add('project_vertex', '#ifdef DETAIL\nvObj = transformed;\n#endif');
+  add('uv_pars_vertex', '#ifdef DETAIL\nvarying vec3 vObj;\n#endif'); add('begin_vertex', '#ifdef DETAIL\nvObj = transformed;\n#endif');
   add('uv_pars_fragment', `#ifdef DETAIL
 varying vec3 vObj; const float FS = .69, FO = 2.3;
 float mound(float x, float w) { return exp(-x * x / (w * w)); }
+#ifdef HER
+vec2 lipLine(float z) { float a = abs(z); return vec2(-1.58 - .36 * a * a - .09 * mound(z, .12), -2.62 + .62 * a * a); }
+#else
 vec2 lipLine(float z) { float a = abs(z); return vec2(-1.70 - .27 * a * a - .06 * mound(z, .13), -2.50 + .47 * a * a); }
+#endif
 float relief(vec3 p) {
 #if DETAIL == 1
   return gNoise(p * 14.) * .006 + gNoise(p * 4.) * .012;
@@ -76,8 +80,20 @@ float relief(vec3 p) {
 #endif
 #if DETAIL == 5
     vec3 h = vec3(p.x, p.y - FO, p.z) / FS; float a = abs(h.z), f = smoothstep(1.2, 2.2, h.x); vec2 l = lipLine(h.z); vec3 skin = c;
-    float lip = smoothstep(l.y - .05, l.y + .07, h.y) * (1. - smoothstep(l.x - .05, l.x + .05, h.y)) * (1. - smoothstep(.93, 1.1, a)) * f; c = mix(c, skin * vec3(.86, .5, .48), lip * .8); c *= 1. - .72 * f * mound(h.y + 2.04 - .03 * a, .045) * (1. - smoothstep(.9, 1.08, a));
-    float b = 1.45 + .19 * smoothstep(.4, 1.3, a) - .38 * smoothstep(1.4, 2.1, a), w = .2 * (1. - .75 * smoothstep(1., 2.1, a)) * smoothstep(.3, .6, a), hairy = .45 + .75 * gNoise(vec3((a - h.y * .8) * 17., h.y * 5., 3.)); c = mix(c, vec3(.022, .014, .01), f * .93 * clamp(hairy, 0., 1.) * (1. - smoothstep(w * .55, w + .05, abs(h.y - b))) * step(.3, a) * (1. - smoothstep(1.9, 2.1, a)));
+    float lip = smoothstep(l.y - .05, l.y + .07, h.y) * (1. - smoothstep(l.x - .05, l.x + .05, h.y)) * (1. - smoothstep(.93, 1.1, a)) * f; 
+#ifdef HER
+    c = mix(c, skin * vec3(.8, .3, .33) + vec3(.05, .0, .01), lip * .92); c = mix(c, skin * vec3(1.06, .82, .8), .4 * f * mound(a - 1.75, .6) * mound(h.y + .55, .6));
+#else
+    c = mix(c, skin * vec3(.86, .56, .53), lip * .7);
+#endif
+    c *= 1. - .72 * f * mound(h.y + 2.04 - .03 * a, .045) * (1. - smoothstep(.9, 1.08, a));
+    
+#ifdef HER
+    float b = 1.62 + .15 * smoothstep(.4, 1.4, a) - .42 * smoothstep(1.4, 2.15, a), w = .1 * (1. - .7 * smoothstep(1., 2.1, a)) * smoothstep(.4, .7, a),
+#else
+    float b = 1.52 + .07 * smoothstep(.4, 1.3, a) - .32 * smoothstep(1.4, 2.1, a), w = .21 * (1. - .7 * smoothstep(1., 2.1, a)) * smoothstep(.3, .6, a),
+#endif
+     hairy = .45 + .75 * gNoise(vec3((a - h.y * .8) * 17., h.y * 5., 3.)); c = mix(c, vec3(.022, .014, .01), f * .93 * clamp(hairy, 0., 1.) * (1. - smoothstep(w * .55, w + .05, abs(h.y - b))) * step(.3, a) * (1. - smoothstep(1.9, 2.1, a)));
     c *= 1. - .3 * f * mound(a - 1.12, .62) * mound(h.y - .95, .2); c *= 1. - .16 * f * mound(a - 1.15, .55) * mound(h.y + .22, .18); c *= 1. - .75 * smoothstep(2.9, 3.2, h.x) * mound(a - .27, .12) * mound(h.y + 1.33, .1); c *= 1. - .16 * f * mound(h.z, .7) * mound(h.y + 2.72, .16);
 #endif
 #if DETAIL == 2
@@ -197,14 +213,26 @@ float relief(vec3 p) {
 
   // ---------- Faces and hair share one sculpted head ----------
   const bell = (x, w) => Math.exp(-(x / w) * (x / w)), sm = step;
-  function headPoint(x, y, z) { // unit sphere direction (x forward, y up) to head surface
-    const f = Math.max(0, x), jaw = y < 0 ? 1 - .3 * Math.pow(-y, 1.4) : 1; let px = x, py = y, pz = z * jaw; if (y < 0) px *= x > 0 ? 1 - .1 * -y : 1 - .34 * -y; if (x < 0 && y > -.2) px *= 1.1;
-    const nose = bell(z, .13) * (y > -.18 ? sm(.32, -.12, y) : sm(-.32, -.18, y)); px += f * (.23 * nose + .05 * bell(z, .25) * bell(y + .16, .1)); px -= f * .1 * (bell(z - .37, .17) + bell(z + .37, .17)) * bell(y - .12, .13); px += f * .05 * bell(y - .3, .09) * bell(z, .55); px += f * .055 * bell(z, .3) * (bell(y + .4, .055) + bell(y + .52, .06)); px -= f * .03 * bell(z, .26) * bell(y + .46, .025); px += f * .09 * bell(y + .82, .16) * bell(z, .34); px += f * .035 * (bell(z - .52, .2) + bell(z + .52, .2)) * bell(y + .1, .16); px += f * .075 * (bell(z - .11, .06) + bell(z + .11, .06)) * bell(y + .25, .07); pz *= 1 + .07 * bell(y + .56, .2) * (x > -.2 ? 1 : 0) - .035 * bell(y + .3, .12) * f - .04 * bell(y - .2, .16) * f;
-    return [px * 3.55, py * 4.45, pz * 3.05];
+  function headPoint(x, y, z, f = 0) { // unit sphere direction (x forward, y up) to head surface. f: 0 a man's face, 1 a woman's
+    const mix2 = (a, b) => a + (b - a) * f, q = Math.max(0, x), wide = Math.abs(z), jaw = y < 0 ? 1 - mix2(.17, .31) * Math.pow(-y, 1.5) : 1; let px = x, py = y, pz = z * jaw; if (y < 0) px *= x > 0 ? 1 - .1 * -y : 1 - .36 * -y; if (x < 0 && y > -.2) px *= 1.1;
+    const slim = mix2(.1, .078) + .045 * sm(.2, -.14, y), nose = bell(z, slim) * (y > -.19 ? sm(.36, -.13, y) : sm(-.31, -.19, y)); px += q * (mix2(.205, .145) * nose + .045 * bell(z, .2) * bell(y + .15, .1)); // the bridge is narrow and the tip is round
+    px -= q * .12 * bell(wide - .37, .17) * bell(y - .12, .12); px += q * mix2(.075, .02) * bell(y - .29, .08) * bell(z, .52); px -= q * .03 * bell(z, .12) * bell(y - .2, .07); px += q * mix2(.05, .075) * bell(z, mix2(.29, .25)) * (bell(y + .4, .05) + 1.1 * bell(y + .515, .055)); px -= q * .035 * bell(z, .26) * bell(y + .46, .024); px -= q * .03 * bell(z, .3) * bell(y + .62, .05);
+    px += q * mix2(.105, .06) * bell(y + .8, .15) * bell(z, mix2(.4, .24)); px += q * mix2(.03, .05) * bell(wide - .52, .2) * bell(y + .06, .15); px -= q * mix2(.045, .02) * bell(wide - .55, .16) * bell(y + .4, .14); px += q * .07 * bell(wide - .115, .055) * bell(y + .24, .065);
+    pz *= 1 + mix2(.1, .015) * bell(y + .55, .2) * (x > -.2 ? 1 : 0) + .035 * bell(y + .03, .16) * q - .035 * bell(y + .33, .12) * q - .045 * bell(y - .24, .17) * q; return [px * 3.55, py * 4.45, pz * mix2(3.05, 2.95)];
   }
-  function mould(shape, u = 40, v = 28) { const g2 = new T.SphereGeometry(1, u, v), p = g2.attributes.position; for (let i = 0; i < p.count; i++) p.setXYZ(i, ...shape(p.getX(i), p.getY(i), p.getZ(i))); g2.computeVertexNormals(); const n = g2.attributes.normal; for (let j = 0; j <= v; j++) { const a = j * (u + 1), b = a + u, m = [n.getX(a) + n.getX(b), n.getY(a) + n.getY(b), n.getZ(a) + n.getZ(b)], l = Math.hypot(...m) || 1; for (const i of [a, b]) n.setXYZ(i, m[0] / l, m[1] / l, m[2] / l); } return g2; } // the last lines hide the seam
+  function mould(shape, u = 40, v = 28, front = 0) { /* front: how many of the corners gather at the face */ const g2 = new T.SphereGeometry(1, u, v), p = g2.attributes.position; for (let i = 0; i < p.count; i++) { let x = p.getX(i), z = p.getZ(i); if (front) { const r = Math.hypot(x, z), a = Math.atan2(z, x), b = i % (u + 1) === 0 || i % (u + 1) === u ? a : a - front * Math.sin(a); x = Math.cos(b) * r; z = Math.sin(b) * r; } p.setXYZ(i, ...shape(x, p.getY(i), z)); } g2.computeVertexNormals(); const n = g2.attributes.normal; for (let j = 0; j <= v; j++) { const a = j * (u + 1), b = a + u, m = [n.getX(a) + n.getX(b), n.getY(a) + n.getY(b), n.getZ(a) + n.getZ(b)], l = Math.hypot(...m) || 1; for (const i of [a, b]) n.setXYZ(i, m[0] / l, m[1] / l, m[2] / l); } return g2; } // the last lines hide the seam
   const HEAD = mould(headPoint, 48, 36);
-  function hairShape(cut, u = 64, v = 46, hat) { /* hat: how high the hair may stand under what you have on your head */ const T2 = {short: .085, fade: .05, curly: .24, curls: .13, long: .15, afro: .62, mohawk: .035, bald: 0}[cut] ?? .13; return mould((x, y, z) => { const [a, b, c] = headPoint(x, y, z), side = Math.abs(z), front = x > 0 ? sm(0, .75, x) : 0, line = cut === 'long' && x < .25 ? -1.2 : lerp(x < -.3 ? -.42 : .02, .58, front) + .014 * Math.sin(z * 17 + 1) * front + .012 * Math.sin(z * 41) * front - (x > -.05 && x < .22 ? .22 * bell(x - .08, .1) : 0) + (cut === 'fade' && x < .5 ? .1 : 0), on = sm(line - .07, line + .07, y); let t = T2; if (cut === 'short') t += .05 * sm(.4, .9, y) + .035 * Math.sin(z * 17 + x * 6) * sm(.3, .8, y) + .07 * bell(x - .5, .3) * sm(.5, .8, y); if (cut === 'curly') t += .1 * Math.sin(x * 15 + y * 9) * Math.sin(z * 15 + y * 7); if (cut === 'afro') t += .05 * Math.sin(x * 21) * Math.sin(z * 21 + y * 17); if (cut === 'mohawk') t += .62 * bell(z, .16) * sm(-.1, .4, y); if (cut === 'long') t += .03 * Math.sin(z * 26 + x * 14); if (cut === 'fade') t += .09 * sm(.5, .85, y); if (hat) t = Math.min(t, hat.room(a, b, c)); const k = on ? 1 + t * on : .93; return [a * (on > .02 ? k : .93), b * (on > .02 ? k : .93) - (cut === 'long' && y < 0 && x < .25 ? -y * 3.2 : 0), c * (on > .02 ? k + (cut === 'long' ? .06 * side : 0) : .93)]; }, u, v); }
+  function hairShape(cut, u = 64, v = 46, hat, f = 0) { // hat: how high the hair may stand under what you have on your head
+    const T2 = {short: .085, fade: .04, curly: .2, curls: .13, long: .13, bob: .15, pony: .06, bun: .06, afro: .62, mohawk: .035, bald: 0}[cut] ?? .13, down = {long: 4.4, bob: 1.35}[cut] || 0, tied = cut === 'pony' || cut === 'bun', edge = down ? .8 : tied ? .66 : cut === 'afro' || cut === 'curly' ? .62 : .655;
+    return mould((x, y, z) => {
+      const [a, b, c] = headPoint(x, y, z, f), side = Math.abs(z), front = x > 0 ? sm(0, .72, x) : 0, part = sm(-.12, .12, z - .16); // front: 1 over the forehead. part: which side of the parting
+      const az = x / (Math.hypot(x, z) || 1), line = down && (y > -.05 ? x < .46 : az < .34) ? -1.2 + 1.9 * (y > -.05 ? sm(.2, .46, x) : 0) : lerp(x < -.3 ? tied ? -.3 : -.42 : .02, edge - (down ? .16 * bell(z - .5, .22) + .2 * bell(z + .52, .26) : .05 * bell(side - .3, .12)), front) + .012 * Math.sin(z * 17 + 1) * front + .012 * Math.sin(z * 41) * front - (!f && !down && x > -.05 && x < .22 ? .22 * bell(x - .08, .1) : 0) + (cut === 'fade' && x < .5 ? .12 : 0), on = sm(line - .06, line + .06, y); let t = T2;
+      if (cut === 'short') t += .07 * sm(.35, .9, y) + .016 * Math.sin(z * 19 + x * 6) * sm(.3, .8, y) + .09 * bell(x - .45, .32) * sm(.5, .8, y) * (1 + .5 * z) - .045 * bell(z - .42, .05) * sm(.5, .75, y) * (x > -.4 ? 1 : 0); if (cut === 'curly') t += .1 * Math.sin(x * 15 + y * 9) * Math.sin(z * 15 + y * 7); if (cut === 'afro') t += .05 * Math.sin(x * 21) * Math.sin(z * 21 + y * 17); if (cut === 'mohawk') t += .62 * bell(z, .16) * sm(-.1, .4, y); if (cut === 'fade') t += .1 * sm(.5, .85, y);
+      if (down) t += .025 * Math.sin(z * 26 + x * 14) + .07 * bell(side - .55, .3) * sm(.9, .4, y) - .05 * bell(z - .16, .05) * sm(.4, .8, y) * (x > -.5 ? 1 : 0) + .03 * part; if (tied) t += .012 * Math.sin(Math.atan2(z, y - .1) * 24) + .03 * sm(.6, 1, y);
+      if (hat) t = Math.min(t, hat.room(a, b, c)); const k = on > .02 ? 1 + t * on : .93, fall = down && y < .1 && on > .02 ? sm(.1, -.9, y) : 0; // long hair hangs straight down past the jaw, a little fuller than the head
+      return [a * k * (1 - .1 * fall) - fall * (cut === 'long' ? 1.1 : .35) * (x < 0 ? 1 : .6), b * k - fall * down, (fall ? lerp(c * k, Math.sign(c) * Math.max(Math.abs(c), 2.7 * Math.sqrt(Math.max(0, 1 - Math.min(1, (x * 1.05) ** 2)))) * 1.16, fall * .9) : c * k)];
+    }, u, v);
+  }
   const hairs = {}, HAIRCAP = cut => hairs[cut] ||= hairShape(cut);
 
   // ---------- Trees and grass ----------
@@ -223,7 +251,7 @@ float relief(vec3 p) {
   function pack(list, colour) { let n = 0, q = 0; for (const [geo] of list) { n += geo.attributes.position.count; q += geo.index ? geo.index.count : geo.attributes.position.count; } const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), uv = colour ? null : new Float32Array(n * 2), col = colour ? new Float32Array(n * 3) : null, idx = n > 65535 ? new Uint32Array(q) : new Uint16Array(q), v = new T.Vector3(), N = new T.Matrix3(); let a = 0, b = 0;
     for (const [geo, matrix, tint] of list) { const P = geo.attributes.position, G = geo.attributes.normal, U = geo.attributes.uv, K = geo.attributes.color, flip = matrix.determinant() < 0; N.getNormalMatrix(matrix); for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(matrix).toArray(pos, (a + i) * 3); v.fromBufferAttribute(G, i).applyMatrix3(N).normalize().toArray(nor, (a + i) * 3); if (uv && U) { uv[(a + i) * 2] = U.getX(i); uv[(a + i) * 2 + 1] = U.getY(i); } if (col) { col[(a + i) * 3] = tint.r * (K ? K.getX(i) : 1); col[(a + i) * 3 + 1] = tint.g * (K ? K.getY(i) : 1); col[(a + i) * 3 + 2] = tint.b * (K ? K.getZ(i) : 1); } } const m = geo.index ? geo.index.count : P.count; for (let i = 0; i < m; i += 3) { const at = j => a + (geo.index ? geo.index.getX(i + j) : i + j); idx[b++] = at(0); idx[b++] = at(flip ? 2 : 1); idx[b++] = at(flip ? 1 : 2); } a += P.count; }
     const out = new T.BufferGeometry(); out.setAttribute('position', new T.BufferAttribute(pos, 3)); out.setAttribute('normal', new T.BufferAttribute(nor, 3)); if (uv) out.setAttribute('uv', new T.BufferAttribute(uv, 2)); if (col) out.setAttribute('color', new T.BufferAttribute(col, 3)); out.setIndex(new T.BufferAttribute(idx, 1)); return out; }
-  function settle(group) { group.updateMatrixWorld(true); const back = group.matrixWorld.clone().invert(), sets = new Map(), gone = []; group.traverse(o => { const m = o.material; if (!o.isMesh || o.isInstancedMesh || Array.isArray(m) || o.customDepthMaterial || !o.visible || o.children.length || !o.geometry.attributes.normal) return; const plain = m.plain && !m.map && !m.transparent && !m.vertexColors && !m.emissive.getHex() && m.side === T.FrontSide, key = (plain ? 'plain' : m.uuid + o.renderOrder) + o.castShadow; if (!sets.has(key)) sets.set(key, {plain, like: o, list: []}); sets.get(key).list.push([o.geometry, new T.Matrix4().multiplyMatrices(back, o.matrixWorld), m.color]); gone.push(o); });
+  function settle(group) { group.updateMatrixWorld(true); const back = group.matrixWorld.clone().invert(), sets = new Map(), gone = []; group.traverse(o => { const m = o.material; if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || Array.isArray(m) || o.customDepthMaterial || !o.visible || o.children.length || !o.geometry.attributes.normal) return; const plain = m.plain && !m.map && !m.transparent && !m.vertexColors && !m.emissive.getHex() && m.side === T.FrontSide, key = (plain ? 'plain' : m.uuid + o.renderOrder) + o.castShadow; if (!sets.has(key)) sets.set(key, {plain, like: o, list: []}); sets.get(key).list.push([o.geometry, new T.Matrix4().multiplyMatrices(back, o.matrixWorld), m.color]); gone.push(o); });
     if (gone.length <= sets.size) return; for (const o of gone) o.parent.remove(o); for (const {plain, like, list} of sets.values()) { const m = new T.Mesh(pack(list, plain || like.material.vertexColors), plain ? stone : like.material); m.castShadow = like.castShadow; m.receiveShadow = like.receiveShadow; m.renderOrder = like.renderOrder; group.add(m); } }
 
   return {T, late, rooms, detail, pack, settle, ground, asphalt, concrete, waterNormal, makeSky, reflections, film, HEAD, HAIRCAP, HAIR: hairShape, mould, headPoint, CROWN, CROWNLET, TRUNK, TUFT, leafMat, grassMat, leafShadow, step, lerp, tex};

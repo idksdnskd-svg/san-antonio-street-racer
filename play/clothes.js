@@ -104,7 +104,7 @@ clothes = (() => {
   }
   const read = v => { if (typeof v !== 'string' || v.length > 200) return undefined; const o = parse(v), ids = Object.keys(SLOTS).filter(k => o[k]).map(k => o[k].id); return o.feet && (o.suit || (o.top && o.legs)) ? ids.join('.') : undefined; }; // what a friend says they wear
   function dress() { // everything that shows you in one color still gets one: the map, your phone and the motorcycle rider
-    const l = ready(), o = parse(me.wear = seen(l.wear)), main = o.suit || o.coat || o.top; me.shirt = l.shirt = main.c; me.pants = l.pants = o.suit ? o.suit.pants || o.suit.c : o.legs.c; me.shoes = l.shoes = o.feet.c;
+    const l = ready(), o = parse(me.wear = seen(l.wear)); me.sex = l.sex === 'f' ? 'f' : 'm'; const main = o.suit || o.coat || o.top; me.shirt = l.shirt = main.c; me.pants = l.pants = o.suit ? o.suit.pants || o.suit.c : o.legs.c; me.shoes = l.shoes = o.feet.c;
     if (o.feet.id !== 'ropers') { for (const s of save.stuff || []) if (s.kind === 'boots') delete s.on; } else if (!save.stuff.some(s => s.kind === 'boots' && s.on)) ropers().on = true;
   }
   function wear(id) { const l = ready(); l.wear = swap(l.wear, id); dress(); }
@@ -123,9 +123,9 @@ clothes = (() => {
   function show(where, slot) { shop = where; tab = tabs().includes(slot) ? slot : tabs()[0]; at = ''; turn = .5; paint(); }
   function paint() {
     if (phone?.shown()) phone.close(); openMenu(STORES[shop], shop === 'home' ? 'Everything you own. Pick a piece to see it on you.' : 'Pick a piece to see it on you before you buy it.', []);
-    const me3 = make('canvas', {className: 'mirror', width: 440, height: 600}), name = make('b'), note = make('span'), go = make('button', {className: 'go'}), spin = make('button', {className: 'spin', textContent: 'Turn around', onclick: () => { turn += Math.PI / 2; reflect(); }}), strip = make('div', {className: 'tabs'}), wall = make('div', {className: 'pieces'});
+    const me3 = make('canvas', {className: 'mirror', width: 440, height: 600}), name = make('b'), note = make('span'), go = make('button', {className: 'go'}), spin = make('button', {className: 'spin', textContent: 'Turn around', onclick: () => { turn += Math.PI / 2; reflect(); }}), body = make('button', {className: 'spin', onclick: () => { becoming(save.look.sex === 'f' ? 'm' : 'f'); body.textContent = save.look.sex === 'f' ? 'Be a man' : 'Be a woman'; reflect(); }, textContent: save.look.sex === 'f' ? 'Be a man' : 'Be a woman'}), strip = make('div', {className: 'tabs'}), wall = make('div', {className: 'pieces'});
     strip.setAttribute('role', 'group'); strip.setAttribute('aria-label', 'Kinds of clothes'); me3.setAttribute('role', 'img'); me3.setAttribute('aria-label', 'You, wearing the piece you picked');
-    ui = {me3, name, note, go, strip, wall}; $('rows').className = 'racks'; $('rows').replaceChildren(make('div', {className: 'fit'}, me3, make('div', {className: 'said'}, name, note), make('div', {className: 'acts'}, go, spin)), make('div', {className: 'shelf'}, strip, wall));
+    ui = {me3, name, note, go, strip, wall}; $('rows').className = 'racks'; $('rows').replaceChildren(make('div', {className: 'fit'}, me3, make('div', {className: 'said'}, name, note), make('div', {className: 'acts'}, go, spin, ...(shop === 'home' ? [body] : []))), make('div', {className: 'shelf'}, strip, wall));
     let from = null; me3.onpointerdown = e => { from = [e.clientX, turn]; me3.setPointerCapture(e.pointerId); e.preventDefault(); }; me3.onpointermove = e => { if (from) { turn = from[1] + (e.clientX - from[0]) * .012; reflect(); } }; me3.onpointerup = me3.onpointercancel = () => { from = null; }; go.onclick = act;
     strip.append(...tabs().map(k => make('button', {textContent: SLOTS[k], onclick: () => { tab = k; at = ''; fill(); strip.querySelector('[aria-pressed=true]').focus({preventScroll: true}); }}))); fill(); strip.querySelector('[aria-pressed=true]')?.focus({preventScroll: true});
   }
@@ -140,7 +140,7 @@ clothes = (() => {
     reflect();
   }
   function act() { const q = item(at); if (!q) return; if (worn(at)) shed(q.slot); else if (owns(at)) wear(at); else if (!buy(at)) return; mark(); hud(); if (ui.go.disabled) ui.wall.querySelector('.on')?.focus({preventScroll: true}); }
-  const reflect = () => GFX?.tailor?.portrait(ui.me3, {wear: seen(trying()), hair: save.look.color, cut: save.look.cut, skin: SKIN[1], hero: true, shirt: me.shirt || '#d81e6a'}, turn, tab);
+  const reflect = () => GFX?.tailor?.portrait(ui.me3, {wear: seen(trying()), hair: save.look.color, cut: save.look.cut, sex: save.look.sex === 'f' ? 'f' : 'm', skin: SKIN[1], hero: true, shirt: me.shirt || '#d81e6a'}, turn, tab);
   function menuKey(e) { // the arrow keys move around the page
     if ($('menu').hidden || $('rows').className !== 'racks') return false; const way = {ArrowDown: 'down', KeyS: 'down', ArrowUp: 'up', KeyW: 'up', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right'}[e.code]; if (!way) return false; e.preventDefault(); controls.walk($('menu'), way); return true;
   }

@@ -371,7 +371,7 @@
   }
   const {makePerson, pose, lookKey} = GFX.people;
   const pool = new Map();
-  const discard = m => { m.parent?.remove(m); m.traverse(o => { if (o.userData.baked) o.geometry.dispose(); }); };
+  const discard = m => { m.parent?.remove(m); m.traverse(o => { o.skeleton?.dispose(); if (o.userData.baked) o.geometry.dispose(); }); };
   let fresh = 0; const farOff = (o, old, near) => o !== me && o !== parked && Math.hypot(o.x - me.x, o.y - me.y) > near * reachBy + (old ? -30 : 30);
   function show(o, make, key) { let e = pool.get(o); if ((!e || e.key !== key) && fresh > 0 && o !== me && Math.hypot(o.x - me.x, o.y - me.y) > 160) { if (e) e.used = true; return e?.mesh; }
     if (!e || e.key !== key) { const last = e && {mesh: e.mesh, key: e.key}, kept = e?.spare; if (e) scene.remove(e.mesh); if (kept?.key === key) e = {...kept, spare: last}; else { fresh++; if (kept) discard(kept.mesh); e = {mesh: make(o), key, spare: last}; } scene.add(e.mesh); pool.set(o, e); } // the close and the far model are both kept, so walking back and forth builds nothing new

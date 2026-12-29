@@ -12,6 +12,7 @@ A 3D open-world driving game that runs in the browser. Plain HTML and JavaScript
 - `play/schools.js`, `play/schoolrooms.js` and `play/schools3d.js`: SMU, TCU, the University of Houston, UTSA, Judson and Harlingen High, and the bigger campuses of UT, Texas State and New Braunfels High. Every school has its own football stadium (`arena` in its entry), and UT plays at Texas Memorial Stadium east of the Tower. Every school is one entry in the `SCHOOLS` list at the top of `schools.js`, so that is where to add, move or rename one
 - `play/football.js` and `play/football3d.js`: the bigger Alamodome and the other football fields, playing catch with friends, and watching a game together from the stands
 - `play/turf3d.js`: what every football field shares: the painted grass with its logos and numbers, the benches and everything else along the sidelines, and the people in the seats
+- `play/squad3d.js`: the football players and referees, with their helmets, pads and uniforms, drawn a whole team at a time. Other sports can use it too
 - `play/festival.js` and `play/festival3d.js`: the Austin City Limits festival by Zilker Park, with its five stages, the bands and their original songs, the crowd, and watching a show
 - `play/gridiron.js`: the football game that plays itself: 11 on 11, with the same plays for everyone who watches
 - `play/quarterback.js`: playing quarterback on any football field: the play cards, throwing, running and dodging on a controller, a keyboard and a phone, and the camera behind you. `gridiron.js` holds the rules

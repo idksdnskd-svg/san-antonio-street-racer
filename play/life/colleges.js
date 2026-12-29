@@ -15,7 +15,7 @@
   story.cast({
     whitfield: {name: 'Coach Whitfield', role: 'Recruiter, University of Texas', skin: '#e2b793', hair: '#b9b3a8', cut: 'short', shirt: '#bf5700', hz: 140, love: 20},
     boone: {name: 'Coach Boone', role: 'Recruiter, TCU', skin: '#7a4a2e', hair: '#2a1712', cut: 'short', shirt: '#4d1979', hz: 120, love: 25},
-    barrett: {name: 'Coach Barrett', role: 'Recruiter, SMU', skin: '#e2b793', hair: '#c9a25a', cut: 'long', shirt: '#1f3f8f', hz: 270, love: 25},
+    barrett: {name: 'Coach Barrett', role: 'Recruiter, SMU', skin: '#e2b793', hair: '#c9a25a', cut: 'pony', shirt: '#1f3f8f', hz: 270, love: 25},
     delgado: {name: 'Coach Delgado', role: 'Recruiter, University of Houston', skin: '#c08a5e', hair: '#17120f', cut: 'short', shirt: '#c8102e', hz: 155, love: 30},
     reyes: {name: 'Coach Reyes', role: 'Recruiter, UTSA', skin: '#a9714b', hair: '#17120f', cut: 'curly', shirt: '#0c2340', hz: 240, love: 35},
     salinas: {name: 'Coach Salinas', role: 'Recruiter, Texas State University', skin: '#b57a4e', hair: '#2a1712', cut: 'curly', shirt: '#501214', hz: 250, love: 40}});

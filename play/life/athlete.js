@@ -28,7 +28,7 @@ story.athlete = (() => {
     brandt: {name: 'Coach Brandt', skin: '#c58a5c', hair: '#4a4038', cut: 'fade', shirt: '#501214', hz: 118, love: 30}, theo: {name: 'Theo', skin: '#7a4a2e', hair: '#17120f', cut: 'short', beard: true, shirt: '#8a8580', hz: 96, love: 45},
     okafor: {name: 'Ms. Okafor', skin: '#5c3a24', hair: '#17120f', cut: 'curly', shirt: '#6a3d8a', hz: 260, love: 35}, priya: {name: 'Priya Shah', role: 'Reporter, Lone Star Sports', skin: '#b57a4e', hair: '#17120f', cut: 'long', shirt: '#24767d', hz: 310, love: 35},
     bryce: {name: 'Bryce Keller', role: 'The other quarterback', skin: '#e2b793', hair: '#c9a04a', cut: 'short', shirt: '#501214', hz: 180, love: 20}, doc: {name: 'Doc Ellis', role: 'Team trainer', skin: '#e2b793', hair: '#b9b3a8', cut: 'bald', shirt: '#501214', hz: 140, love: 40},
-    marisol: {name: 'Marisol Vega', role: 'Owner, Vega Tacos', skin: '#a9714b', hair: '#2a1712', cut: 'long', shirt: '#c1502e', hz: 290, love: 40}});
+    marisol: {name: 'Marisol Vega', role: 'Owner, Vega Tacos', skin: '#a9714b', hair: '#2a1712', cut: 'bun', shirt: '#c1502e', hz: 290, love: 40}});
   for (const c of Object.values(COLLEGE)) story.place('away-' + c.id, pitch(c.field)); // where you play on the road
   enroll(); story.enrolled(enroll); story.loaded(yes => { if (yes && L()?.career?.school) enroll(); });
   function arrive(id) { // straight to a place, and through its door if it has one
