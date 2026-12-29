@@ -131,3 +131,4 @@
 .hooping #notes{top:112px;margin-top:0}
 .touchmode #hoops .bug{top:var(--t);font-size:15px} .touchmode #hoops .side{min-width:0;padding:6px 10px} .touchmode #hoops .side b{font-size:22px} .touchmode #hoops .news{top:calc(var(--t) + 48px);font-size:15px} .touchmode #hoops .wind{left:var(--l);top:var(--t);bottom:auto;width:120px} .touchmode.hooping #angle{right:calc(var(--r) + 56px);top:var(--t)} .touchmode.hooping #notes{top:calc(var(--t) + 78px)}
 @media(orientation:portrait){.touchmode #hoops .bug{top:calc(var(--t) + 92px)} .touchmode #hoops .news{top:calc(var(--t) + 140px)} .touchmode.hooping #notes{top:calc(var(--t) + 172px)}}
+#versus{position:fixed;left:50%;top:38%;transform:translateX(-50%);z-index:3;margin:0;padding:9px 20px;border-radius:16px;background:#0f0b16e6;color:#fff;font:700 20px/1.3 Barlow,sans-serif;pointer-events:none;white-space:nowrap} #versus[hidden]{display:none}
