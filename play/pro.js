@@ -79,7 +79,7 @@ pro = (() => {
   function next(k) {
     const c = card(k), s = c.s; if (!s) return null; const mine = teamOf(k);
     if (k === 'track') { const ev = EVENTS[c.deal.ev][2], key = s.g === 5 ? ev[0] : ev[s.g % 2]; return {key, name: MEETS[s.g], title: `Meet ${s.g + 1} of 6: ${MEETS[s.g]}`, info: `${campus.title(key)} at ${key === 'shot' || !(key === 'run110' || key === 'jump') && s.g % 2 === 1 ? 'East Central High School' : 'the Lone Star track'}${s.g === 5 ? '. Double points' : ''}`, at: key === 'shot' || s.g % 2 === 1 ? '' : 'pro'}; }
-    const id = s.stage ? s.foe : s.slate[s.g], foe = by(SPORT[k].league(), id), away = !s.stage ? s.g % 2 === 1 && !!foe.at : s.stage === 'final' && !!foe.at && foe.str > .55, venue = away ? foe.at : mine.at, tw = k === 'football' ? s.stage ? TWISTS[0] : TWISTS[(s.g + s.n) % 4] : null;
+    const id = s.stage ? s.foe : s.slate[s.g], foe = by(SPORT[k].league(), id), away = !s.stage ? s.g % 2 === 1 && !!foe.at : s.stage === 'final' && !!foe.at && foe.str > .55, venue = (away ? foe.at : mine.at) || foe.at || dome(2), tw = k === 'football' ? s.stage ? TWISTS[0] : TWISTS[(s.g + s.n) % 4] : null;
     return {foe, venue, away, tw, title: `${s.stage === 'final' ? 'Championship' : s.stage === 'semi' ? 'Semifinal' : `Game ${s.g + 1} of ${SPORT[k].games}`}: ${away ? 'at' : 'against'} the ${full(foe)}`, info: `${venue.name}${tw ? `. ${tw[0]}` : ''}`};
   }
   const strong = (k, foe) => clamp(foe.str + (card(k).s.n - 1) * .07 + (card(k).s.stage ? .12 : 0), 0, 1.3);
