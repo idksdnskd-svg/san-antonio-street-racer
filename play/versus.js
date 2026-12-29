@@ -52,7 +52,7 @@ versus = (() => {
   const say2 = (a, b, s) => say(a, b, s), busy = () => pro.free(), mine = k => pro.season2(k), openTeam = k => mine(k)?.team || league(k).find(t => t.at)?.id;
   const other1 = (k, id) => { const t = openTeam(k); return t !== id ? t : league(k).find(q => q.at && q.id !== id)?.id || t; }; // not the team your friend has
   function invite(k, m, more) { // more: {season, q, done} from pro.js
-    const no = busy(); if (no) return say2('Not right now', no, 4); if ((m.version || 0) < 3) return say2(`${m.name} has an older version`, 'They have to reload the game first. Their save is kept.', 5); if (!free(m)) return say2(`${m.name} is in a game`, 'You can watch it from the players list, and ask again afterward.', 5);
+    const no = busy(); if (no) return say2('Not right now', no, 4); if ((m.version || 0) < 4) return say2(`${m.name} has an older version`, 'They have to reload the game first. Their save is kept.', 5); if (!free(m)) return say2(`${m.name} is in a game`, 'You can watch it from the players list, and ask again afterward.', 5);
     const s = more && mine(k); D = {id: `${net.id().slice(0, 10)}-${Date.now().toString(36)}-${++count}`, k, foe: m.id, name: m.name, host: true, me: 0, stage: 0, team: s ? s.team : openTeam(k), ready: false, len: 0, season: !!more, more, r: s ? s.r : 70, aim: s ? s.aim : .8, since: now()}; net.hurry(); say2(more ? more.q.title : `A ${NAME[k]} game`, `Waiting for ${m.name} to answer.`, 6); chime([523, 659]);
   }
   function accept() { const b = bid, m = b && mate(b.from), v = m?.vs; bid = null; if (!v || v.id !== b.id || v.stage) return say2('Too late', 'That invitation is over.', 4); const no = busy(); if (no) return say2('Not right now', no, 4); const s = v.season && mine(v.k); D = {id: v.id, k: v.k, foe: m.id, name: m.name, host: false, me: 1, stage: 1, team: s ? s.team : other1(v.k, v.team), ready: false, len: v.len, season: v.season, r: s ? s.r : 70, aim: s ? s.aim : .8, since: now()}; net.hurry(); chime([523, 784]); lobby(); }
@@ -105,7 +105,7 @@ versus = (() => {
     if (o.start && typeof o.start === 'object') { const s = o.start; opt.start = {}; for (const [k, lo, hi] of [['quarter', 1, 4], ['clock', 1, 1800], ['spot', 1, 99]]) if (Number.isFinite(s[k])) opt.start[k] = num(s[k], lo, hi); if (two(s.score)) opt.start.score = two(s.score); }
     return {f, seed: v.seed, you: v.you, opt, teams: v.teams.map((t, i) => { t = Array.isArray(t) ? t : []; const l = [short(t[0], 24) || 'Team', tint(t[1], i ? '#f3f1ec' : '#1f4fa3'), tint(t[2], '#c9d1d8')]; if (!f.court) l.push(tint(t[3], l[2])); return l; })};
   }
-  const watchable = m => net.fast() && (m.version || 0) >= 3 && !!m.game && D?.foe !== m.id;
+  const watchable = m => net.fast() && (m.version || 0) >= 4 && !!m.game && D?.foe !== m.id;
   function watch(m) { if (!watchable(m)) return say2('Nothing to watch', `${m.name} is not in a game right now.`, 4); const no = busy(); if (no) return say2('Not right now', no, 4); W = {from: m.id, name: m.name, id: m.game.id, log: [], at: 0, since: now(), ask: 0}; say2(`Going to watch ${m.name}`, `${m.game.title}.`, 4); }
   function arrive(v) { // the game itself is here: go to the stands
     const c = clean(v), w = W; if (!c) { W = null; return say2('That game did not open', 'Your version of the game may be older than theirs.', 5); } w.c = c; const g = c.f.sim.create(c.seed, c.teams.map(t => t[0]), c.you, c.opt), held = [0, 0], n = every(g); let sub = 0, late = 0, at = now(); g.you = -1; if (g.user !== undefined && c.f.court) g.star = true;
@@ -134,7 +134,7 @@ versus = (() => {
   net.channel('vs', {write, read});
 
   // ---------- Menus ----------
-  const free = m => (m.version || 0) >= 3 && !m.game && !(m.vs && m.vs.stage), about = m => m.game ? `Playing ${NAME[m.game.k]}: ${m.game.title}` : '';
+  const free = m => (m.version || 0) >= 4 && !m.game && !(m.vs && m.vs.stage), about = m => m.game ? `Playing ${NAME[m.game.k]}: ${m.game.title}` : '';
   function choose(m) { const live = mate(m.id); if (!live) return; openMenu(`Play ${m.name}`, `Pick your teams, ready up and play all four quarters. The winner gets $${PRIZE}.`, [{disc: '#8f1f2a', name: 'Football', info: 'Quarterback on offense, and a defender of your choice when they have the ball', button: 'Invite', run: () => { closeMenu(); invite('football', live); }}, {disc: '#e07b2a', name: 'Basketball', info: 'Your whole team against theirs', button: 'Invite', run: () => { closeMenu(); invite('hoops', live); }}, ...(watchable(live) ? [watchRow(live)] : [])]); }
   const watchRow = m => ({disc: '#4fa3ff', name: `Watch ${m.name}`, info: `${m.game.title}. At ${m.game.at}`, button: 'Watch', run: () => { closeMenu(); watch(m); }});
   function rows(k, only) { // for the menu on the X button at every field and arena
