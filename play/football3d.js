@@ -173,7 +173,7 @@ return pitch.seated(list, add);
   }
   Object.assign(view3d.kit, {both: strip, beam, words, outline, loft, crowd, packing}); // basketball3d.js builds with these too
   let hall = null, beat = 0; const sit = new T.Vector3();
-  view3d.stadium = {build: (...a) => { if (a[1].arena.court) return view3d.court.build(...a); hall = stadium(...a); }, tick(dt, scene, sun) { if (inside.room.arena.court) return view3d.court.tick(dt, scene, sun); // each frame inside. The shadow follows whatever you are looking at
+  view3d.stadium = {seats: () => inside?.room.arena?.court ? view3d.court.hall()?.fans || [] : fans, build: (...a) => { if (a[1].arena.court) return view3d.court.build(...a); hall = stadium(...a); }, tick(dt, scene, sun) { if (inside.room.arena.court) return view3d.court.tick(dt, scene, sun); // each frame inside. The shadow follows whatever you are looking at
       show(scene, dt); const g = football.game(), n = football.loud(), e = g ? sit.set(hall.f.x + g.ball.x * hall.f.yd, 0, hall.f.y + g.ball.y * hall.f.yd) : sit.set(inside.x, 0, inside.y); if (cozy?.busy() || !g) { const q = 1600 / 2048 * 8; e.x = Math.round(e.x / q) * q; e.z = Math.round(e.z / q) * q; } sun.target.position.copy(e); sun.position.set(e.x + 160, 700, e.z + 260); sun.target.updateMatrixWorld(); hall.led.offset.x = clock * .06; for (const m of fans) m.position.y = n > 0 ? Math.abs(Math.sin(clock * 8 + m.half * 1.6)) * 11 * Math.min(1, n) : 0; if ((beat -= dt) < 0) { beat = .2; board(hall.f); } }};
   // The scoreboard at East Central shows the game too, and the crowd there cheers for it
 })();

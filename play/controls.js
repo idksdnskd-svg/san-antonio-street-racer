@@ -91,6 +91,7 @@ controls = (() => {
       wheel.point(rx, ry, .5); if (step === 'left' || step === 'right') wheel.step(step === 'right' ? 1 : -1); if (hit(B.B)) wheel.close();
       const go = lean(x, y); if (!afoot()) { go.up = v(B.RT); go.down = v(B.LT); go.wheelie = tug(x, y); } return hold(go);
     }
+    if (gigs?.on() && !menuing) { gigs.pad(hit, down); return hold(lean(x, y)); } // you are on stage: shows.js
     if (quarterback?.on() && !menuing) { if (hit(B.MENU)) { release(); return settings.show(); } if (hit(B.DOWN)) return guide(); quarterback.pad(hit, down, rx); return hold(layer() ? {} : {...lean(x, y), boost: down(B.RT)}); } // you have the ball: quarterback.js
     if (hoops?.on() && !menuing) { if (hit(B.MENU)) { release(); return settings.show(); } if (hit(B.DOWN)) return guide(); hoops.pad(hit, down, rx, ry); return hold(layer() ? {} : {...lean(x, y), boost: down(B.RT)}); } // you are in a basketball game: hoops.js
     if ((rx || ry) && !campus?.busy() && !boss?.busy() && !cozy?.busy()) { // the right stick looks around, slowly at first and faster the further you push it
