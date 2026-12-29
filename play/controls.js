@@ -79,6 +79,7 @@ controls = (() => {
     if (!way && box && Math.hypot(x, y) > .5) way = Math.abs(x) > Math.abs(y) ? x < 0 ? 'left' : 'right' : y < 0 ? 'up' : 'down'; let step = ''; if (way !== going) { going = way; step = way; turbo = now + 380; } else if (way && now > turbo) { step = way; turbo = now + 130; }
     if (!big || box) { pointer = null; $('cross').hidden = true; eager = true; } else if (v(B.RT) < .1 && v(B.LT) < .1) eager = false;
     if (menuing || big) viewAt = 0;
+    if (studio?.active()) { studio.pad(down, v); return release(); } // the buttons are the pads you play a solo on
     if (menuing) {
       const at = box || $('phone'); if (step) { if (guiding() && going === 'down') { if (hit(B.DOWN)) closeMenu(); } else walk(at, step); }
       if (!XBOX && hit(B.A)) pick(at); if (XBOX && was[B.A] && !down(B.A)) { clearTimeout(waiting); waiting = setTimeout(() => { if (at === (layer() || $('phone'))) pick(at); }, 140); } if (hit(B.B)) { if (document.activeElement?.tagName === 'INPUT') document.activeElement.blur(); press('Escape'); } if (box === $('menu') && hit(B.MENU)) { closeMenu(); if (!$('menu').hidden) closeMenu(); }
