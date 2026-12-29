@@ -41,7 +41,7 @@ hoops = (() => {
     if (q === 'ball' || s.meter) {
       if (icons) { PAD.forEach((b, i) => { const m = mates(s)[i]; if (hit(B[b]) && m) s.pass(m); }); held = false; return; }
       // The right stick: a flick is a dribble move, and holding it away from the hoop is a shot that goes when you let go
-      if (far > .6 && !flick) { const c = court(s, rx, -ry), h = {x: ahead(s) * basketball.RIM - s.user.x, y: -s.user.y}, r = Math.hypot(h.x, h.y) || 1; flick = {...c, at: clock, away: -(c.x * h.x + c.y * h.y) / r / far > .72}; if (!flick.away) { move(s, c.x, c.y); flick.done = true; } } else if (flick && far > .6 && flick.away && !flick.done && clock - flick.at > .15) flick.done = flick.shot = true; else if (flick && far < .4) { if (!flick.done) move(s, flick.x, flick.y); flick = null; }
+      if (far > .6 && !flick) { const c = court(s, rx, -ry), h = {x: ahead(s) * basketball.RIM - s.user.x, y: -s.user.y}, r = Math.hypot(h.x, h.y) || 1; flick = {...c, at: clock, away: (!side && ry / far > .8) || -(c.x * h.x + c.y * h.y) / r / far > .6}; if (!flick.away) { move(s, c.x, c.y); flick.done = true; } } else if (flick && far > .6 && flick.away && !flick.done && clock - flick.at > .15) flick.done = flick.shot = true; else if (flick && far < .4) { if (!flick.done) move(s, flick.x, flick.y); flick = null; }
       held = down(B.X) || !!flick?.shot; if (hit(B.A)) s.pass(null); if (hit(B.Y)) s.pass(null, true); if (hit(B.LB)) s.pick(); return; }
     if (far < .4) flick = null; if (q === 'line' || q === 'tip') { held = down(B.X) || down(B.Y); return; } held = down(B.Y); if (q === 'off') { if (hit(B.A)) s.called = s.t; return; } if (hit(B.X)) steal(); if (hit(B.A) || hit(B.LB)) swap();
   }
