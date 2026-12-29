@@ -162,7 +162,7 @@ football = (() => {
     if (cozy?.busy()) return null; if (F.court && !vote) return {label: 'Play or watch', run: () => hoops.choose({disc: '#fff', name: 'Watch a game', info: ready() ? `${ready()} of ${all()} ready` : 'Take a seat and see the whole game', button: 'Watch', run: () => { closeMenu(); ask(); }})}; return vote ? {label: 'Not now', run: ask} : {label: 'Play or watch', run: () => choose({disc: '#fff', name: 'Watch a game', info: ready() ? `${ready()} of ${all()} ready` : 'Take a seat and see the whole game', button: 'Watch', run: () => { closeMenu(); ask(); }})};
   }
   function choose(other) { openMenu(F.name, `${F.teams[0][0]} vs ${F.teams[1][0]}`, [quarterbackRow(), ...versus.rows('football'), other]); $('rows').querySelector('button').focus({preventScroll: true}); } // Enter, or A, plays right away
-  const canPlay = (court = false) => !!F && !!F.court === court && !passing() && me.foot && !rowdy() && (!cozy?.busy() || !!game && seated());
+  const canPlay = (court = false) => !!F && !!F.court === court && !passing() && !game?.link && me.foot && !rowdy() && (!cozy?.busy() || !!game && seated());
   function ask() { vote = !vote; if (vote && all() > 1) say('You are ready to watch', `The game starts when everyone in the ${F.court ? 'arena' : 'stadium'} is ready.`, 4); }
   const quarterbackRow = () => ({disc: '#ffd23f', name: 'Play quarterback', info: 'Call the plays, throw and run. You against the computer', button: 'Play', run: () => { closeMenu(); playQuarterback(); }});
   function playQuarterback() { // on whichever field you are standing. False when you cannot right now
