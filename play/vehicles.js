@@ -107,7 +107,8 @@ function drawBike(c) { // from above, about 40 long
   if (on) { R('#23262c', -3, -7, 9, 3); R('#23262c', -3, 4, 9, 3); C('#33343c', -5, 0, 5.6); C(c.color, -1, 0, 4); R('#101114', 0, -2.6, 2.4, 5.2); }
   if (c === me && keys.boost && me.boost > 0) P('#ff9a2f', -20, -2.5, -36 - rand(12), 0, -20, 2.5); g.restore();
 }
-function sideCar(c) { // from the side, wheels on the line y = 13
+function sideCar(c) { // from the side, wheels on the line y = 13. A real picture takes its place as soon as there is one
+  if (typeof bodyshop !== 'undefined' && bodyshop) { const t = g, at = t.getTransform(); let had = false, late = false; if (bodyshop.picture(c, p => { had = true; t.save(); t.setTransform(at); if (late) { t.save(); t.setTransform(1, 0, 0, 1, 0, 0); if (t.canvas.width <= 400) t.clearRect(0, 0, t.canvas.width, t.canvas.height); t.restore(); } t.imageSmoothingQuality = 'high'; t.drawImage(p, -35, -20, 70, 40); t.restore(); }, () => t.canvas.isConnected) && had) return; late = true; }
   const s = typeof GFX !== 'undefined' && GFX?.KINDS?.[c.kind || 'sedan'] || typeof GFX !== 'undefined' && GFX?.KINDS?.sedan; if (!s) return drawCar({...c, x: 0, y: 0, a: 0});
   const top = s.top, z = s.size || 1; g.save(); g.scale(z, z); g.translate(0, 13 / z); g.scale(1, -1); C('#00000000', 0, 0, 1); g.fillStyle = '#0000002e'; g.beginPath(); g.ellipse(0, 0, 28, 1.6, 0, 0, TAU); g.fill();
   P('#1a2730', s.base[0], s.y[0] - 1.5, s.roof[0], s.y[1], s.roof[1], s.y[1], s.base[1], s.y[0] - 1.5); g.strokeStyle = c.color; g.lineWidth = 1.7; g.lineJoin = 'round'; g.beginPath(); g.moveTo(s.base[0], s.y[0] - .5); g.quadraticCurveTo(s.roof[0] - 1.5, s.y[1], s.roof[0] + 1, s.y[1]); g.lineTo(s.roof[1] - 1, s.y[1]); g.quadraticCurveTo(s.roof[1] + 1.5, s.y[1], s.base[1], s.y[0] - .5); g.stroke(); { const m = (s.base[0] + s.base[1]) / 2; R(c.color, m - .8, s.y[0] - 1, 1.6, s.y[1] - s.y[0] + 1); }
