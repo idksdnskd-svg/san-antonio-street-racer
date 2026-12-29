@@ -48,7 +48,7 @@ hunting = (() => {
     if (!dt || inside || air?.busy()) return; herd = herd.filter(p => dist(p, me) < GONE && !(p.down && clock > p.down));
     if (clock > next) { next = clock + (herd.length ? 1.1 : .35); if (herd.filter(p => !p.down).length < MOST - 2 && Math.hypot(me.vx, me.vy) < 520 && !race) arrive(); }
     for (const p of herd) { if (p.down) continue; const speed = Math.hypot(me.vx, me.vy); if (!me.foot && speed > 130 && dist(p, me) < p.kind.wide + 14) { drop(p, Math.atan2(me.vy, me.vx), speed); p.value = Math.max(1, Math.round(p.value / 2)); p.road = true; me.vx *= .9; me.vy *= .9; continue; } roam(p, dt); }
-    if (!save.hunted && me.foot && clock > msgUntil && herd.some(p => !p.down && dist(p, me) < 1300)) { save.hunted = true; say('Animals live out here', 'Look for the orange dots. Walk up slowly, then draw your gun. Running scares them.', 7); }
+    if (!save.hunted && me.foot && !campus?.busy() && clock > msgUntil && herd.some(p => !p.down && dist(p, me) < 1300)) { save.hunted = true; say('Animals live out here', 'Look for the orange dots. Walk up slowly, then draw your gun. Running scares them.', 7); }
   }
 
   // ---------- Shooting them ----------

@@ -4,7 +4,7 @@
 // and one line for each ball that says where it started and how fast. Everyone else works out the same flight from that.
 // sports3d.js draws the balls, what people hold and the fishing lines
 sports = (() => {
-  const {num, tint} = net, MOVES = new Set(['throw', 'spin', 'kick', 'bat', 'carry', 'aim', 'champ', 'clap', 'wave', 'up']), KINDS = ['run', 'shot', 'disc', 'kick', 'drive', 'bat', 'stand', 'boss'], BALLS = ['shot', 'disc', 'football', 'baseball', 'put'], STAGES = ['wait', 'bite', 'reel', 'show'];
+  const {num, tint} = net, MOVES = new Set(['throw', 'spin', 'kick', 'bat', 'carry', 'aim', 'champ', 'clap', 'wave', 'up']), KINDS = ['run', 'shot', 'disc', 'kick', 'drive', 'bat', 'stand', 'boss', 'jump'], BALLS = ['shot', 'disc', 'football', 'baseball', 'put'], STAGES = ['wait', 'bite', 'reel', 'show'];
   const VENUE = {run: 'run', kick: 'field', drive: 'field', bat: 'bat'}, r1 = v => Math.round(v * 10) / 10, r2 = v => Math.round(v * 100) / 100, list = v => Array.isArray(v) ? v : [];
 
   // ---------- What you send ----------
@@ -48,7 +48,7 @@ sports = (() => {
   }
 
   // ---------- When you are both at it, your friend plays right beside you instead of inside you ----------
-  const BESIDE = {shot: [-62, 0], disc: [-84, 0], bat: [-78, 0], kick: [0, -62], stand: [-96, 0], boss: [0, -58]};
+  const BESIDE = {shot: [-62, 0], disc: [-84, 0], bat: [-78, 0], jump: [0, 44], kick: [0, -62], stand: [-96, 0], boss: [0, -58]};
   function aside(m) {
     const s = playing(), kind = kindOf(s), k = m.play?.kind; if (!kind || !k || compete?.with(m)) return null; /* when you compete, everyone stands where they really are */ const podium = s.stage === 'podium'; if (podium && m.play.podium) return {x: BESIDE.stand[0], y: 0}; if (kind !== k || podium || m.play.podium || !BESIDE[k]) return null;
     const n = 1 + net.all().filter(q => q.play?.kind === k && q.id < m.id).length; return {x: BESIDE[k][0] * n, y: BESIDE[k][1] * n};

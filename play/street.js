@@ -13,7 +13,7 @@ street = (() => {
 
   // ---------- Building doors ----------
   function doorOf(o, kind) { // where the door is, which way it faces and how big it is
-    const own = schools?.door(o); if (own) return own;
+    const own = schools?.door(o) || athletics?.door(o); if (own) return own;
     if (campus?.doors.includes(o)) return {x: o.x, y: o.y + 4.8, a: Math.PI / 2, w: [8340, 8110, 7880, 8290].includes(o.y) ? 19 : 34, h: 39, pair: ![8340, 8110, 7880, 8290].includes(o.y), color: '#1c1b20', trim: '#e6b422'};
     const real = view3d?.doors?.(o) || [], one = real.reduce((a, d) => !a || dist(d, me) < dist(a, me) ? d : a, null); // the closest of the doors you can see
     if (one) return {...one, a: Math.PI / 2, ...(LANDMARKS.includes(o) ? {big: true, out: Math.abs(one.x - o.x) > 130 ? 40 : Math.max(40, o.y + 92 - one.y)} : {})};
