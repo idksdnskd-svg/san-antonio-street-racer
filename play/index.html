@@ -73,6 +73,7 @@
   #phone .dot{position:absolute;top:-6px;right:4px;min-width:20px;height:20px;border-radius:10px;background:#ff3b30;font:700 12px/20px Barlow,sans-serif;text-align:center}
   #phone h3{font:700 22px/1.1 Barlow,sans-serif;margin:0;padding:8px 16px 8px;flex:none} #phone .body{flex:1;overflow-y:auto;padding:2px 14px 12px;overscroll-behavior:contain} #phone .card{background:#fff;border-radius:14px;padding:11px 12px;margin-bottom:10px} #phone .card b,#phone .bub b{font:700 16px/1.2 Barlow,sans-serif;display:block} #phone .acts{display:flex;gap:8px;margin-top:9px;flex-wrap:wrap} #phone .item{display:grid;grid-template-columns:58px 1fr;gap:10px;align-items:center} #phone .item canvas{width:58px;height:46px;border-radius:9px;background:#dfe4ea}
   #phone .bub{background:#e4e6eb;border-radius:16px 16px 16px 4px;padding:9px 12px;margin:0 26px 9px 0} #phone .bub.new{background:#d6e6ff} #phone .big{font:700 26px/1.1 Barlow,sans-serif} #phone .meter{height:9px;border-radius:5px;background:#dfe3e8;overflow:hidden;margin-top:8px} #phone .meter i{display:block;height:100%;background:#1f9d55}
+  #phone .even>*{flex:1} #phone .sum{text-align:center;margin-top:12px} #phone input[type=range]{display:block;width:100%;height:44px;margin:0;accent-color:#1f9d55;color-scheme:light;touch-action:pan-y;cursor:pointer} #phone .ends{display:flex;justify-content:space-between;gap:8px;color:#555b66;font-size:14px} #phone .card .ends b{color:#15161a}
   #phone .foot{display:flex;justify-content:space-between;padding:6px 14px 9px;flex:none} #phone .foot button{background:#0000001a;color:inherit;min-width:92px;min-height:38px} #phone .dark .foot button,#phone .home .foot button{background:#ffffff2e}
   #phone .tabs{display:flex;gap:6px;padding:0 14px 9px} #phone .tabs button{flex:1} #phone .clip{position:relative;flex:1;min-height:0;touch-action:none} #phone .clip canvas{position:absolute;inset:0;width:100%;height:100%} #phone .cap{position:absolute;left:12px;right:70px;bottom:10px;text-shadow:0 1px 3px #000;color:#fff} #phone .cap b{font:700 16px Barlow,sans-serif;display:block} #phone .side{position:absolute;right:8px;bottom:12px;display:grid;gap:8px;text-align:center;color:#fff;font-size:12px} #phone .side button{width:50px;min-height:50px;padding:0;border-radius:25px;background:#0008} #phone .side .on{background:#e8284f}
   @media(max-width:480px){#phone{right:50%;transform:translateX(50%);bottom:8px;height:min(640px,calc(100% - 16px))}}
@@ -368,7 +369,7 @@ const CARS = [ // name, price, paint, stripe, body, extra top speed, extra picku
   ['1997 Chevy C1500', 0, '#8b939b', null, 'c1500', 25, 85, 1, 'Your first truck. Silver, cowl hood, chrome American Racing rims'],
 ].map(([name, price, color, stripe, kind, top, pull, turn, info]) => ({name, price, color, stripe, kind, top, pull, turn, info})).concat(VEHICLES); // the real brands come after these seven, from vehicles.js. Saved games know a car by its place in this list
 MARKET_CARS.forEach((c, i) => { CARS[MARKET_AT + i] = c; }); // the one-of-a-kind cars from Marketplace sit well past the end, so both lists can grow
-const FRESH = () => ({found: [], beaten: [], cash: 0, engine: 0, weed: 0, cars: [6], car: 6, chevy: true, houses: [], home: -1, fish: [], best: {}, game: [], trophies: {}, school: {best: {}, medals: {}, passed: []}, rod: 0, bait: 0, stuff: [], followers: 0, posts: 0, mode: 'explore', story: 0, ends: [], picks: {}, gigs: 0, stash: {cash: 0, weed: 0}, bag: [], guns: ['pistol'], gun: 'pistol', time: 17.5, look: {cut: 'short', color: '#2a1a14'}, job: '', shifts: {}, sound: true, music: true, radio: 0, x: 6450, y: 6130, a: 0});
+const FRESH = () => ({found: [], beaten: [], cash: 0, bank: 0, engine: 0, weed: 0, cars: [6], car: 6, chevy: true, houses: [], home: -1, fish: [], best: {}, game: [], trophies: {}, school: {best: {}, medals: {}, passed: []}, rod: 0, bait: 0, stuff: [], followers: 0, posts: 0, mode: 'explore', story: 0, ends: [], picks: {}, gigs: 0, stash: {cash: 0, weed: 0}, bag: [], guns: ['pistol'], gun: 'pistol', time: 17.5, look: {cut: 'short', color: '#2a1a14'}, job: '', shifts: {}, sound: true, music: true, radio: 0, x: 6450, y: 6130, a: 0});
 let save = FRESH(); // menu.js swaps in the game you pick
 if (!save.starter) { save.cash += 300; save.starter = true; } // everyone gets $300 once, including games already under way
 const me = {x: save.x, y: save.y, a: save.a, vx: 0, vy: 0, boost: 1, hero: true};
@@ -526,6 +527,7 @@ function walls(me, r, push) { // everything that never moves
 const CUTS = {short: ['Short and neat', 15], fade: ['Skin fade', 20], curly: ['Curls', 25], curls: ['Loose curls', 28], long: ['Long hair', 30], bob: ['Bob', 28], pony: ['Ponytail', 25], bun: ['Bun', 25], afro: ['Afro', 30], mohawk: ['Mohawk', 35], bald: ['Shaved bald', 10]};
 let bodyshop = null; /* bodyshop.js: customizing your car */ let hunting = null; /* hunting.js fills this in: the wild animals */ let net = null, cities = null, boss = null, towns = null, candelas = null, atlas = null, air = null, gore = null, settings = null, controls = null; // settings.js fills in the last one. gore.js fills this in: blood, and how bodies fall
 let tunes = null, studio = null, star = null, gigs = null; // tunes.js: the sound of the songs you write. studio.js: writing them. shows.js: playing them live. star.js: the music career with friends
+let bank = null; // bank.js fills this in: the Bank app on the phone
 let market = null; // market.js fills this in: Marketplace on the phone, and using what you buy there
 let wheelie = null; // wheelie.js fills this in: lifting the front wheel of a motorcycle
 let together = null; // together.js fills this in: the traffic and crashes you share with friends
@@ -743,10 +745,10 @@ function crime(amount) {
   if (!before && stars()) say('You are wanted', 'Police are on the way. Get out of their sight and stay hidden until the stars fade.', 6);
 }
 function clearHeat() { heat = 0; bust = 0; cops = []; seenAt = null; police?.clear(); }
-function caught(title, text, share) { rides?.drop(); me.fishing = null; campus?.reset(); boss?.stop(); cozy?.clear(); runover?.stop(); Object.assign(me, {flooded: false, towed: false, soak: 0}); phone?.reset(); // busted or shot: pay up and start again downtown
-  const fine = Math.round(save.cash * share); save.cash -= fine; if (race) endRace(); clearHeat(); rob = null; bullets = []; parked = null; health = 1; street?.fresh(); paint(me);
+function caught(title, text, share, most = Infinity) { rides?.drop(); me.fishing = null; campus?.reset(); boss?.stop(); cozy?.clear(); runover?.stop(); Object.assign(me, {flooded: false, towed: false, soak: 0}); phone?.reset(); // busted or shot: pay up and start again downtown
+  const fine = Math.min(most, Math.round(save.cash * share)); save.cash -= fine; if (race) endRace(); clearHeat(); rob = null; bullets = []; parked = null; health = 1; street?.fresh(); paint(me);
   inside = null; raid = false; const home = houseNear(me), at = home ? home.road : me.x > 32000 || me.y > SIZE ? {...nearCity(me).back, a: Math.PI / 2} : {x: 6450, y: 6130, a: 0};
-  Object.assign(me, {foot: false, gun: false, x: at.x, y: at.y, a: at.a, vx: 0, vy: 0, boost: 1}); say(title, `${text} It cost you $${fine}.`, 7); story?.caught(); torta?.caught();
+  Object.assign(me, {foot: false, gun: false, x: at.x, y: at.y, a: at.a, vx: 0, vy: 0, boost: 1}); say(title, `${text} ${fine ? `It cost you $${fine}.` : 'It cost you nothing this time.'}`, 7); story?.caught(); torta?.caught();
 }
 function arrest() { const had = save.weed; save.weed = 0; caught('Busted', had ? 'The police took all the weed you had on you.' : 'The police let you go with a fine.', .1); }
 const chaseRoute = (c, goal) => pathTo(c, goal).find(n => dist(n, c) > 150) || goal;
@@ -1482,6 +1484,7 @@ hud(); requestAnimationFrame(loop);
 <script src="singles.js"></script>
 <script src="torta.js"></script>
 <script src="market.js"></script>
+<script src="bank.js"></script>
 <script src="bars.js"></script>
 <script src="ambience.js"></script>
 <script src="tunes.js"></script>

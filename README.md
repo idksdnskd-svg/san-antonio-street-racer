@@ -62,6 +62,7 @@ A 3D open-world driving game that runs in the browser. Plain HTML and JavaScript
 - `play/clothes.js` and `play/clothes3d.js`: the clothes you can buy and wear, the catalogue, and the two clothing chains, Thread District and Crockett & Main. `clothes.js` lists every piece and remembers what you own. `clothes3d.js` draws the pieces, on people, on the racks and in the catalogue
 - `play/gym.js` and `play/gym3d.js`: Armadillo Gym in every city, and how much faster you run and harder you punch from lifting there. `cozy.js` runs the lifts
 - `play/market.js` and `play/market3d.js`: Marketplace on the phone, with its one-of-a-kind cars and the instruments, rides and gear you can really use. The cars are listed in `MARKET_CARS` in `vehicles.js`
+- `play/bank.js`: the Bank app on the phone, with a slider for how much to put in or take out. The balance is `save.bank` (`save.life.bank` in the story), and going down or getting arrested never touches it. What going down costs is `BILL` in `health.js`
 - `play/hunting.js` and `play/hunting3d.js`: the wild animals in the open country, shooting them, picking them up and selling them
 - `play/roadside.js` and `play/roadside3d.js`: the countryside along the freeways: real exits with frontage roads, shops and shopping centers, billboards, wind pumps and pump jacks
 - `play/sports.js` and `play/sports3d.js`: seeing your friends play sports: their moves, the balls they throw, hit and kick, who they play against, and their fishing lines

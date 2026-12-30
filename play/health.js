@@ -14,9 +14,10 @@ vitals = (() => {
     fill.style.width = lag.style.width = now + '%'; num.textContent = now; box.className = now <= LOW * 100 ? 'low' : now <= 50 ? 'half' : ''; box.setAttribute('aria-valuenow', now);
     if (up) fill.animate([{filter: 'brightness(1.7)'}, {filter: 'none'}], 700);
   }
+  const BILL = [.05, 250]; // what going down costs: a small share of the cash on you, and never more than this many dollars. Money in the bank is safe
   function tick() { // every frame, after everything that can hurt you
-    if (health <= 0) { const who = by; by = null; if (who && net?.on()) net.downed(who); else caught('You are down', 'You wake up with a hospital bill.', .2); } draw();
+    if (health <= 0) { const who = by; by = null; if (who && net?.on()) net.downed(who); else caught('You are down', 'You wake up with a hospital bill.', ...BILL); } draw();
   }
   function fresh(saved) { by = null; health = saved > 0 ? Math.min(1, saved) : 1; draw(); } // games saved before there was a bar start at full health
-  draw(); return {hurt, shot, tick, fresh};
+  draw(); return {hurt, shot, tick, fresh, BILL};
 })();
