@@ -89,7 +89,7 @@
   #chat{left:50%;bottom:150px;transform:translateX(-50%);width:min(440px,calc(100vw - 32px));display:flex;gap:8px;z-index:6} #chat input,#title input{flex:1;min-width:0;font:500 17px Barlow,sans-serif;color:#1c0b27;background:#fff;border:0;border-radius:10px;padding:10px 12px;min-height:44px}
   @media(max-width:480px){#online{left:16px;right:auto;top:200px;width:165px;grid-template-columns:1fr 1fr;gap:6px} #online button{font-size:14px;padding:4px;min-height:44px} #chatlog{left:16px;right:auto;top:252px} #chatlog p{justify-self:start}} @media(max-height:520px){#online{top:250px;grid-template-columns:1fr 1fr} #online button{min-height:36px;font-size:14px} #chatlog{right:210px;top:16px}}
   #title form{display:grid;gap:10px;margin:0} #title label{display:grid;gap:4px;font-size:15px} #title .pair{display:flex;gap:8px} #title .pair button{flex:none}
-</style><link rel="stylesheet" href="controls.css"><link rel="stylesheet" href="torta.css"><link rel="stylesheet" href="bodyshop.css"><link rel="stylesheet" href="studio.css">
+</style><link rel="stylesheet" href="controls.css"><link rel="stylesheet" href="torta.css"><link rel="stylesheet" href="bodyshop.css"><link rel="stylesheet" href="studio.css"><link rel="stylesheet" href="superstar.css">
 <link rel="stylesheet" href="life/life.css"><link rel="stylesheet" href="life/desk.css"></head><body>
 <canvas id="gl"></canvas><canvas id="game"></canvas><div id="shade"></div><canvas id="map" width="600" height="600" tabindex="0" role="button" aria-label="City map, press to enlarge"></canvas>
 <div id="ouch"></div><div id="life" role="meter" aria-label="Health" aria-valuemin="0" aria-valuemax="100"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21C5 15.5 2 12 2 8a5.5 5.5 0 0 1 10-3 5.5 5.5 0 0 1 10 3c0 4-3 7.5-10 13z"/></svg><div><i></i><i></i></div><b></b></div>
@@ -101,7 +101,7 @@
 <div id="online" hidden><button id="crowd">Players</button><button id="talkto">Chat (T)</button></div><div id="chatlog" aria-live="polite"></div><form class="panel" id="chat" hidden><input id="chatbox" maxlength="90" autocomplete="off" placeholder="Say something" aria-label="Chat message"><button>Send</button></form>
 <div id="cross" hidden></div><div id="reticle" hidden></div><div id="wheel" hidden><canvas aria-hidden="true"></canvas><div aria-live="polite"><b id="wheelname"></b><span id="wheelinfo"></span></div></div><div id="no3d" role="alert" hidden><b id="no3dname"></b><p id="no3dtext"></p><button id="again3d">Try again</button></div><button id="angle" class="touch" aria-label="Camera angle"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.500"/></svg></button><button id="full" class="touch" aria-label="Full screen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button><div id="stick" class="touch" aria-hidden="true"><div><i></i></div></div>
 <input type="file" id="songs" accept="audio/*" multiple hidden>
-<div id="bar"><div id="band" role="toolbar" aria-label="Play music" hidden></div><div id="hotbar" role="toolbar" aria-label="Your items" hidden></div><div><button id="race">Race (E)</button><button id="foot">Get out (F)</button><button id="gun" hidden>Draw gun (C)</button><button id="sit" hidden>Sit down (X)</button><button id="passer" hidden>Play quarterback (Q)</button><button class="touch" data-k="drift" id="shoot">Drift</button><button class="touch" data-k="jump" id="jump" hidden>Jump</button><button class="touch" id="aim" hidden>Aim</button><button class="touch" id="radio" hidden>Radio</button></div>
+<div id="bar"><div id="band" role="toolbar" aria-label="Play music" hidden></div><div id="hotbar" role="toolbar" aria-label="Your items" hidden></div><div><button id="race">Race (E)</button><button id="foot">Get out (F)</button><button id="gun" hidden>Draw gun (C)</button><button id="sit" hidden>Sit down (X)</button><button id="passer" hidden>Play football (Q)</button><button class="touch" data-k="drift" id="shoot">Drift</button><button class="touch" data-k="jump" id="jump" hidden>Jump</button><button class="touch" id="aim" hidden>Aim</button><button class="touch" id="radio" hidden>Radio</button></div>
   <div><button class="touch" data-k="left">Left</button><button class="touch" data-k="right">Right</button><button class="touch" data-k="boost" id="run">Boost</button>
   <button class="touch" data-k="down" id="down">Brake</button><button class="touch" data-k="up" id="up">Gas</button></div></div>
 <script src="vehicles.js"></script>
@@ -547,6 +547,8 @@ let sports = null; // sports.js fills this in: seeing your friends play sports
 let compete = null; // compete.js fills this in: competing with friends in shot put, discus and the track races
 let ambience = null; // ambience.js fills this in: the city and the wind around you, and your footsteps
 let festival = null; // festival.js fills this in: the Austin City Limits festival, its bands and its crowd
+let superstar = null; // superstar.js: your own football player, with skills, a look and a team
+let superleague = null; // superleague.js: the football league everybody shares, awards, the daily challenge and fame
 let quarterback = null; // quarterback.js: playing quarterback on any football field
 let versus = null; // versus.js: whole games against a friend, and watching a friend play
 let hoops = null; // hoops.js: playing basketball in any of the arenas
@@ -1363,7 +1365,7 @@ function loop(now) {
   if (wheel?.open() && !net?.on()) dt *= .25; // time slows down while you pick a gun
   const gap = Math.max(0, now - then) / 1000; then = now; controls?.tick(now); wheel?.tick(now); sights?.tick(now); clock += dt; frame++; save.played = (save.played || 0) + dt; if (title?.shown()) for (const c of traffic) drive(c, .016); // the city stays busy behind the main menu
   no3d(); if (!in3d()) { net?.tick(); star?.tick(0); last = now; if (frame % 6 === 0) hud(); return requestAnimationFrame(loop); } // still loading, or nothing to draw with
-  net?.tick(); together?.tick(dt); updateMe(dt); wheelie?.tick(dt); for (const c of traffic) if (c !== race?.foe) drive(c, dt); if (race) updateRace(dt); crash?.tick(dt); runover?.tick(dt); updatePeople(dt); hunting?.tick(dt); updateBullets(dt); updatePolice(dt); vitals?.tick(); updateRob(dt); updateJob(dt); boss?.tick(dt); cities?.tick(dt); football?.tick(dt); festival?.tick(dt); campus?.tick(dt); schools?.tick(dt); athletics?.tick(dt); versus?.tick(); pro?.tick(dt); cozy?.tick(dt); phone?.tick(dt); market?.tick(dt); torta?.tick(dt); story?.tick(dt); street?.tick(dt); boats?.tick(dt); gore?.tick(dt); air?.tick(dt); pack?.tick(); towns?.tick(dt); sports?.tick(); star?.tick(dt); compete?.tick(dt); engineSound(); updateRadio(); ambience?.tick(dt); almanac?.tick(dt, gap);
+  net?.tick(); together?.tick(dt); updateMe(dt); wheelie?.tick(dt); for (const c of traffic) if (c !== race?.foe) drive(c, dt); if (race) updateRace(dt); crash?.tick(dt); runover?.tick(dt); updatePeople(dt); hunting?.tick(dt); updateBullets(dt); updatePolice(dt); vitals?.tick(); updateRob(dt); updateJob(dt); boss?.tick(dt); cities?.tick(dt); football?.tick(dt); festival?.tick(dt); campus?.tick(dt); schools?.tick(dt); athletics?.tick(dt); versus?.tick(); pro?.tick(dt); superleague?.tick(); cozy?.tick(dt); phone?.tick(dt); market?.tick(dt); torta?.tick(dt); story?.tick(dt); street?.tick(dt); boats?.tick(dt); gore?.tick(dt); air?.tick(dt); pack?.tick(); towns?.tick(dt); sports?.tick(); star?.tick(dt); compete?.tick(dt); engineSound(); updateRadio(); ambience?.tick(dt); almanac?.tick(dt, gap);
   if (inside) view3d.room(dt); else view3d.render(dt); quarterback?.draw(); hoops?.draw(); story?.draw(); phone?.frame($('gl')); view3d.watch(); steady(now - last); last = now;
   { const f = me.fishing?.stage === 'reel' && me.fishing; $('reel').hidden = !f; if (f) { $('load').style.width = f.load * 100 + '%'; $('load').className = f.load > .7 ? 'hot' : ''; $('won').style.width = f.won * 100 + '%'; } }
   if (frame % 12 === 0) renderMap(); if (frame % 6 === 0) hud();
@@ -1425,6 +1427,8 @@ hud(); requestAnimationFrame(loop);
 <script src="rides.js"></script>
 <script src="sports.js"></script>
 <script src="compete.js"></script>
+<script src="superstar.js"></script>
+<script src="superleague.js"></script>
 <script src="pro.js"></script>
 <script src="versus.js"></script>
 <script src="runover.js"></script>
@@ -1496,6 +1500,7 @@ hud(); requestAnimationFrame(loop);
 <script src="bikes3d.js"></script>
 <script src="people.js"></script>
 <script src="squad3d.js"></script>
+<script src="footballer3d.js"></script>
 <script src="clothes3d.js"></script>
 <script src="seat3d.js"></script>
 <script src="gym3d.js"></script>
