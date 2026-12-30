@@ -9,3 +9,4 @@
 @media(max-width:620px){.skill{grid-template-columns:minmax(0,1fr) 36px 104px;gap:4px 9px} .skill span{font-size:13px} .skill>b{font-size:23px} .skill button{font-size:14px}}
 @media(max-height:520px) and (orientation:landscape){.ovr span{font-size:13px} .locker small{margin:8px 0}}
 .racks:has(.locker) .mirror{background:linear-gradient(#2c3e52,#8296a8)}
+@media(orientation:portrait){body.touchmode:not(.padmode) #qb>p{bottom:250px}}
