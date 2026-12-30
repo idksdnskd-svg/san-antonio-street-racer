@@ -30,11 +30,13 @@ const frontage = (() => {
   const inWay = (p, q = 0) => close(p).some(o => segDist(p, {a: o.i, b: o.e}) < 23 + q || Math.hypot(p.x - o.e.x, p.y - o.e.y) < 44 + q), blocked = (l, p) => l.way && segDist(p, l.way) < 42; // blocked: a parking space that the driveway runs through
   for (let i = lotCars.length - 1; i >= 0; i--) { const c = lotCars[i]; if (LOTS.some(l => Math.abs(l.x - c.x) < l.w && Math.abs(l.y - c.y) < l.h && l.keep && blocked(l, c))) lotCars.splice(i, 1); }
 
+  // The view of a shop from its road: nothing tall stands between the door, the sign and you
+  const faces = p => SHOPS.some(q => { if (q.type === 'weed' || Math.abs(q.x - p.x) > 260 || Math.abs(q.y - p.y) > 260) return false; const o = inward(q, p), u = Math.abs(o.x - q.x), v = o.y - q.y; return v > -4 && v < 190 && u < Math.min(SHOP_HALF(q) * .72, 84); });
   // ---------- Street lights: along the road to the first clear spot, or gone when there is none ----------
-  const bad = p => inWay(p, 12) || onLot(p, 6) || solid(p, 9) || roads.some(s => within(p, s, s.w / 2 + 10)) || inRiver(p) || inLake(p);
+  const bad = p => inWay(p, 12) || faces(p) || onLot(p, 6) || solid(p, 9) || roads.some(s => within(p, s, s.w / 2 + 10)) || inRiver(p) || inLake(p);
   for (let i = LAMPS.length - 1; i >= 0; i--) {
     const l = LAMPS[i]; if (!bad(l)) continue; const ux = -l.dy / 34, uy = l.dx / 34, by = [30, -30, 60, -60, 90, -90, 120, -120].find(d => { const p = {x: l.x + ux * d, y: l.y + uy * d}; return !bad(p) && !LAMPS.some(o => o !== l && dist(o, p) < 150); });
     if (by) { l.x += ux * by; l.y += uy * by; } else LAMPS.splice(i, 1);
   }
-  return {entries, inWay, blocked, solid, close};
+  return {entries, inWay, blocked, solid, close, faces};
 })();

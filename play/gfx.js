@@ -92,6 +92,78 @@ varying vec3 vFace; float pane = 0.; vec3 roomGlow = vec3(0.);
 #endif
   }
 #endif`);
+  // SHOP: a big window with the place behind it, worked out from the direction you look in. 0 sells goods, 1 is a lobby, 2 is a place to eat. CLAD: walls of brick, block, boards or scored stucco. Both are measured in the world, so no wall needs a picture of its own
+  add('uv_pars_fragment', `#if defined(SHOP) || defined(CLAD)
+vec3 shopGlow = vec3(0.); vec3 tilt = vec3(0.);
+float dice(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+#endif
+#ifdef SHOP
+uniform float late;
+vec3 goods(vec2 p, float seed) { float r = dice(p + seed); vec3 c = r < .2 ? vec3(.62, .1, .07) : r < .38 ? vec3(.75, .5, .08) : r < .55 ? vec3(.1, .26, .48) : r < .7 ? vec3(.16, .38, .15) : r < .86 ? vec3(.7, .66, .56) : vec3(.36, .17, .08); return c * (.6 + .5 * dice(p.yx + seed + 9.)); }
+#endif`);
+  add('metalnessmap_fragment', `#ifdef SHOP
+#ifdef PAINTED
+  float glassy = smoothstep(.36, .2, roughnessFactor);
+#else
+  float glassy = 1.;
+#endif
+  if (glassy > .01) { vec3 far = vGrime - cameraPosition, d = normalize(far), n = normalize(inverseTransformDirection(normalize(vNormal), viewMatrix)); n = normalize(vec3(n.x, 0., n.z) + 1e-5); vec3 right = vec3(n.z, 0., -n.x);
+    float x0 = dot(vGrime, right), y0 = vGrime.y, H = 41., D = 46., up = d.y, in1 = max(.03, -dot(d, n)), side = dot(d, right); bool high = y0 > 62.; if (high) { y0 = mod(y0, 40.); H = 40.; } y0 = clamp(y0, .5, H - .5);
+    float seed = floor(dot(vGrime, n) / 9.) * 7.; float kz = D / in1, ky = (up > 0. ? H - y0 : -y0) / (abs(up) < .001 ? .001 * (up > 0. ? 1. : -1.) : up), k = min(kz, ky), fade = 1. - smoothstep(500., 1300., length(far)); vec2 b = vec2(x0 + side * k, y0 + up * k); float deep = in1 * k; vec3 c;
+    vec2 tube = abs(vec2(fract(b.x / 34.) - .5, fract(deep / 18.) - .5)); float lamp = step(kz, ky) > .5 || up < 0. ? 0. : step(tube.x, .34) * step(tube.y, .13);
+#if SHOP == 0
+    if (k == kz) { c = vec3(.5, .47, .41); if (!high && b.y < 31.) { float row = floor(b.y / 7.5), a = fract(b.y / 7.5), col = floor(b.x / 3.4 + row * .37); c = a < .1 ? vec3(.55) : a < .82 - .3 * dice(vec2(col, row)) ? goods(vec2(col, row), seed) : vec3(.07); if (dice(vec2(floor(b.x / 30.), 3.)) < .4) c = mix(vec3(.55, .7, .78), c, .5) + .12; } }
+    else c = up > 0. ? vec3(.62) : mix(vec3(.42, .41, .38), vec3(.5, .49, .46), step(.5, fract(floor(b.x / 9.) * .5 + floor(deep / 9.) * .5)));
+    if (!high) { float kg = 19. / in1; vec2 g = vec2(x0 + side * kg, y0 + up * kg); if (kg < k && g.y > 0. && g.y < 19. && fract(g.x / 46. + seed * .13) < .74) { float row = floor(g.y / 6.4), a = fract(g.y / 6.4), col = floor(g.x / 2.9 + row * .4); c = a < .13 ? vec3(.62) : a < .86 - .25 * dice(vec2(col, row + 7.)) ? goods(vec2(col, row), seed + 4.) : vec3(.1); lamp = 0.; } }
+#elif SHOP == 1
+    if (k == kz) { c = mix(vec3(.46, .4, .32), vec3(.38, .41, .42), step(.5, dice(vec2(seed, 2.)))); float cell = floor(b.x / 38.), u = fract(b.x / 38.); if (b.y < 13. + 4. * dice(vec2(cell, 1.)) && u > .16 && u < .7) c = mix(vec3(.16, .1, .07), vec3(.12, .19, .22), step(.5, dice(vec2(cell, 5.)))); if (b.y > 19. && b.y < 31. && u > .28 && u < .58) c = goods(vec2(cell, 8.), seed) * .8; if (b.y < 3.) c *= .5; }
+    else c = up > 0. ? vec3(.62) : vec3(.3, .2, .13) * (.8 + .3 * dice(vec2(floor(b.x / 5.), 1.)));
+    { float kg = 14. / in1; vec2 g = vec2(x0 + side * kg, y0 + up * kg); float cell = floor(g.x / 52. + .3), u = fract(g.x / 52. + .3) * 52.; if (kg < k && dice(vec2(cell, seed)) > .35 && g.y < 19. && length(vec2((u - 14.) / 6.5, (g.y - 13.) / 7.)) < .8 + .3 * dice(floor(g * 1.3))) { c = vec3(.09, .2, .06) * (.6 + dice(floor(g * 1.6))); lamp = 0.; } else if (kg < k && dice(vec2(cell, seed)) > .35 && g.y < 6. && abs(u - 14.) < 3.6) { c = vec3(.5, .26, .15); lamp = 0.; } }
+#else
+    if (k == kz) { c = mix(vec3(.44, .2, .11), vec3(.42, .33, .2), step(.5, dice(vec2(seed, 2.)))); if (b.y < 15.) c = vec3(.2, .1, .05) * (.8 + .3 * dice(vec2(floor(b.x / 3.), 4.))); float a = fract(b.y / 7.); if (b.y > 16. && b.y < 30. && fract(b.x / 58.) < .6) c = a < .12 ? vec3(.24, .13, .06) : a < .7 && fract(b.x / 2.6) < .6 ? goods(vec2(floor(b.x / 2.6), floor(b.y / 7.)), seed) * .8 : c * .6; }
+    else c = up > 0. ? vec3(.34, .27, .2) : mix(vec3(.4, .16, .09), vec3(.46, .2, .12), step(.5, fract(floor(b.x / 8.) * .5 + floor(deep / 8.) * .5)));
+    lamp = 0.; { float kg = 17. / in1; vec2 g = vec2(x0 + side * kg, y0 + up * kg); float u = (fract(g.x / 34.) - .5) * 34.; if (kg < k && (abs(g.y - 12.) < .8 && abs(u) < 8. || g.y < 12. && abs(u) < .8 || g.y < 17. && abs(abs(u) - 11.) < .7 || abs(g.y - 7.6) < .7 && abs(abs(u) - 9.) < 2.6)) c = vec3(.16, .08, .04); if (kg < k && g.y > 27. && abs(u) < .3) c = vec3(.05); if (kg < k && length(vec2(u, (g.y - 27.) * 1.2)) < 3.2) lamp = 1.; }
+#endif
+    c *= (1. - .4 * deep / D) * (.75 + .25 * b.y / H); if (high) lamp *= .5; float open = .95 + .15 * late;
+    shopGlow = (c * vec3(1., .88, .7) * open + vec3(1., .88, .68) * lamp * (1.3 + .3 * late)) * glassy * mix(.8, 1., fade); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.03, .035, .037), glassy); roughnessFactor = mix(roughnessFactor, .06, glassy); metalnessFactor = mix(metalnessFactor, .5, glassy); }
+#endif
+#ifdef CLAD
+  { vec3 n = normalize(inverseTransformDirection(normalize(vNormal), viewMatrix)); if (abs(n.y) < .5) { vec3 right = vec3(n.z, 0., -n.x); vec2 p = vec2(dot(vGrime, right), vGrime.y);
+#if CLAD == 0
+    vec2 size = vec2(8.4, 2.9);
+#elif CLAD == 1
+    vec2 size = vec2(17., 8.);
+#elif CLAD == 2
+    vec2 size = vec2(400., 5.);
+#else
+    vec2 size = vec2(52., 34.);
+#endif
+    vec2 q = p / size; float row = floor(q.y);
+#if CLAD < 2
+    q.x += mod(row, 2.) * .5;
+#endif
+    vec2 soft = fwidth(p) * 1.2 + .22, f = fract(q), e = (.5 - abs(f - .5)) * size; float clear = 1. - smoothstep(.25, .6, max(fwidth(q.x), fwidth(q.y))), chance = dice(vec2(floor(q.x), row));
+    vec2 seam = 1. - smoothstep(vec2(.1), vec2(.1) + soft, e);
+#if CLAD == 0
+    diffuseColor.rgb *= mix(1., .8 + .4 * chance, clear); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.4, .37, .33), max(seam.x, seam.y) * .7 * clear);
+#elif CLAD == 1
+    diffuseColor.rgb *= mix(1., .93 + .12 * chance, clear) * (1. - .28 * max(seam.x, seam.y) * clear);
+#elif CLAD == 2
+    diffuseColor.rgb *= mix(1., mix(.62, 1., smoothstep(0., .16, 1. - f.y)) * (.96 + .08 * dice(vec2(row, 3.))), clear); tilt = vec3(0., -.16, 0.) * clear;
+#else
+    diffuseColor.rgb *= 1. - .3 * max(seam.x, seam.y) * clear; diffuseColor.rgb *= .96 + .08 * dice(floor(p * 1.4));
+#endif
+#if CLAD != 2
+    tilt = (right * seam.x * sign(f.x - .5) + vec3(0., 1., 0.) * seam.y * sign(f.y - .5)) * .5 * clear;
+#endif
+  } }
+#endif`);
+  add('normal_fragment_maps', `#ifdef CLAD
+  normal = normalize(normal + mat3(viewMatrix) * tilt);
+#endif`);
+  add('emissivemap_fragment', `#ifdef SHOP
+  totalEmissiveRadiance = totalEmissiveRadiance * (1. - glassy) + shopGlow;
+#endif`);
   add('uv_pars_vertex', '#ifdef GRIME\nvarying vec3 vGrime;\n#endif\n#ifdef LANES\nattribute vec2 lane; varying vec2 vLane;\n#endif'); add('begin_vertex', '#ifdef LANES\nvLane = lane;\n#endif'); add('project_vertex', '#ifdef GRIME\n#ifdef USE_INSTANCING\nvGrime = (modelMatrix * instanceMatrix * vec4(transformed, 1.)).xyz;\n#else\nvGrime = (modelMatrix * vec4(transformed, 1.)).xyz;\n#endif\n#endif');
   add('uv_pars_fragment', `#ifdef GRIME
 varying vec3 vGrime; uniform sampler2D grimeMap; uniform vec2 wetness;
@@ -208,6 +280,8 @@ float relief(vec3 p) {
   }
   S.lights_fragment_begin = S.lights_fragment_begin.replace(/(getPointDirectLightIrradiance\([^;]*;[\s\S]*?)RE_Direct\(/, '$1if (directLight.visible) RE_Direct(').replace(/(getSpotDirectLightIrradiance\([^;]*;[\s\S]*?)RE_Direct\(/, '$1if (directLight.visible) RE_Direct(');
   const late = {value: 0}, rooms = (m, office, [a, b, w, h]) => { m.defines.HOLE = `vec4(${[a / 128, 1 - (b + h) / 128, (a + w) / 128, 1 - b / 128].map(n => n.toFixed(4)).join()})`; m.defines.GRIME = ''; m.defines.WINDOWS = ''; m.defines.PANES = ''; if (office) m.defines.OFFICE = ''; m.onBeforeCompile = s => { s.uniforms.late = late; }; return m; };
+  const shop = (m, kind, painted) => { m.defines.GRIME = ''; m.defines.SHOP = kind; if (painted) m.defines.PAINTED = ''; m.onBeforeCompile = s => { s.uniforms.late = late; }; m.customProgramCacheKey = () => 'shop' + kind; return m; };
+  const CLADS = {}, clad = kind => CLADS[kind] ||= (() => { const m = new Matte({vertexColors: true}); m.plain = false; m.defines.CLAD = ['brick', 'block', 'boards', 'stucco'].indexOf(kind); return m; })();
   const T = {...THREE, MeshLambertMaterial: Matte, MeshPhongMaterial: Glossy};
 
   // ---------- Noise and surface textures ----------
@@ -377,5 +451,5 @@ float relief(vec3 p) {
       sorted.forEach((p, i) => { const t = 1 - p.life / p.full, soft = p.soft ?? .75, size = p.soft ? 7 + 30 * Math.sqrt(t) : 8 + t * 22; p.roll ??= Math.random() * 6.3; at.setXYZW(i, p.x, 5 + t * (p.soft ? 20 : 36), p.y, size); c.set(p.color); dye.setXYZW(i, c.r, c.g, c.b, soft * Math.min(1, t * 9 + .25) * (1 - t) ** 1.4); roll.setX(i, p.roll + t * .9 * (p.roll > 3 ? 1 : -1)); });
       geo.instanceCount = sorted.length; for (const [a, k] of [[at, 4], [dye, 4], [roll, 1]]) { a.updateRange.count = sorted.length * k; a.needsUpdate = true; } mesh.material.uniforms.light.value.copy(sun.color).multiplyScalar(sun.intensity * .55); mesh.material.uniforms.sky.value.copy(hemi.color).multiplyScalar(hemi.intensity * .62); }}; }
 
-  return {T, wetness, bark, wind, worn, smoke, rubber, late, rooms, detail, pack, settle, ground, asphalt, concrete, waterNormal, makeSky, reflections, film, HEAD, HAIRCAP, HAIR: hairShape, mould, headPoint, CROWN, CROWNLET, TRUNK, TUFT, leafMat, grassMat, leafShadow, step, lerp, tex};
+  return {T, wetness, bark, wind, worn, smoke, rubber, late, rooms, shop, clad, detail, pack, settle, ground, asphalt, concrete, waterNormal, makeSky, reflections, film, HEAD, HAIRCAP, HAIR: hairShape, mould, headPoint, CROWN, CROWNLET, TRUNK, TUFT, leafMat, grassMat, leafShadow, step, lerp, tex};
 })();
