@@ -29,11 +29,14 @@ pro = (() => {
   const why = () => atlas.why() || (campus.busy() || boss?.busy() || towns?.running() || street?.busy() || runover?.busy() || torta?.talking() || compete?.busy() || me.boat || me.swim ? 'Finish what you are doing first.' : '');
   function free() { const no = why(); if (no) say('Not right now', no, 4); return !no; }
   function onFoot() { if (me.foot) return true; me.vx = me.vy = 0; footKey(); street?.reset(); return me.foot; }
-  function visit(v, ready, run) { // v: {key, mark, name}, a room. run starts it as soon as ready() says so
-    if (!free()) return false; versus?.unwatch(); closeMenu(); phone?.close(); if (inside?.kind !== v.key) { if (inside) leaveRoom(); if (!onFoot()) return false; atlas.go({name: v.name, x: v.mark.x, y: v.mark.y, at: v.mark}); enter(v.mark, v.key, v.name); } if (cozy?.busy()) cozy.clear(); me.gun = false; wait = {key: v.key, ready, run, until: clock + 12}; return true;
+  function visit(v, ready, run) { // v: {key, mark, name}, a room, or a stadium without a roof. run starts it as soon as ready() says so
+    const f = football.fields.find(f => f.key === v.key); if (f && !f.hall) return outdoors(f, ready, run); if (!free()) return false; versus?.unwatch(); closeMenu(); phone?.close(); if (inside?.kind !== v.key) { if (inside) leaveRoom(); if (!onFoot()) return false; atlas.go({name: v.name, x: v.mark.x, y: v.mark.y, at: v.mark}); enter(v.mark, v.key, v.name); } if (cozy?.busy()) cozy.clear(); me.gun = false; wait = {key: v.key, ready, run, until: clock + 12}; return true;
   }
   function travel(f, run) { // to any football field or arena, for versus.js. f: an entry of football.fields
-    const ready = () => football.field() === f && football.canPlay(!!f.court), mark = f.hall && LANDMARKS[+f.key.slice(5)]; if (mark) return visit({key: f.key, mark, name: f.name}, ready, run); if (!free()) return false; versus?.unwatch(); closeMenu(); phone?.close(); if (inside) leaveRoom(); if (!onFoot()) return false; const at = {x: f.x - 90, y: f.y + 150}; if (football.field() !== f) atlas.go({name: f.name, ...at, foot: at}); if (cozy?.busy()) cozy.clear(); me.gun = false; wait = {key: null, ready, run, until: clock + 12}; return true;
+    const ready = () => football.field() === f && football.canPlay(!!f.court), mark = f.hall && LANDMARKS[+f.key.slice(5)]; return mark ? visit({key: f.key, mark, name: f.name}, ready, run) : outdoors(f, ready, run);
+  }
+  function outdoors(f, ready, run) { // these have no room to walk into: you stand on the sideline
+    if (!free()) return false; versus?.unwatch(); closeMenu(); phone?.close(); if (inside) leaveRoom(); if (!onFoot()) return false; const at = {x: f.x - 90, y: f.y + 150}; if (football.field() !== f) atlas.go({name: f.name, ...at, foot: at}); if (cozy?.busy()) cozy.clear(); me.gun = false; wait = {key: null, ready, run, until: clock + 12}; return true;
   }
   function field(key, o) { // a track or a throwing ring. key: run100, jump and so on
     if (!free()) return false; closeMenu(); phone?.close(); if (inside) leaveRoom(); if (!onFoot()) return false; const run = key.startsWith('run'), pro1 = o.at === 'pro' || key === 'run110' || key === 'jump', q = [...campus.spots, ...campus.proSpots].find(q => q.name === (key === 'jump' ? 'Long jump' : key === 'shot' ? 'Shot put' : pro1 ? 'Pro track' : 'Track'));
