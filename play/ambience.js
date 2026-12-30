@@ -16,10 +16,11 @@ ambience = (() => {
     const loop = (buffer, to, from = 0, rate = 1) => { const n = c.createBufferSource(); n.buffer = buffer; n.loop = true; n.playbackRate.value = rate; n.connect(to); n.start(0, from); return n; };
     const level = gain(0, au.fx), glass = filter('lowpass', 18000, level), deep = noise(9, .06), pale = noise(7, .5); // glass: closed windows and walls take the top off everything outside
     const far = gain(1, filter('lowpass', 1500, glass)), echo = c.createDelay(1), again = gain(.28, echo); echo.delayTime.value = .23; echo.connect(again); again.connect(far); // far: what comes from a few blocks away, with the buildings answering
-    const roll = gain(0, glass), gusts = [-.6, .6].map((p, i) => { const g = gain(0, side(p, glass)), f = filter('bandpass', 320, g, .6); loop(pale, f, i * 3.1, i ? .93 : 1); return {g, f}; }), grass = gain(0, glass), talk = gain(0, glass);
+    const roll = gain(0, glass), gusts = [-.6, .6].map((p, i) => { const g = gain(0, side(p, glass)), f = filter('bandpass', 320, g, .6); loop(pale, f, i * 3.1, i ? .93 : 1); return {g, f}; }), grass = gain(0, glass), talk = gain(0, glass), wash = gain(0, glass), patter = gain(0, level); // wash: rain on the street. patter: drops on the roof over your head
     loop(deep, filter('lowpass', 420, roll)); loop(deep, filter('bandpass', 95, gain(1.5, roll), .8), 4, .8); loop(pale, filter('highpass', 2600, grass), 2); const voices = [520, 760, 1150].map((hz, i) => { const g = gain(.3, talk); loop(pale, filter('bandpass', hz, g, 3), i * 2, .9 + i * .07); return g; });
+    loop(pale, filter('highpass', 900, filter('lowpass', 7600, wash)), 1.3, 1.15); loop(pale, filter('bandpass', 1500, patter, .5), 3.3, .7);
     const cars = Array.from({length: CARS}, (_, i) => { const p = side(0, glass), g = gain(0, p), tyres = filter('bandpass', 700, gain(1, g), .5), hum = gain(.1, g), o = c.createOscillator(); loop(pale, tyres, i * 1.7); o.type = 'sawtooth'; o.frequency.value = 60; const dull = filter('lowpass', 210, hum); o.connect(dull); o.start(); return {car: null, g, p, tyres, o, quiet: 0}; });
-    kit = {ctx: c, level, glass, far, echo, roll, gusts, grass, talk, voices, cars, gust: .5, blow: 0};
+    kit = {ctx: c, level, glass, far, echo, roll, gusts, grass, talk, wash, patter, voices, cars, gust: .5, blow: 0};
   }
 
   // ---------- Where you are ----------
@@ -54,6 +55,7 @@ ambience = (() => {
     const riding = aboard(), boat = !!me.boat, open = riding && isBike(me.ride?.m || me), muffled = inside || (riding && !open), quiet = off();
     soft(kit.level.gain, quiet ? 0 : inside ? inside.room.arena ? 0 : ROOM : riding ? open ? BIKE : CAR : boat ? BIKE : LOUD * (festival?.on() ? .35 : 1), quiet ? .1 : .3); soft(kit.glass.frequency, muffled ? inside ? 600 : 900 : 18000, .2); if (quiet || inside?.room.arena) return;
     survey(); const day = .45 + .55 * (save.time > 6 && save.time < 21 ? 1 : 0), down = me.under ? .6 : 1; soft(kit.roll.gain, (.2 * city + .08 * town + .025 * wild) * day * down, 1.2);
+    { const {rain} = weather.now(), roof = inside || (riding && !open); soft(kit.wash.gain, me.under ? 0 : .34 * rain * (muffled ? 2.2 : 1), .5); soft(kit.patter.gain, roof ? rain * (inside ? .5 : .55) : 0, .4); }
     if ((kit.blow -= dt) < 0) { kit.blow = 1.8 + rand(3.5); kit.gust = .3 + rand(.7); } const wind = (wild + .4 * town + .1 * city) * down; // gusts come and go
     kit.gusts.forEach(({g, f}, i) => { const v = kit.gust * (i ? .85 : 1); soft(g.gain, .5 * wind * (.35 + .65 * v), 1.1 + i * .5); soft(f.frequency, 230 + 330 * v, 1.3 + i * .4); }); soft(kit.grass.gain, .035 * wild * kit.gust, 1);
     const crowd = inside ? 0 : people.reduce((n, p) => n + (p.down ? 0 : clamp(1 - dist(p, me) / 330, 0, 1)), 0); soft(kit.talk.gain, Math.min(.16, crowd * .035) * (city + town), .6); for (const v of kit.voices) if (Math.random() < .55) soft(v.gain, Math.random() < .3 ? .05 : .25 + rand(.75), .05);
@@ -81,6 +83,8 @@ ambience = (() => {
     const was = count, now = count = me.step || 0, far = Math.abs(now - was); if (!dt || !me.foot || !au || far > 1.5 || far < .002 || me.swim || me.boat || me.hop || me.sit || me.lie || me.hidden || me.fishing || market?.rolling() || runover?.busy() || air?.busy() || beat(was) === beat(now)) return; step(far / dt > 11);
   }
 
+  function thunder(after) { if (!kit || !au || au.ctx.state !== 'running' || off()) return; const t = au.ctx.currentTime + after, o = place(null, .5); for (const [at, v, len, hz] of [[0, .5, .5, 420], [.12, .55, 1.6, 190], [.7, .4, 2.6, 120]]) hiss(o, t + at, v, len, 'lowpass', hz); }
+
   let wait = 0; function tick(dt) { feet(dt); if ((wait += Math.max(dt, .016)) < .1) return; mix(wait); wait = 0; } // every frame
-  return {tick, ground, around: () => ({city, town, wild})};
+  return {tick, thunder, ground, around: () => ({city, town, wild})};
 })();

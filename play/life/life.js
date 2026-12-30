@@ -73,7 +73,7 @@ story = (() => {
   // ---------- Places in the story, and the people standing in them ----------
   const placeOf = p => typeof p === 'string' ? PLACES[p] : p, bodies = new Map(), body = id => { if (!bodies.has(id)) bodies.set(id, person(id)); return bodies.get(id); };
   const inRoom = p => !!inside && (p.shop ? inside.place === p.shop : p.room ? inside.kind === p.room : false), indoors = p => !!(p.shop || p.room);
-  const outsideOf = p => p.shop && p.door ? p.door : p.shop ? {x: p.shop.x, y: p.shop.y + 25} : p.door ? p.door : {x: p.x, y: p.y};
+  const outsideOf = p => p.shop && p.door ? p.door : p.shop ? outward(p.shop, 0, 25) : p.door ? p.door : {x: p.x, y: p.y};
   function goalAt(p, r) { // where the orange line should lead for this place
     if (!p || inside) return null; const at = outsideOf(p); return !me.foot && p.shop?.road ? {x: p.shop.road.x, y: p.shop.road.y, r: 95} : {...at, r: r || (indoors(p) ? 50 : 90)};
   }

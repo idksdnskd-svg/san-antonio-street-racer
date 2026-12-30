@@ -4,7 +4,7 @@
 // It loads right after the city is built, so everything that loads later (parking lots, lamps, the map, the 3D view) already knows these places
 const roadside = (() => {
   const WIDE_FRONT = 84, WIDE_RAMP = 54, WIDE_DRIVE = 50, GAP = 26;
-  const like = brand => { const {x, y, road, name, late, ...rest} = SHOPS.find(p => p.brand === brand); return name => ({...rest, name: name || brand}); };
+  const like = brand => { const {x, y, road, name, late, turn, ...rest} = SHOPS.find(p => p.brand === brand); return name => ({...rest, name: name || brand}); };
   const heb = like('H-E-B'), target = like('Target'), walmart = like('Walmart'), dollar = like('Dollar General'), panera = like('Panera Bread'), jersey = like("Jersey Mike's"), valero = like('Valero'), pumps = like('Gas');
   const gas = (name, sign) => ({...pumps(name), sign, wall: '#f3efe6'}), cafe = (name, wall, shade, sign) => ({type: 'diner', name, wall, shade, sign}), corner = (name, wall, shade, sign) => ({type: 'store', name, wall, shade, sign});
   // road, from, to, how far along, exit number, town, street, name on the big sign, shops from left to right, extras
@@ -53,7 +53,7 @@ const roadside = (() => {
   }
   const roadBetween = (a, b) => segs.find(s => (s.a === a && s.b === b) || (s.a === b && s.b === a));
   const along = (s, step = 60) => { const n = Math.max(1, Math.ceil(dist(s.a, s.b) / step)); return Array.from({length: n + 1}, (_, i) => ({x: s.a.x + (s.b.x - s.a.x) * i / n, y: s.a.y + (s.b.y - s.a.y) * i / n})); };
-  const shopIn = (p, q) => SHOPS.some(k => Math.abs(k.x - p.x) < SHOP_HALF(k) + q && p.y > k.y - 95 - q && p.y < k.y + (k.gas ? 175 : 45) + q);
+  const shopIn = (p, q) => SHOPS.some(k => { const v = inward(k, p); return Math.abs(k.x - v.x) < SHOP_HALF(k) + q && v.y > k.y - 95 - q && v.y < k.y + (k.gas ? 175 : 45) + q; });
   const wild = (p, q, own) => !offMap(p, 60 + q) && !onRunway(p, 120) && !inYard(p, 60) && fromShore(p) > 90 + q && !riverSegs.some(s => within(p, s, 100 + q)) && !segs.some(s => s !== own && within(p, s, s.w / 2 + 40 + q)) && !LANDMARKS.some(k => Math.hypot(k.x - p.x, k.y - 30 - p.y) < 190 + q) && !shopIn(p, q) && !onLot(p, q) && !(p.x > CAMPUS.x0 - 90 && p.x < CAMPUS.x1 + 90 && p.y > CAMPUS.y0 - 90 && p.y < CAMPUS.y1 + 90) && !TOWNS.some(k => p.x > k.x0 - 380 && p.x < k.x1 + 380 && p.y > k.rows[0] - 200 && p.y < k.rows[1] + 200);
   const covers = (site, p, q = 0) => (p.x > site.pad.x0 - q && p.x < site.pad.x1 + q && p.y > site.pad.y0 - q && p.y < site.pad.y1 + q) || (site.tall && Math.hypot(p.x - site.tall.x, p.y - site.tall.y) < 95 + q) || site.roads.some(s => within(p, s, s.w / 2 + q));
   function clear(site) {

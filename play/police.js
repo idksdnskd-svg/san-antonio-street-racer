@@ -10,7 +10,7 @@ police = (() => {
   const indoors = () => !!inside || !!(street?.gate() && street.busy()); // in a building, or still coming out of its door
   const manned = c => c.crew > 0 || ours(c).length > 0; // is anybody left to drive this car
   const wet = p => !roadAt(p) && inRiver(p);
-  const solid = (x, y, r = 0) => near9({x, y}).some(b => Math.abs(b.x - x) < b.w + r && Math.abs(b.y - y) < b.d + r) || LANDMARKS.some(l => Math.hypot(l.x - x, l.y - 30 - y) < 110 + r) || SHOPS.some(s => s.type !== 'weed' && Math.abs(s.x - x) < SHOP_HALF(s) + r && y > s.y - 76 - r && y < s.y - 2 + r);
+  const solid = (x, y, r = 0) => near9({x, y}).some(b => { const q = inward(b, {x, y}); return Math.abs(b.x - q.x) < b.w + r && Math.abs(b.y - q.y) < b.d + r; }) || LANDMARKS.some(l => Math.hypot(l.x - x, l.y - 30 - y) < 110 + r) || SHOPS.some(s => { const q = inward(s, {x, y}); return s.type !== 'weed' && Math.abs(s.x - q.x) < SHOP_HALF(s) + r && q.y > s.y - 76 - r && q.y < s.y - 2 + r; });
   function clearShot(p, q) { const d = dist(p, q), n = Math.ceil(d / 14); if ([...traffic, ...RIVALS, ...cops].some(c => Math.abs(c.x - p.x) < d + 24 && Math.abs(c.y - p.y) < d + 24 && segDist(c, {a: p, b: q}) < 22)) return false; for (let i = 1; i < n; i++) { const x = p.x + (q.x - p.x) * i / n, y = p.y + (q.y - p.y) * i / n; if (solidAt(x, y) || solid(x, y)) return false; } return true; } // cars are cover, and solidAt is whatever else stops a bullet
   const beside = (c, side, out) => ({x: c.x + Math.cos(c.a) * 2 + Math.sin(c.a) * out * side, y: c.y + Math.sin(c.a) * 2 - Math.cos(c.a) * out * side}); // side 1 is the driver's
 

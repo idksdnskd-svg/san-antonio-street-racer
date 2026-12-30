@@ -8,6 +8,10 @@ A 3D open-world driving game that runs in the browser. Plain HTML and JavaScript
 - `play/rivers.js` and `play/rivers3d.js`: the sunken rivers, their banks and bridges, and everything beside the water
 - `play/boats.js` and `play/boats3d.js`: the boats you can drive, their docks, and the barges and kayaks
 - `play/parks.js` and `play/parks3d.js`: the paved city blocks, the real parks and their parking, and the street trees
+- `play/streets3d.js`: what stands along the streets: kerbs, power poles and wires, parking meters, bins, manholes and leaves
+- `play/frontage.js`: which way buildings and shops face, where driveways meet the road, and which light posts are in the way
+- `play/weather.js`: when it rains. It is worked out from the shared clock, so every player gets the same storm
+- `play/rain3d.js`: the falling rain and the rings it makes on the ground
 - `play/airport.js` and `play/airport3d.js`: the five airports: the terminal, gates, planes, control tower, hangar, drop-off road and parking
 - `play/schools.js`, `play/schoolrooms.js` and `play/schools3d.js`: SMU, TCU, the University of Houston, UTSA, Judson and Harlingen High, and the bigger campuses of UT, Texas State and New Braunfels High. Every school has its own football stadium (`arena` in its entry), and UT plays at Texas Memorial Stadium east of the Tower. The pro league's Hill Country Stadium in Austin and Valley Stadium in Harlingen are entries here too. Every school is one entry in the `SCHOOLS` list at the top of `schools.js`, so that is where to add, move or rename one
 - `play/football.js` and `play/football3d.js`: the bigger Alamodome and the other football fields, playing catch with friends, and watching a game together from the stands
@@ -37,6 +41,7 @@ A 3D open-world driving game that runs in the browser. Plain HTML and JavaScript
 - `play/ambience.js`: what you hear around you: traffic, horns and building work in the city, wind in the country, and your footsteps
 - `play/sights.js`: aiming your gun: the zoom, the white reticle and where the shots go
 - `play/police.js`: police officers who get out of their cars and chase you on foot. You can outrun them, and they wait outside when you are in a building
+- `play/handling.js`: how cars drive: tire grip, slides, weight shifting in turns, skid marks, tire smoke and dust
 - `play/crash.js`: car crashes: how the cars you hit are shoved, rolled over or thrown, and what their drivers do next
 - `play/runover.js`: getting hit by a car while you are on foot: how far it throws you, how much it hurts and getting back up
 - `play/health.js`: your health: the bar at the top, what hurts you, and what happens when it runs out
