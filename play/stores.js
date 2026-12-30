@@ -42,8 +42,8 @@ stores = (() => {
       ...(clothes?.rows('b') || [])], bass);
   }
   const peaks = () => openMenu('Twin Peaks', money(' Your food goes into your inventory.'), food(MENU.peaks), peaks);
-  const valero = () => openMenu('Valero', money(' Pay for gas at the pump.'), [...food(MENU.valero), ...basics.map(id => pack.row(id))], valero);
-  const heb = () => openMenu('H-E-B', money(' Your groceries go into your inventory.'), [...food(MENU.heb), ...basics.map(id => pack.row(id, Math.round(pack.ITEMS[id].price * .8)))], heb);
+  const valero = () => openMenu('Valero', money(' Pay for gas at the pump.'), [...food(MENU.valero), ...basics.map(id => pack.row(id)), lottery.row(valero)], valero);
+  const heb = () => openMenu('H-E-B', money(' Your groceries go into your inventory.'), [...food(MENU.heb), ...basics.map(id => pack.row(id, Math.round(pack.ITEMS[id].price * .8))), lottery.row(heb)], heb);
   const MENUS = {guns: ['Shop guns', guns], bass: ['Shop', bass], peaks: ['Order food', peaks], valero: ['Shop', valero], heb: ['Shop', heb]};
   const act = (id, place) => { const m = MENUS[id]; return m && (me.gun ? {label: 'Rob the register', run: () => startRob(place)} : {label: m[0], run: m[1]}); };
 
