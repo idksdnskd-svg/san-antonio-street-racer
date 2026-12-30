@@ -271,5 +271,9 @@ const HOUSE3D = typeof GFX !== 'undefined' && GFX ? (() => {
       for (const [kind, x, z, q, tall] of b.trees) k[kind](x, z, q, tall);
     };
   }
-  return {front};
+  // Any other building with the same walls, roofs and windows: draw(b) puts it together and it joins the group. Gives back the small things you only see up close
+  function build(group, id, warm, draw) {
+    materials(warm); const b = builder(id); b.lit = warm; draw(b); const {main, fine, glass} = b.out, body = mesh(main, skin), bits = mesh(fine, skin), lit = mesh(glass, pane); body.castShadow = body.receiveShadow = bits.receiveShadow = true; lit.onBeforeRender = () => { pane.emissiveIntensity = warm.emissiveIntensity * .95; }; group.add(body, bits, lit); return bits;
+  }
+  return {front, build};
 })() : null;
