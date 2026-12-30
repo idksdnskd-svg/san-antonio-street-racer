@@ -41,6 +41,7 @@
   #menu h2{font:400 28px/1.05 "Lilita One",sans-serif;color:#ffd23f;margin:0} #menu p{margin:6px 0 10px} #score{white-space:pre-line}
   .row{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:12px;align-items:center;padding:9px 0;border-top:2px solid #54405c} .row canvas{width:64px;height:36px} .row b{display:block;font-size:18px}
   #menu>button{width:100%;margin-top:8px}
+  .lotto canvas{display:block;width:100%;max-width:calc(46dvh*16/9);height:auto;margin:0 auto 10px;cursor:pointer} .lotto div{display:grid;grid-template-columns:1fr 1fr;gap:8px}
   #bar{position:fixed;left:16px;right:16px;bottom:18px;display:grid;gap:8px;pointer-events:none} #bar div{display:flex;gap:8px;justify-content:center} #bar button{pointer-events:auto}
   .touch{display:none}
   @media(max-width:480px){#map{width:130px;height:130px}#stats{max-width:165px}.opt button{width:112px}}
@@ -527,6 +528,7 @@ function walls(me, r, push) { // everything that never moves
 const CUTS = {short: ['Short and neat', 15], fade: ['Skin fade', 20], curly: ['Curls', 25], curls: ['Loose curls', 28], long: ['Long hair', 30], bob: ['Bob', 28], pony: ['Ponytail', 25], bun: ['Bun', 25], afro: ['Afro', 30], mohawk: ['Mohawk', 35], bald: ['Shaved bald', 10]};
 let bodyshop = null; /* bodyshop.js: customizing your car */ let hunting = null; /* hunting.js fills this in: the wild animals */ let net = null, cities = null, boss = null, towns = null, candelas = null, atlas = null, air = null, gore = null, settings = null, controls = null; // settings.js fills in the last one. gore.js fills this in: blood, and how bodies fall
 let tunes = null, studio = null, star = null, gigs = null; // tunes.js: the sound of the songs you write. studio.js: writing them. shows.js: playing them live. star.js: the music career with friends
+let lottery = null; // lottery.js fills this in: the scratch tickets that stores sell
 let bank = null; // bank.js fills this in: the Bank app on the phone
 let market = null; // market.js fills this in: Marketplace on the phone, and using what you buy there
 let wheelie = null; // wheelie.js fills this in: lifting the front wheel of a motorcycle
@@ -860,6 +862,7 @@ function sell(p) {
   save.weed -= n; save.cash += pay; say('Sold for $' + pay, `${n} ${n > 1 ? 'bags' : 'bag'}. You have ${save.weed} left.`, 3);
 }
 function openMenu(title, text, rows, refresh = () => {}) { // rows: {car or disc, name, info, button, off, run}
+  text = String(text ?? '').replace(/\$\d{4,}/g, n => '$' + (+n.slice(1)).toLocaleString('en-US')); // big amounts get their commas
   const at = [...$('rows').querySelectorAll('button')].indexOf(document.activeElement);
   for (const k in keys) keys[k] = false; mouse.down = false;
   $('mt').textContent = title; $('mp').textContent = controls?.words(text) ?? text; $('menu').hidden = false; $('prefs').hidden = $('guide').hidden = true; $('rows').className = '';
@@ -1008,7 +1011,7 @@ function openAisles() { // Walmart, Target, Dollar General and the gas stations 
   const place = inside?.place || {}, cheap = place.brand === 'Dollar General' ? .5 : place.brand === 'Walmart' ? .8 : 1, cost = n => Math.max(1, Math.round(n * cheap)), can = n => save.cash >= n, buy = (n, f) => () => { save.cash -= n; f(); chime([660, 880]); };
   const list = [{disc: '#e7906a', name: 'Frozen shrimp, 5 casts', info: `Bait for fishing. You have ${save.bait}.`, price: cost(18), run: () => { save.bait += 5; }}];
   const racks = ['Walmart', 'Target'].includes(place.brand) ? clothes?.rows('w') || [] : [];
-  openMenu(place.name || 'Store', `You have $${save.cash}. Food and drinks go into your inventory.`, ['snack', 'aid', 'energy'].map(id => pack.row(id, cost(pack.ITEMS[id].price))).concat(list.map(q => ({...q, button: 'Buy $' + q.price, off: !can(q.price), run: buy(q.price, q.run)})), racks), openAisles);
+  openMenu(place.name || 'Store', `You have $${save.cash}. Food and drinks go into your inventory.`, ['snack', 'aid', 'energy'].map(id => pack.row(id, cost(pack.ITEMS[id].price))).concat(list.map(q => ({...q, button: 'Buy $' + q.price, off: !can(q.price), run: buy(q.price, q.run)})), lottery.row(openAisles), racks), openAisles);
 }
 function loot(place) {
   if (place.looted) return say('Nothing left', 'You already went through these drawers.', 3);
@@ -1342,7 +1345,7 @@ const afoot = () => me.foot && !me.ride && (!me.boat || !!me.fishing); // in a b
 function hud() {
   const W = t => controls?.words(t) ?? t; $('shiftrow').hidden = !save.job && !job; $('shift').textContent = job ? 'Clock off' : 'Clock on';
   document.body.classList.toggle('indoors', !!inside); document.body.classList.toggle('riding', !!me.ride); document.body.classList.toggle('onfoot', afoot()); document.body.classList.toggle('strolling', afoot() && !market?.rolling() && !air?.busy()); $('boost').firstElementChild.style.width = me.boost * 100 + '%'; $('road').textContent = `${inside ? inside.name : me.boat ? boats.where() : (!me.under && roadAt(me)?.name) || (rivers?.onDock(me)?.name || (onPier(me) ? 'Calaveras Lake pier' : inLake(me) ? 'In Calaveras Lake!' : inRiver(me) ? 'In the river!' : schools?.at(me) ? schools.at(me).name : campus?.zone(me) ? 'East Central High School' : festival?.inArea(me) ? 'Austin City Limits' : dist(me, N.EM) < 1100 ? 'Elmendorf' : TOWNS.find(t => dist(me, t) < t.r)?.name || (dist(me, N.CB) < 800 ? 'Brooks City Base' : roadside.at(me)?.name || parks?.at(me)?.name || cityAt(me)?.name || (parks?.onPaving(me) ? 'San Antonio' : 'Off road'))))}`; if (almanac) { const t = almanac.clock(), d = almanac.short(); if ($('hour').textContent !== t) $('hour').textContent = t; if ($('date').textContent !== d) $('date').textContent = d; }
-  $('score').textContent = !settings?.full() && !race && !job && !story?.on() ? settings?.off() ? '' : '$' + save.cash : race ? `${left(me, race.mine) <= left(race.foe, race.theirs) ? '1st' : '2nd'}, checkpoint ${race.mine + 1} of ${race.route.length}` : job ? `$${save.cash}, ${JOBS[job.kind].name}\n${job.kind === 'river' ? `${job.items.length} pieces left` : job.stage ? (job.time > 0 ? `Tip runs out in ${Math.ceil(job.time)}s` : 'Late, no tip') : 'Go to the pickup'}` : story?.on() ? story.status() : `$${save.cash}, ${save.weed} bags of weed${save.fish.length ? `, ${save.fish.length} fish` : ''}${save.game.length ? `, ${save.game.length} game` : ''}\n${save.found.length}/${LANDMARKS.length} sights, ${save.beaten.length}/${RIVALS.length} rivals`;
+  $('score').textContent = !settings?.full() && !race && !job && !story?.on() ? settings?.off() ? '' : '$' + save.cash.toLocaleString('en-US') : race ? `${left(me, race.mine) <= left(race.foe, race.theirs) ? '1st' : '2nd'}, checkpoint ${race.mine + 1} of ${race.route.length}` : job ? `$${save.cash}, ${JOBS[job.kind].name}\n${job.kind === 'river' ? `${job.items.length} pieces left` : job.stage ? (job.time > 0 ? `Tip runs out in ${Math.ceil(job.time)}s` : 'Late, no tip') : 'Go to the pickup'}` : story?.on() ? story.status() : `$${save.cash.toLocaleString('en-US')}, ${save.weed} bags of weed${save.fish.length ? `, ${save.fish.length} fish` : ''}${save.game.length ? `, ${save.game.length} game` : ''}\n${save.found.length}/${LANDMARKS.length} sights, ${save.beaten.length}/${RIVALS.length} rivals`;
   $('snd').textContent = save.sound ? 'On' : 'Off'; $('mus').textContent = festival?.on() ? 'Live band' : !aboard() ? 'Not driving' : save.music ? STATIONS[save.radio].name : 'Off'; $('mus').disabled = !aboard(); $('radio').hidden = !aboard() || !!air?.busy();
   $('tune').textContent = save.engine < 5 ? `Tune, $${tuneCost()}` : 'Maxed out'; $('tune').disabled = save.engine >= 5 || save.cash < tuneCost();
   const level = stars(), hidden = clock - seenTime; $('hunt').hidden = !level;
@@ -1485,6 +1488,7 @@ hud(); requestAnimationFrame(loop);
 <script src="torta.js"></script>
 <script src="market.js"></script>
 <script src="bank.js"></script>
+<script src="lottery.js"></script>
 <script src="bars.js"></script>
 <script src="ambience.js"></script>
 <script src="tunes.js"></script>
