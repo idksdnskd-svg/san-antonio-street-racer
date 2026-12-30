@@ -2,7 +2,7 @@
 // The big map: every place has its name, and clicking its dot or its name takes you there
 atlas = (() => {
   const map = $('map'), SHORT = {store: '#d42a2a', weed: '#2f8f3a', cars: '#7b2fc0', home: '#0b7f8a', barber: '#2458c9', job: '#b35a00', diner: '#c1502e', garage: '#4a5f6c'};
-  const places = [...LANDMARKS.map(l => ({name: l.name, x: l.x, y: l.y, at: l, rank: 0, color: '#3a1d4a'})), {name: 'East Central High', x: 13350, y: 8900, foot: {x: 13350, y: 8850}, rank: 0, color: '#8a5a00'}, ...(festival ? [festival.spot] : []),
+  const places = [...LANDMARKS.map(l => ({name: l.name, x: l.x, y: l.y, at: l, rank: 0, color: '#3a1d4a'})), {name: 'East Central High', x: 13350, y: 8900, foot: {x: 13350, y: 8850}, rank: 0, color: '#8a5a00'}, ...(festival ? [festival.spot] : []), ...(youngins ? [youngins.spot] : []),
     ...TOWNS.filter(t => t.x > SIZE).map(t => ({name: t.name, x: t.x, y: t.y, dot: true, rank: 0, color: '#54405c'})), ...(boats?.docks || []).map(d => ({name: d.name, x: d.foot.x, y: d.foot.y, foot: d.foot, dock: true, rank: 1, color: '#0f6f7a'})), ...SHOPS.map(p => ({name: p.name, x: p.x, y: p.y, at: p, shop: true, rank: p.half ? 1 : 2, color: p.dot || SHORT[p.type]}))].sort((a, b) => a.rank - b.rank);
   const spots9 = () => net ? [...net.places(), ...places] : places; // friends in multiplayer first
   let side = null, over = null, spots = []; // which part of the map you asked to see, the place under the pointer, and where each name was drawn
@@ -82,8 +82,8 @@ for (const t of TABS) { const x = B.x + B.s * t.x, y = B.y + B.s * t.y, w = B.s 
   }
   function go(p) {
     const no = why(); if (no) { toggle(); return say('You cannot travel yet', no, 4); } if (isBig()) toggle(); phone?.close(); closeMenu(); leaveRoom(); street?.reset(); towns?.stop(); boss?.stop(); me.fishing = null;
-    rides?.drop(); const car = kerb(p); if (me.foot) { street?.claim(); if (parked && !parked.flooded && !parked.towed) Object.assign(parked, {x: car.x, y: car.y, a: car.a, vx: 0, vy: 0}); const q = step(p); Object.assign(me, {x: q.x, y: q.y, a: -Math.PI / 2, swim: false}); } else Object.assign(me, {x: car.x, y: car.y, a: car.a});
-    Object.assign(me, {vx: 0, vy: 0, hidden: false}); trail = []; air?.arrive(); chime([523, 784, 1047]); say(p.name, me.foot ? parked && dist(parked, me) < 900 ? 'Your car is parked on the street nearby.' : 'You are here.' : 'You are parked right outside.', 4);
+    rides?.drop(); const car = kerb(p.kerb || p); if (me.foot) { street?.claim(); if (parked && !parked.flooded && !parked.towed) Object.assign(parked, {x: car.x, y: car.y, a: car.a, vx: 0, vy: 0}); const q = step(p); Object.assign(me, {x: q.x, y: q.y, a: -Math.PI / 2, swim: false}); } else Object.assign(me, {x: car.x, y: car.y, a: car.a});
+    Object.assign(me, {vx: 0, vy: 0, hidden: false}); trail = []; air?.arrive(); chime([523, 784, 1047]); say(p.name, p.note ? p.note : me.foot ? parked && dist(parked, me) < 900 ? 'Your car is parked on the street nearby.' : 'You are here.' : 'You are parked right outside.', 4);
   }
   return {frame, draw, knobs, click, key, zoom, pan, spotAt, toggle, isBig, go, places, why, kerb};
 })();

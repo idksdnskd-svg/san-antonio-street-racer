@@ -27,7 +27,7 @@ arsenal = (() => {
 
   // ---------- Hits that are not plain bullets ----------
   function stun(p, b) { // out cold for a few seconds, and then they run
-    p.stun = true; p.zapped = clock; p.down = clock + SLEEP; p.gun = false; p.aim = 0; gore?.floor(p, b.a); dazed.push(p); crime(.3);
+    p.stun = true; p.zapped = clock; p.down = clock + SLEEP; p.gun = false; p.aim = 0; gore?.floor(p, b.a); dazed.push(p); youngins?.has(p) ? youngins.stunned() : crime(.3);
   }
   function wake(p) { Object.assign(p, {stun: false, down: 0, fall: null, hurt: null, air: 0, vx: 0, vy: 0}); }
   const seen = (p, b) => !pack.GUNS[b.gun]?.quiet || people.some(q => q !== p && !q.down && dist(q, p) < 300) || !!police?.near(500) || cops.some(c => dist(c, p) < 500); // did anybody notice this one?
@@ -43,7 +43,7 @@ arsenal = (() => {
     for (let n = Math.ceil(v * dt / 8), t = dt / n; n > 0; n--) {
       b.x += Math.cos(b.a) * v * t; b.y += Math.sin(b.a) * v * t; b.vh -= FALL * t; b.h += b.vh * t; if (calm(b)) { b.life = 0; return; }
       const near = (list, r) => list.some(o => !o.down && o !== b.mate && Math.abs(o.x - b.x) < r && Math.abs(o.y - b.y) < r && dist(o, b) < r);
-      if (b.h <= 1 || solidAt(b.x, b.y, b.h) || (b.h < 38 && (near([...people, ...(police?.alive() || []), ...(hunting?.all() || [])], 15) || near([...traffic, ...RIVALS, ...cops], 24) || near(b.mate ? inside ? [] : [me] : net?.targets() || [], 18)))) { b.life = 0; return blast(b); }
+      if (b.h <= 1 || solidAt(b.x, b.y, b.h) || (b.h < 38 && (near([...people, ...(police?.alive() || []), ...(youngins?.alive() || []), ...(hunting?.all() || [])], 15) || near([...traffic, ...RIVALS, ...cops], 24) || near(b.mate ? inside ? [] : [me] : net?.targets() || [], 18)))) { b.life = 0; return blast(b); }
     }
     b.up = b.vh / v; if (Math.random() < dt * 40) puffs.push({x: b.x, y: b.y, h: b.h + b.low, q: 1.5, color: '#b9b4ae', life: .35, full: .35});
   }
@@ -53,6 +53,7 @@ arsenal = (() => {
     if (b.mate) return; let hit = 0;
     for (const p of people) { const k = force(p); if (k && !p.down && !p.held && !calm(p)) { hit++; knock(p, from(p), 260 + 420 * k); } else if (dist(p, at) < 1000) scare(p, 8); }
     for (const p of police?.alive() || []) { const k = force(p); if (!k) continue; police.shot(p, {a: from(p), power: k > .25 ? 9 : 1}); if (p.down) gore?.struck(p, 260 + 420 * k, from(p)); }
+    for (const p of youngins?.alive() || []) { const k = force(p); if (!k) continue; youngins.shot(p, {a: from(p), power: k > .25 ? 9 : 1}); if (p.down) gore?.struck(p, 260 + 420 * k, from(p)); }
     for (const p of hunting?.all() || []) if (!p.down && force(p)) hunting.struck({a: p, b: {x: p.x + .1, y: p.y}}, {a: from(p), power: 9}); hunting?.heard(at, 1500);
     for (const c of crash?.movers() || []) {
       const k = clamp(1 - dist(c, at) / (REACH + 20), 0, 1); if (!k || c.held || race) continue; const a = from(c); crash.blow(c, [Math.cos(a), Math.sin(a)], 160 + 330 * k, {x: c.x + rand(16) - 8, y: c.y + rand(16) - 8}, 2);

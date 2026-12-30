@@ -25,6 +25,7 @@ GLOWS = (() => {
   for (const b of buildings) if (!b.tree) for (const s of [-1, 1]) { const q = outward(b, s * (b.w - 5), b.d + 22), at = outward(b, s * (b.w - 5), b.d + 2); add('wall', q.x, q.y, 46, 150, {px: at.x, py: at.y, power: .55}); }
   for (const l of airport.lamps) add('lot', l.x, l.y, 92, l.r, {px: l.px, py: l.py, dx: 0, bare: true}); // the airports: airport3d.js draws the posts
   for (const l of athletics.lamps) add('lantern', l.x, l.y, 50, 280); for (const v of [-76, 76]) add('lantern', athletics.C.pod.x + v, athletics.C.pod.y - 14, 50, 200, {power: 1.5});
+  for (const l of youngins.lamps) add('lantern', l.x, l.y, 40, 210, {bare: true}); // the gang's garage and porch: youngins3d.js draws the bulbs
   for (const l of schools.lamps) add('lantern', l.x, l.y, 50, 270);
   for (const l of festival.lamps) add('lot', l.x, l.y, 92, l.r, {bare: true}); // the festival: festival3d.js draws the posts
   // Whatever is still dark gets a lantern, but only where someone would put one: at the back of the sidewalk, at the corner of a building or at the edge of a parking lot. Never alone in the middle of nowhere

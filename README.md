@@ -44,6 +44,7 @@ A 3D open-world driving game that runs in the browser. Plain HTML and JavaScript
 - `play/ambience.js`: what you hear around you: traffic, horns and building work in the city, wind in the country, and your footsteps
 - `play/sights.js`: aiming your gun: the zoom, the white reticle and where the shots go
 - `play/police.js`: police officers who get out of their cars and chase you on foot. You can outrun them, and they wait outside when you are in a building
+- `play/youngins.js` and `play/youngins3d.js`: Ptt Youngin$, the gang on the northeast edge of Houston: ten of them hang out in the garage of a run-down house and shoot anybody who comes close, but never leave the property
 - `play/handling.js`: how cars drive: tire grip, slides, weight shifting in turns, skid marks, tire smoke and dust
 - `play/crash.js`: car crashes: how the cars you hit are shoved, rolled over or thrown, and what their drivers do next
 - `play/runover.js`: getting hit by a car while you are on foot: how far it throws you, how much it hurts and getting back up
