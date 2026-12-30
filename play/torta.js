@@ -107,7 +107,7 @@ torta = (() => {
   // Hanging out: no plan. She comes to your house, or you pick her up, and she stays with you until one of you says goodnight
   function hang(p, r, words) { view = 'chat'; log(r, true, words); touch(r); later(r, line(SWEET.sure2)); const at = curb(me, 500, 2300); date = {p, r, spot: {kind: 'hang', name: 'Hang out'}, her: Object.assign(body(p), {girl: true, x: at.stand.x, y: at.stand.y, a: Math.PI / 2}), at, stage: 'pickup', until: clock + 420, fun: 1, path: [], quiet: 6, v: 0, did: {}}; }
   function invite(p, r, words) {
-    const h = nearHome(); if (!h) return; view = 'chat'; log(r, true, words); touch(r); const here = inside?.place === h; later(r, line(here ? SWEET.near : SWEET.coming)); const door = view3d?.doors?.(h)?.[0] || {x: h.x, y: h.y}, at = {x: door.x + 26, y: door.y + 28};
+    const h = nearHome(); if (!h) return; view = 'chat'; log(r, true, words); touch(r); const here = inside?.place === h; later(r, line(here ? SWEET.near : SWEET.coming)); const door = view3d?.doors?.(h)?.[0] || {x: h.x, y: h.y}, at = outward({...door, turn: h.turn}, 26, 28);
     date = {p, r, spot: {kind: 'home', name: h.name, place: h}, her: Object.assign(body(p), {girl: true, ...at, a: Math.PI / 2}), at, stage: 'porch', until: clock + 900, knock: here ? clock + 9 : 0, fun: 1, path: [], quiet: 6, v: 0, did: {}}; if (!here) say(`${p.name} is coming over`, `Meet her at ${h.name}. Follow the line.`, 6);
   }
   function outing(p, r, spot, at) { // for the people in your story: life/romance.js keeps how they feel, and this runs the evening. r is only for tonight. at: they are standing right there, so there is nobody to pick up
@@ -116,7 +116,7 @@ torta = (() => {
   function porch() { // she is at your door
     const d = date, {her, p, r, spot} = d; if (clock > d.until) { loved(r, -12); later(r, 'I waited on your porch for a while. I went home.'); date = null; return; }
     if (inside?.place === spot.place) { if (!d.knock) d.knock = clock + .8; if (clock > d.knock && !street?.busy() && !stars()) { chime([196, 196, 196], .14); begin(line(SWEET.hello)); } return; } if (inside) return;
-    const n = dist(me, her); if (n < 330) { her.act = me.foot ? null : 'wave'; her.a += angle(Math.atan2(me.y - her.y, me.x - her.x) - her.a) * .1; if (!d.told) { d.told = true; const door = view3d?.doors?.(spot.place)?.[0]; if (door) Object.assign(her, {x: door.x + 26, y: door.y + 28}); /* a house is only built once you are near */ say(p.name, line(SWEET.door), 4); } } else her.act = null;
+    const n = dist(me, her); if (n < 330) { her.act = me.foot ? null : 'wave'; her.a += angle(Math.atan2(me.y - her.y, me.x - her.x) - her.a) * .1; if (!d.told) { d.told = true; const door = view3d?.doors?.(spot.place)?.[0]; if (door) Object.assign(her, outward({x: door.x, y: door.y, turn: spot.place.turn}, 26, 28)); /* a house is only built once you are near */ say(p.name, line(SWEET.door), 4); } } else her.act = null;
   }
   function begin(words) { const d = date; d.stage = 'hang'; d.path = []; d.since = clock; d.quiet = 12; d.her.act = null; d.riding = !me.foot || !!me.boat; msgUntil = 0; say(d.p.name, words, 5); cheated(); }
   function indoors(dt) { // she walks where you walk, sits down next to you, and dances when you dance
@@ -188,7 +188,7 @@ torta = (() => {
     if (d.stage === 'hang') return; const near = dist(me, goal()); if (near < 330 && !d.told) { d.told = true; say(spot.name, spot.kind === 'view' ? 'Park, get out and walk up to it together.' : 'Park, get out and go inside together.', 5); }
     if (spot.kind === 'view' && !riding && (near < 150 || dist(me, spot) < 230) && dist(her, me) < 70 && v < 60 && !me.gun && !stars() && !street?.busy() && !street?.talking() && !story?.talking()) lookAround();
   }
-  const goal = () => { if (!date || race) return null; if (date.stage === 'porch') { const {place} = date.spot; if (inside || dist(me, place) < 130) return null; return me.foot || !place.road ? {x: place.x, y: place.y + 25, r: 60} : {x: place.road.x, y: place.road.y, r: 95}; } if (date.stage === 'pickup') return {x: date.at.x, y: date.at.y, r: 95}; if (date.stage !== 'ride') return null; const {place, kind} = date.spot; if (kind === 'view' || !place.road) return {x: place.x, y: place.y + 70, r: 120}; return me.foot ? {x: place.x, y: place.y + 25, r: 60} : {x: place.road.x, y: place.road.y, r: 95}; };
+  const goal = () => { if (!date || race) return null; if (date.stage === 'porch') { const {place} = date.spot; if (inside || dist(me, place) < 130) return null; return me.foot || !place.road ? {...outward(place, 0, 25), r: 60} : {x: place.road.x, y: place.road.y, r: 95}; } if (date.stage === 'pickup') return {x: date.at.x, y: date.at.y, r: 95}; if (date.stage !== 'ride') return null; const {place, kind} = date.spot; if (kind === 'view' || !place.road) return {x: place.x, y: place.y + 70, r: 120}; return me.foot ? {...outward(place, 0, 25), r: 60} : {x: place.road.x, y: place.road.y, r: 95}; };
 
   // ---------- What she says, and what you can answer. It uses the same panel as every other conversation ----------
   const shut = () => { if (!panel) return; panel = null; $('talk').hidden = true; document.activeElement?.blur?.(); };

@@ -47,7 +47,7 @@
   const HOUSE = SHOPS.filter(p => p.type === 'home' && p !== MOM).map(p => ({id: 'house-' + p.id, kind: kindOf(p), city: townOf(p), name: p.name, info: p.info, shop: p}));
   const LIST = [{id: 'home', kind: 'mom', city: 'San Antonio', name: "Mom's house", info: 'Your old room. It still smells like you.', shop: MOM}, ...RENTALS, ...HOUSE], byId = id => LIST.find(q => q.id === id);
   const STAND = {tier0: [300, 256], tier1: [312, 260], tier2: [300, 262], tier3: [306, 262]};
-  const blocks = buildings.filter(b => b.kind === 'apartment' && !b.tree && b.w), used = new Set(), frontOf = b => ({x: b.x, y: b.y + b.d + 26}), clearFront = b => { const f = frontOf(b); return !roadAt(f) && !inRiver(f) && !near9(f).some(o => o !== b && Math.abs(f.x - o.x) < o.w + 14 && Math.abs(f.y - o.y) < o.d + 14) && !LANDMARKS.some(l => dist(l, f) < 130); };
+  const blocks = buildings.filter(b => b.kind === 'apartment' && !b.tree && b.w), used = new Set(), frontOf = b => outward(b, 0, b.d + 26), clearFront = b => { const f = frontOf(b); return !roadAt(f) && !inRiver(f) && !near9(f).some(o => o !== b && Math.abs(f.x - o.x) < o.w + 14 && Math.abs(f.y - o.y) < o.d + 14) && !LANDMARKS.some(l => dist(l, f) < 130); };
   for (const q of RENTALS) { // an apartment is a building that is already standing, with your own room behind its door
     const own = {type: 'home', rental: true, id: 900 + RENTALS.indexOf(q), name: q.name, tier: q.tier, price: 0, info: q.info, inside: q.inside}, hall = q.dorm && schools.doors.find(d => d.s.id === q.dorm && d.kind === 'dorm');
     if (hall) q.shop = {...own, x: hall.x, y: hall.y}; else { const at = {x: q.at[0], y: q.at[1]}, b = blocks.filter(b => !used.has(b) && dist(b, at) < 900 && clearFront(b)).sort((a, b) => dist(a, at) - dist(b, at))[0]; used.add(b); q.shop = Object.assign(Object.create(b), own); q.block = b; }
@@ -109,7 +109,7 @@
   function decorate(q, key, v, price) { if (!spend(price, `${{wall: 'Paint', floor: 'New floor', items: THINGS[v]?.[0]}[key]} for ${q.name}`, 'property')) return say('Not enough money', `That costs ${cash(price)}.`, 3); const d = H().decor[q.id] ||= {}; if (key === 'items') (d.items ||= []).push(v); else d[key] = v; gain({happiness: 2}); chime([659, 880]); if (inside?.place === q.shop) { const {x, y, people, gate} = inside; enter(q.shop, 'home', q.name); Object.assign(inside, {x, y, gate, people}); } } // you see it at once if you are in the room
 
   // ---------- The front door of an apartment ----------
-  const atDoor = q => { const b = q.block; return b ? Math.hypot(me.x - clamp(me.x, b.x - b.w, b.x + b.w), me.y - clamp(me.y, b.y - b.d, b.y + b.d)) < 36 : Math.abs(me.x - q.shop.x) < 34 && me.y > q.shop.y - 12 && me.y < q.shop.y + 52; };
+  const atDoor = q => { const b = q.block; return b ? (m => Math.hypot(m.x - clamp(m.x, b.x - b.w, b.x + b.w), m.y - clamp(m.y, b.y - b.d, b.y + b.d)) < 36)(inward(b, me)) : (m => Math.abs(m.x - q.shop.x) < 34 && m.y > q.shop.y - 12 && m.y < q.shop.y + 52)(inward(q.shop, me)); };
   story.action = () => { const first = base.action(); if (first || !story.on() || inside || !me.foot || me.gun || race || job && !me.foot) return first; const q = now(); return q.shop.rental && atDoor(q) ? {label: 'Go home', run: () => goIn(q.shop, 'home', q.name)} : null; };
   story.viewHouse = p => { if (p === MOM) return; const q = LIST.find(q => q.shop === p); app.city = q.city; app.open = q.id; app.tab = 'buy'; phone.open('homes'); };
 

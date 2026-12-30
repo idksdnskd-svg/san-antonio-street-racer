@@ -6,7 +6,7 @@ const GFX = (() => {
   const S = THREE.ShaderChunk, add = (k, s) => S[k] += '\n' + s + '\n';
   add('color_fragment', `diffuseColor.rgb = pow(max(diffuseColor.rgb, 0.), vec3(2.2));
 #ifdef GRIME
-  { vec3 q = vGrime; vec2 u = vec2(q.x + q.y * .37, q.z + q.y * .81); vec2 g0 = texture2D(grimeMap, u * .0009).rg, g1 = texture2D(grimeMap, u * .021).rg; float a = g0.r * .6 + g0.g * .4, b = g1.r * .6 + g1.g * .4; diffuseColor.rgb *= (.74 + .46 * a) * (.86 + .28 * b); diffuseColor.rgb *= mix(.72, 1., smoothstep(-2., 26., q.y + a * 14.) + step(q.y, .05));
+  { vec3 q = vGrime; vec2 u = vec2(q.x + q.y * .37, q.z + q.y * .81); vec2 g0 = texture2D(grimeMap, u * .0009).rg, g1 = texture2D(grimeMap, u * .021).rg; float a = g0.r * .6 + g0.g * .4, b = g1.r * .6 + g1.g * .4; diffuseColor.rgb *= (.74 + .46 * a) * (.86 + .28 * b); diffuseColor.rgb *= mix(.72, 1., smoothstep(-2., 26., q.y + a * 14.) + step(q.y, .05)); diffuseColor.rgb *= 1. - wetness.x * (q.y < .2 ? .3 : .16); /* rain darkens stone */
 #ifdef ROAD
     { vec3 k = texture2D(roadMap, q.xz * .0023).rgb; float where = texture2D(grimeMap, q.zx * .00062).g, n = texture2D(grimeMap, q.xz * .0087).r; /* cracks, repairs and stains, each only in some places, so nothing seems to repeat */
       diffuseColor.rgb *= 1. - .5 * k.r * smoothstep(.44, .6, where); diffuseColor.rgb *= 1. - .3 * k.g * smoothstep(.42, .56, b); diffuseColor.rgb *= mix(.86, 1.12, n);
@@ -94,10 +94,10 @@ varying vec3 vFace; float pane = 0.; vec3 roomGlow = vec3(0.);
 #endif`);
   add('uv_pars_vertex', '#ifdef GRIME\nvarying vec3 vGrime;\n#endif\n#ifdef LANES\nattribute vec2 lane; varying vec2 vLane;\n#endif'); add('begin_vertex', '#ifdef LANES\nvLane = lane;\n#endif'); add('project_vertex', '#ifdef GRIME\n#ifdef USE_INSTANCING\nvGrime = (modelMatrix * instanceMatrix * vec4(transformed, 1.)).xyz;\n#else\nvGrime = (modelMatrix * vec4(transformed, 1.)).xyz;\n#endif\n#endif');
   add('uv_pars_fragment', `#ifdef GRIME
-varying vec3 vGrime; uniform sampler2D grimeMap;
+varying vec3 vGrime; uniform sampler2D grimeMap; uniform vec2 wetness;
 #endif
 #ifdef ROAD
-uniform sampler2D roadMap; uniform vec2 wetness; float roadShine = 0., damp = 0., pooled = 0.;
+uniform sampler2D roadMap; float roadShine = 0., damp = 0., pooled = 0.;
 #endif
 #ifdef LANES
 varying vec2 vLane;
@@ -228,18 +228,19 @@ float relief(vec3 p) {
 
   // ---------- Sky ----------
   function makeSky(radius = 12000) {
-    const m = new T.Mesh(new T.SphereGeometry(radius, 32, 20), new T.ShaderMaterial({side: T.BackSide, depthWrite: false, fog: false, uniforms: {hi: {value: new T.Color()}, lo: {value: new T.Color()}, sunDir: {value: new T.Vector3(0, 1, 0)}, sunTint: {value: new T.Color('#fff')}, dark: {value: 0}, warmth: {value: 0}, time: {value: 0}, moonDir: {value: new T.Vector3(-.45, .5, -.72).normalize()}},
+    const m = new T.Mesh(new T.SphereGeometry(radius, 32, 20), new T.ShaderMaterial({side: T.BackSide, depthWrite: false, fog: false, uniforms: {hi: {value: new T.Color()}, lo: {value: new T.Color()}, sunDir: {value: new T.Vector3(0, 1, 0)}, sunTint: {value: new T.Color('#fff')}, dark: {value: 0}, warmth: {value: 0}, storm: {value: 0}, time: {value: 0}, moonDir: {value: new T.Vector3(-.45, .5, -.72).normalize()}},
       vertexShader: 'varying vec3 vD; void main(){ vD = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-      fragmentShader: `uniform vec3 hi, lo, sunDir, sunTint, moonDir; uniform float dark, time, warmth; varying vec3 vD;
+      fragmentShader: `uniform vec3 hi, lo, sunDir, sunTint, moonDir; uniform float dark, time, warmth, storm; varying vec3 vD;
         float h2(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
         float n2(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h2(i), h2(i + vec2(1., 0.)), f.x), mix(h2(i + vec2(0., 1.)), h2(i + 1.), f.x), f.y); }
         float fbm(vec2 p){ float a = .5, s = 0.; for (int i = 0; i < 5; i++) { s += a * n2(p); p = mat2(1.6, 1.2, -1.2, 1.6) * p + 3.1; a *= .5; } return s; }
         void main(){ vec3 d = normalize(vD); float h = d.y, day = 1. - dark; vec3 H = pow(hi, vec3(2.2)), L = pow(lo, vec3(2.2)); vec3 col = mix(L, H, pow(clamp(h * 1.7, 0., 1.), .55)) * mix(1.25, .8, dark);
-          float s = max(dot(d, sunDir), 0.); vec3 tint = pow(sunTint, vec3(2.2)); col += tint * (pow(s, 6.) * (.1 + warmth * .35) + pow(s, 60.) * .35 + pow(s, 600.) * 1.5) * day; col += tint * smoothstep(.9993, .9997, s) * 40. * day;
-          if (h > .01) { vec2 u = d.xz / (h + .13) * .92 + vec2(time * .004, time * .0015); vec2 warp = vec2(n2(u * 2.3), n2(u * 2.3 + 7.7)) - .5; float cover = n2(u * .42 + 3.) * .34, f = fbm(u * 1.25 + warp * .5) + cover, thick = smoothstep(.8, 1.08, f), c = smoothstep(.765, .85, f) * smoothstep(.01, .13, h);
+          float s = max(dot(d, sunDir), 0.); vec3 tint = pow(sunTint, vec3(2.2)); col += tint * (pow(s, 6.) * (.1 + warmth * .35) + pow(s, 60.) * .35 + pow(s, 600.) * 1.5) * day; col += tint * smoothstep(.9993, .9997, s) * 40. * day * (1. - storm);
+          if (h > .01) { vec2 u = d.xz / (h + .13) * .92 + vec2(time * .004, time * .0015); vec2 warp = vec2(n2(u * 2.3), n2(u * 2.3 + 7.7)) - .5; float cover = n2(u * .42 + 3.) * .34 + storm * .42, f = fbm(u * 1.25 + warp * .5) + cover, thick = smoothstep(.8, 1.08, f), c = smoothstep(.765, .85, f) * smoothstep(.01, .13, h);
             vec2 w2 = u * 1.25 + warp * .5 + normalize(sunDir.xz + 1e-4) * .11 * (1.3 - sunDir.y); float ahead = (n2(w2) * .5 + n2(mat2(1.6, 1.2, -1.2, 1.6) * w2 + 3.1) * .27 + n2(w2 * 4. + 9.) * .13) + cover, lit = clamp(exp(-max(0., ahead - .68) * 3.2) * (1.12 - thick * .5), 0., 1.); /* white tops, grey undersides, and the sun coming through where they are thin */
             vec3 cc = mix(mix(L, H, .45) * .78 + .035 * day, mix(vec3(1.5, 1.48, 1.44), tint * 1.5, warmth * .85), lit) * mix(1., .05, dark); cc += tint * pow(s, 10.) * (1. - thick) * .9 * day; float veil = smoothstep(.52, .8, fbm(u * vec2(.5, 1.7) + 20.)) * .1 * smoothstep(.05, .3, h); col = mix(col, mix(L, vec3(1.1), .5) * mix(1., .05, dark), veil); col = mix(col, cc, c * mix(.95, .7, dark));
             if (dark > .3) { vec3 q = d * 380.; vec3 id = floor(q); float r = h2(id.xy + id.z * 17.3), w = length(fract(q) - .5); col += (1. - c) * step(.9955, r) * smoothstep(.42, .0, w) * (.5 + r) * 1.4 * (dark - .3) * smoothstep(0., .25, h); float mo = dot(d, moonDir); col += (1. - c * .8) * dark * (smoothstep(.9994, .99955, mo) * vec3(3.2, 3.1, 2.8) * (.75 + .35 * n2(d.xy * 130.)) + pow(max(mo, 0.), 300.) * vec3(.12, .14, .2)); } }
+          if (storm > 0.) { float g = dot(col, vec3(.3, .5, .2)), churn = h > .01 ? fbm(d.xz / (h + .16) * 1.5 + time * .012) : .5; vec3 grey = vec3(.36, .39, .43) * mix(1., .045, dark) * (.55 + .85 * churn); col = mix(col, mix(grey, vec3(g) * vec3(.5, .54, .6), .25), storm * .94); } /* the clouds close up */
           if (h < 0.) col = mix(col, vec3(.2, .175, .13) * mix(1., .05, dark), smoothstep(0., .06, -h)); gl_FragColor = vec4(col, 1.);
           #include <tonemapping_fragment>
           #include <encodings_fragment>

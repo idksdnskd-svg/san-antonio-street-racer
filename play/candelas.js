@@ -17,10 +17,10 @@ candelas = (() => {
   function order() {
     openMenu("Candela's", `You have $${save.cash}. Your food goes into the bar at the bottom of the screen. Pick a slot with 1 to ${SLOTS}, then press U to use it.`, Object.keys(FOOD).map(id => pack.row(id)), order);
   }
-  const action = () => spot && !me.foot && !race && !stars() && Math.abs(me.x - spot.x) < 230 && Math.abs(me.y - spot.y - 70) < 150 && Math.hypot(me.vx, me.vy) < 160 ? {label: 'Order at the window', run: () => { me.vx = me.vy = 0; order(); }} : null;
+  const action = () => spot && !me.foot && !race && !stars() && Math.abs(inward(spot, me).x - spot.x) < 230 && Math.abs(inward(spot, me).y - spot.y - 70) < 150 && Math.hypot(me.vx, me.vy) < 160 ? {label: 'Order at the window', run: () => { me.vx = me.vy = 0; order(); }} : null;
 
   // ---------- The crew out front, waving people in ----------
-  const crew = spot ? [[-52, 66, '#ff5f8f', SKIN[1], '#2a1a14', 0], [58, 70, '#ffb52e', SKIN[2] || SKIN[0], '#5a3018', 1.3], [92, 58, '#22b8b0', SKIN[0], '#17120f', 2.4]].map(([x, y, shirt, skin, hair, off]) => ({x: spot.x + x, y: spot.y + y, a: Math.PI / 2, step: 0, shirt, skin, hair, cut: 'long', style: 'dress', off})) : [];
+  const crew = spot ? [[-52, 66, '#ff5f8f', SKIN[1], '#2a1a14', 0], [58, 70, '#ffb52e', SKIN[2] || SKIN[0], '#5a3018', 1.3], [92, 58, '#22b8b0', SKIN[0], '#17120f', 2.4]].map(([x, y, shirt, skin, hair, off]) => ({...outward(spot, x, y), a: Math.PI / 2 + (spot.turn || 0), step: 0, shirt, skin, hair, cut: 'long', style: 'dress', off})) : [];
   function folks() { if (inside || !spot || dist(me, spot) > 1100) return []; for (const c of crew) { const d = dist(c, me); if (d < 420) c.a += angle(Math.atan2(me.y - c.y, me.x - c.x) - c.a) * .08; c.act = d < 420 && (clock + c.off) % 4 < 2.2 ? 'wave' : null; } return crew; }
   for (const id of ['bar', 'stats']) new ResizeObserver(() => document.body.style.setProperty('--' + id, $(id).offsetHeight + 'px')).observe($(id)); // what sits above the bar, and under the speedometer
   return {order, action, folks, FOOD, spot};

@@ -7,7 +7,7 @@
   story.path('business', {name: 'Businessman', line: 'School first, then a company of your own.', color: '#0f6b4f'});
 
   story.place('home', {name: "Mom's house", where: "at Mom's house", shop: HOUSE, x: 432, y: 222, people: ['mom']});
-  story.place('porch', {name: "Natalie's porch", where: "outside, next to Mom's house", x: HOUSE.x + 118, y: HOUSE.y + 74, people: ['natalie'], if: l => finished('talk') && !story.left(l) && save.time > 9 && save.time < 20.5});
+  story.place('porch', {name: "Natalie's porch", where: "outside, next to Mom's house", ...outward(HOUSE, 118, 74), people: ['natalie'], if: l => finished('talk') && !story.left(l) && save.time > 9 && save.time < 20.5});
   story.loaded(yes => { const spot = atlas.places.find(p => p.at === HOUSE); HOUSE.name = yes ? "Mom's house" : WAS; if (spot) spot.name = HOUSE.name; }); // it is still the Westside Casita in every other game
   story.bill({id: 'phone', name: 'Phone plan', cat: 'phone', from: 'Phone company', dom: 15, amount: 25, if: l => l.home === 'home', rescue: n => { gain({mom: -8, discipline: -4}); story.text('mom', `I paid your phone bill, ${cash(n)} with the late fees. I am not doing that every month. Get some hours in.`); }});
   story.bill({id: 'insurance', name: 'Truck insurance', cat: 'vehicle', from: 'Alamo Auto Insurance', dom: 1, amount: 45, if: l => l.home === 'home', rescue: n => { gain({mom: -8, discipline: -4}); story.text('mom', `They called me about your truck insurance. I covered it, ${cash(n)}. We need to talk about money.`); }});
@@ -15,7 +15,7 @@
   // ---------- The first evening ----------
   const summer = t => { const {back, box4} = lifeCast; back('#f59a57', '#7d3f78'); C('#ffe3a1', 700, 170, 46); R('#4b2a4f', 0, 232, 960, 68); for (let i = 0; i < 9; i++) R('#3b2142', i * 116 - 20, 196 - i % 3 * 14, 78, 60); box4('#4fa39b', 180, 120, 300, 130, 6); P('#b9603f', 160, 124, 330, 58, 500, 124); box4('#c1502e', 300, 176, 44, 74, 3); box4('#ffe9b0', 212, 160, 54, 40, 3); box4('#ffe9b0', 388, 160, 54, 40, 3); R('#33222f', 0, 250, 960, 50); for (let i = 0; i < 6; i++) { g.globalAlpha = .5 + Math.sin(t * 2 + i * 2) * .4; C('#fff3b0', 90 + i * 150, 110 + Math.sin(t + i) * 16, 2.4); } g.globalAlpha = 1; };
   story.starts(() => {
-    save.time = 18.5; const road = HOUSE.road; Object.assign(me, {x: road.x, y: road.y, a: road.a, vx: 0, vy: 0}); footKey(); street?.reset(); me.hidden = false; const door = {x: HOUSE.x, y: HOUSE.y + 40}; Object.assign(me, door); enter(HOUSE, 'home', HOUSE.name); // your truck waits on the street
+    save.time = 18.5; const road = HOUSE.road; Object.assign(me, {x: road.x, y: road.y, a: road.a, vx: 0, vy: 0}); footKey(); street?.reset(); me.hidden = false; const door = outward(HOUSE, 0, 40); Object.assign(me, door); enter(HOUSE, 'home', HOUSE.name); // your truck waits on the street
     card({small: 'San Antonio, August 2026', title: 'The summer before senior year', words: 'You live with your mom on the west side. School starts in two weeks, and she has been waiting for you to get home.', button: 'Go inside', paint: summer}, () => say('Talk to Mom', 'Walk up to her and press E.', 8));
   });
 

@@ -9,7 +9,7 @@ handling = (() => {
   const grip = road => GRIP * ride().turn * (road ? 1 : .35 + .55 * (ride().rough || .55));
 
   function drive(dt, fwd, side, push, road, wet) { // push: how hard the engine or the brakes work right now
-    const bike = isBike(me), hold = grip(road) * (wet ? .5 : 1), rearHold = clamp(.68 + .057 * (ride().slide || 7), .75, 1.15) * (bike ? 1.1 : 1), brake = !!keys.drift; let spin = me.spin || 0, a = me.a, left = Math.min(dt, .05);
+    const bike = isBike(me), hold = grip(road) * (wet ? .5 : 1 - .15 * weather.now().wet), rearHold = clamp(.68 + .057 * (ride().slide || 7), .75, 1.15) * (bike ? 1.1 : 1), brake = !!keys.drift; let spin = me.spin || 0, a = me.a, left = Math.min(dt, .05);
     load += (clamp(-push / 1300, -.16, .2) - load) * (1 - Math.exp(-9 * dt)); // weight moves to the front under braking and to the back when you speed up
     while (left > 1e-5) {
       const h = Math.min(STEP, left), u = fwd, v = Math.abs(u), live = u > 0 ? clamp((v - 45) / 90, 0, 1) : 0; left -= h;

@@ -240,10 +240,14 @@ const LANDMARKS = [
 ].map(([name, x, y, info]) => ({name, x: x * 2, y: y * 2, info}));
 
 // ---------- Shops: corner stores to rob, dealers who sell weed and the dealerships ----------
+// A shop faces its road. p.turn is how far it is turned from facing south, and p.x, p.y is its front door. inward: where a point would be if the shop faced south. outward: a point given as steps to the side and steps out of the front
+const inward = (p, q) => { if (!p.turn) return q; const c = Math.cos(p.turn), s = Math.sin(p.turn), dx = q.x - p.x, dy = q.y - p.y; return {x: p.x + dx * c + dy * s, y: p.y - dx * s + dy * c}; }, outward = (p, u, v) => { const c = Math.cos(p.turn || 0), s = Math.sin(p.turn || 0); return {x: p.x + u * c - v * s, y: p.y + u * s + v * c}; };
+const plotOf = (p, side, back, front) => { const c = [[-side, -back], [side, -back], [side, front], [-side, front]].map(([u, v]) => outward(p, u, v)), x0 = Math.min(...c.map(q => q.x)), x1 = Math.max(...c.map(q => q.x)), y0 = Math.min(...c.map(q => q.y)), y1 = Math.max(...c.map(q => q.y)); return {x: (x0 + x1) / 2, y: (y0 + y1) / 2, w: (x1 - x0) / 2, h: (y1 - y0) / 2}; }; // the upright box around a turned one
+const pumpsOf = list => list.filter(p => p.gas).flatMap(p => [-62, 62].map(x => ({...outward(p, x, 88), shop: p, turn: p.turn || 0})));
 function spot(type, name, from, to, t, side, gap, extra = {}) { // a place beside the road between two junctions
   const a = N[from], b = N[to], s = segs.find(s => (s.a === a && s.b === b) || (s.a === b && s.b === a)), l = dist(a, b), nx = -(b.y - a.y) / l, ny = (b.x - a.x) / l;
   const x = a.x + (b.x - a.x) * t, y = a.y + (b.y - a.y) * t, off = side * (s.w / 2 + gap);
-  return {type, name, x: x + nx * off, y: y + ny * off, road: {x: x + nx * side * 36, y: y + ny * side * 36, a: Math.atan2(b.y - a.y, b.x - a.x)}, ...extra};
+  return {type, name, turn: type === 'weed' ? 0 : Math.atan2(nx * side, -ny * side), x: x + nx * off, y: y + ny * off, road: {x: x + nx * side * 36, y: y + ny * side * 36, a: Math.atan2(b.y - a.y, b.x - a.x)}, ...extra};
 }
 const SHOPS = [
   spot('store', 'Commerce Quick Stop', 'DE', 'NB', .55, -1, 60, {wall: '#f2c14e', shade: '#c98f2c', sign: '#d81e6a'}), spot('store', 'Zarzamora Mini Mart', 'ZC', 'ZM', .5, -1, 125, {wall: '#f3dfc1', shade: '#c7a783', sign: '#2b9c9a'}),
@@ -275,15 +279,16 @@ function addLot(l, full = .5) { // l is a middle point with half sizes. rows of 
   for (let r = 0; r < l.rows; r++) for (let i = 0; i < n; i++) { const top = r === 0, p = {x: l.x - l.w + 8 + (i + .5) * gap, y: top ? l.y - l.h + 38 : l.y + l.h - 38, a: top ? -Math.PI / 2 : Math.PI / 2}; l.stalls.push(p); if (Math.random() < full && !(l.keep && Math.abs(i - (n - 1) / 2) < 1)) lotCars.push({...p, a: p.a + (Math.random() < .3 ? Math.PI : 0), color: pick(['#2f7de1', '#f4f1ea', '#2a2a30', '#9aa3a8', '#8c2f39', '#5a6b4a', '#c9b48a']), stripe: null, kind: pick(['car', 'car', 'pickup', 'low']), v: 0, vx: 0, vy: 0}); }
   return l;
 }
-const lotFits = (l, own) => { for (let i = 0; i <= 6; i++) for (let j = 0; j <= 4; j++) { const p = {x: l.x - l.w + i * l.w / 3, y: l.y - l.h + j * l.h / 2}; if (offMap(p, 60) || onRunway(p, 30) || inYard(p, 12) || roadsBy(p).some(s => within(p, s, s.w / 2 + 26)) || riversBy(p).some(s => within(p, s, 85)) || fromShore(p) < 50 || PIER.some(s => within(p, s, 60)) || LANDMARKS.some(o => Math.hypot(p.x - o.x, p.y - o.y + 30) < 150) || SHOPS.some(o => Math.abs(p.x - o.x) < (o.type === 'weed' ? 40 : o.type === 'cars' ? 215 : SHOP_HALF(o) + 22) && p.y > o.y - 100 && p.y < o.y + (o.gas ? 185 : o.type === 'cars' ? 150 : 70)) || LOTS.some(o => Math.abs(p.x - o.x) < o.w + 14 && Math.abs(p.y - o.y) < o.h + 14)) return false; } return true; };
+const lotFits = (l, own) => { for (let i = 0; i <= 6; i++) for (let j = 0; j <= 4; j++) { const p = {x: l.x - l.w + i * l.w / 3, y: l.y - l.h + j * l.h / 2}; if (offMap(p, 60) || onRunway(p, 30) || inYard(p, 12) || roadsBy(p).some(s => within(p, s, s.w / 2 + 26)) || riversBy(p).some(s => within(p, s, 85)) || fromShore(p) < 50 || PIER.some(s => within(p, s, 60)) || LANDMARKS.some(o => Math.hypot(p.x - o.x, p.y - o.y + 30) < 150) || SHOPS.some(o => { const q = inward(o, p); return Math.abs(q.x - o.x) < (o.type === 'weed' ? 40 : o.type === 'cars' ? 215 : SHOP_HALF(o) + 22) && q.y > o.y - 100 && q.y < o.y + (o.gas ? 185 : o.type === 'cars' ? 150 : 70); }) || LOTS.some(o => Math.abs(p.x - o.x) < o.w + 14 && Math.abs(p.y - o.y) < o.h + 14)) return false; } return true; };
 function driveway(l) { let best = null; for (const s of segs) { const dx = s.b.x - s.a.x, dy = s.b.y - s.a.y, t = clamp(((l.x - s.a.x) * dx + (l.y - s.a.y) * dy) / (dx * dx + dy * dy), .02, .98), q = {x: s.a.x + dx * t, y: s.a.y + dy * t}, d = dist(q, l); if (!best || d < best.d) best = {d, q}; } return {a: {x: l.x, y: l.y}, b: best.q}; }
 // Big stores and gas stations look for the first clear stretch of roadside on the road they were given
 function fit(from, to, first, name, extra) {
   const half = extra.half, front = extra.gas ? 165 : extra.type === 'cars' ? 130 : 60, near = [0, .06, -.06, .12, -.12, .18, -.18, .24, -.24, .3, -.3, .38, -.38];
   for (const gap of [70, 95, 120, 150, 185, 220, 260]) for (const o of near) for (const side of [1, -1]) {
     const t = first + o; if (t < .06 || t > .94) continue; const p = spot('store', name, from, to, t, side, gap, extra); let ok = !offMap(p, 300) && !onRunway(p, 240);
-    for (let a = 0; ok && a <= 8; a++) for (let b = 0; ok && b <= 5; b++) { const q = {x: p.x - half - 24 + a * (half * 2 + 48) / 8, y: p.y - 100 + b * (front + 100) / 5}; ok = !roadsBy(q).some(s => within(q, s, s.w / 2 + 24)) && !riversBy(q).some(s => within(q, s, 100)) && fromShore(q) > 70 && !(q.x > CAMPUS.x0 - 60 && q.x < CAMPUS.x1 + 60 && q.y > CAMPUS.y0 - 60 && q.y < CAMPUS.y1 + 60) && !inYard(q, 40) && !(extra.late && onLot(q, 18)); }
-    if (ok && !LANDMARKS.some(k => Math.abs(k.x - p.x) < 190 + half && Math.abs(k.y - p.y) < 330) && !SHOPS.some(k => Math.abs(k.x - p.x) < SHOP_HALF(k) + half + 60 && Math.abs(k.y - p.y) < 290) && !TOWNS.some(k => p.x > k.x0 - 80 && p.x < k.x1 + 80 && p.y > k.rows[0] && p.y < k.rows[1]) && !(extra.late && buildings.some(b => b.old && Math.abs(b.x - p.x) < b.w + half + 20 && Math.abs(b.y - p.y) < 150))) return SHOPS.push(p);
+    for (let a = 0; ok && a <= 8; a++) for (let b = 0; ok && b <= 5; b++) { const q = outward(p, -half - 24 + a * (half * 2 + 48) / 8, -100 + b * (front + 100) / 5); ok = !roadsBy(q).some(s => within(q, s, s.w / 2 + 24)) && !riversBy(q).some(s => within(q, s, 100)) && fromShore(q) > 70 && !(q.x > CAMPUS.x0 - 60 && q.x < CAMPUS.x1 + 60 && q.y > CAMPUS.y0 - 60 && q.y < CAMPUS.y1 + 60) && !inYard(q, 40) && !(extra.late && onLot(q, 18)); }
+    const mine = ok && plotOf(p, half + 20, 90, front), near2 = (r, q) => Math.abs(r.x - mine.x) < r.w + mine.w + q && Math.abs(r.y - mine.y) < r.h + mine.h + q;
+    if (ok && !LANDMARKS.some(k => near2({x: k.x, y: k.y - 30, w: 150, h: 170}, 10)) && !SHOPS.some(k => near2(plotOf(k, SHOP_HALF(k) + 20, 90, k.gas ? 165 : k.type === 'cars' ? 130 : 60), 24)) && !TOWNS.some(k => p.x > k.x0 - 80 && p.x < k.x1 + 80 && p.y > k.rows[0] && p.y < k.rows[1]) && !(extra.late && buildings.some(b => b.old && near2({x: b.x, y: b.y, w: b.w, h: b.d}, 10)))) return SHOPS.push(p);
   }
 }
 { const WAL = {room: 'walmart', brand: 'Walmart', half: 170, high: 165, dot: '#1c63c7'}, TAR = {room: 'target', brand: 'Target', half: 150, high: 165, dot: '#cc1f2d'}, DOL = {room: 'dollar', brand: 'Dollar General', half: 100, high: 125, dot: '#8a6a00'}, PAN = {room: 'panera', brand: 'Panera Bread', half: 100, high: 125, dot: '#4d6a35'}, JER = {room: 'jersey', brand: 'Jersey Mike\'s', half: 88, high: 125, dot: '#1f3f8f'}, GAS = (sign, wall = '#f3efe6') => ({room: 'gas', brand: 'Gas', gas: true, half: 104, high: 125, dot: '#c65200', sign, wall});
@@ -298,10 +303,10 @@ function fit(from, to, first, name, extra) {
   // Harlingen and the road down there
   SHOPS.push(spot('diner', 'Jackson Street Cafe', 'R23', 'R24', .3, -1, 60, {wall: '#f2c14e', shade: '#c98f2c', sign: '#1f7a8c'}), spot('barber', 'Valley Fades', 'R12', 'R13', .25, 1, 60, {wall: '#f7f1e6', shade: '#cfc4b2', sign: '#c1502e'}), spot('store', 'Arroyo Mini Mart', 'R30', 'R31', .35, -1, 60, {wall: '#38a9a4', shade: '#1f7a78', sign: '#d9572b'}));
   for (const [name, from, to, t, extra] of [['Walmart', 'R40', 'R41', .5, WAL], ['Target', 'R10', 'R11', .5, TAR], ['Panera Bread', 'R13', 'R14', .75, PAN], ['Jersey Mike\'s', 'R32', 'R33', .5, JER], ['Dollar General', 'R33', 'R34', .5, DOL], ['Sunshine Strip Gas', 'R02', 'R03', .5, GAS('#1f7a8c')], ['Rio Grande Fuel', 'R42', 'R43', .4, GAS('#c65200')], ['Kingsville Fuel Stop', 'h1', 'h2', .5, GAS('#c22a3c', '#f6e7b8')], ['Raymondville Gas', 'h2', 'h3', .6, GAS('#1c4fa3')]]) fit(from, to, t, name, extra); }
-const PUMPS = SHOPS.filter(p => p.gas).flatMap(p => [-62, 62].map(x => ({x: p.x + x, y: p.y + 88, shop: p})));
+const PUMPS = pumpsOf(SHOPS);
 const PLACES = () => [...LANDMARKS, ...SHOPS];
 function layLots(places) {
-  for (const o of places) { if (/^(Dallas|Houston|Harlingen) Airport$/.test(o.name)) continue; /* airport.js lays these out */ const big = LANDMARKS.includes(o) || o.half > 120, found = []; for (const [w, h, rows] of big ? [[160, 100, 2], [130, 66, 1], [92, 66, 1]] : [[108, 66, 1], [84, 66, 1], [64, 62, 1]]) { for (let q = 120; q < 620 && !found.length; q += 25) for (let i = 0; i < 24; i++) { const a = i * TAU / 24, l = {x: o.x + Math.cos(a) * (q + w), y: o.y - (LANDMARKS.includes(o) ? 30 : 39) + Math.sin(a) * (q + h), w, h, rows, keep: true, place: o}; if (!lotFits(l)) continue; const way = driveway(l), hits = [...LANDMARKS.map(k => [k.x, k.y - 30, 128]), ...SHOPS.filter(k => k.type !== 'weed').map(k => [k.x, k.y - 39, SHOP_HALF(k) + 26]), ...PUMPS.map(k => [k.x, k.y, 60])].some(([x, y, r]) => segDist({x, y}, way) < r) || riverSegs.some(s => [.25, .5, .75, 1].some(t => segDist({x: way.a.x + (way.b.x - way.a.x) * t, y: way.a.y + (way.b.y - way.a.y) * t}, s) < 70 && !roadAt({x: way.a.x + (way.b.x - way.a.x) * t, y: way.a.y + (way.b.y - way.a.y) * t}))) || LOTS.some(k => segDist(k, way) < Math.min(k.w, k.h) + 20); if (!hits) found.push([Math.hypot(way.a.x - way.b.x, way.a.y - way.b.y) + q, {...l, way}]); } if (found.length) break; } if (found.length) addLot(found.sort((a, b) => a[0] - b[0])[0][1], .5); }
+  for (const o of places) { if (/^(Dallas|Houston|Harlingen) Airport$/.test(o.name)) continue; /* airport.js lays these out */ const big = LANDMARKS.includes(o) || o.half > 120, found = [], mid = LANDMARKS.includes(o) ? {x: o.x, y: o.y - 30} : outward(o, 0, -39); for (const [w, h, rows] of big ? [[160, 100, 2], [130, 66, 1], [92, 66, 1]] : [[108, 66, 1], [84, 66, 1], [64, 62, 1]]) { for (let q = 120; q < 620 && !found.length; q += 25) for (let i = 0; i < 24; i++) { const a = i * TAU / 24, l = {x: mid.x + Math.cos(a) * (q + w), y: mid.y + Math.sin(a) * (q + h), w, h, rows, keep: true, place: o}; if (!lotFits(l)) continue; const way = driveway(l), hits = [...LANDMARKS.map(k => [k.x, k.y - 30, 128]), ...SHOPS.filter(k => k.type !== 'weed').map(k => { const c = outward(k, 0, -39); return [c.x, c.y, SHOP_HALF(k) + 26]; }), ...PUMPS.map(k => [k.x, k.y, 60])].some(([x, y, r]) => segDist({x, y}, way) < r) || riverSegs.some(s => [.25, .5, .75, 1].some(t => segDist({x: way.a.x + (way.b.x - way.a.x) * t, y: way.a.y + (way.b.y - way.a.y) * t}, s) < 70 && !roadAt({x: way.a.x + (way.b.x - way.a.x) * t, y: way.a.y + (way.b.y - way.a.y) * t}))) || LOTS.some(k => segDist(k, way) < Math.min(k.w, k.h) + 20); if (!hits) found.push([Math.hypot(way.a.x - way.b.x, way.a.y - way.b.y) + q, {...l, way}]); } if (found.length) break; } if (found.length) addLot(found.sort((a, b) => a[0] - b[0])[0][1], .5); }
 }
 const onLot = (p, q) => LOTS.some(l => (Math.abs(p.x - l.x) < l.w + q && Math.abs(p.y - l.y) < l.h + q) || (l.way && segDist(p, l.way) < 24 + q));
 const PAINT = [['#f2c14e', '#c98f2c'], ['#e4633a', '#b0431f'], ['#d8517f', '#a5325a'], ['#38a9a4', '#1f7a78'], ['#f3dfc1', '#c7a783'], ['#c97b54', '#985434'], ['#7b5aa6', '#573b7d']];
@@ -309,7 +314,7 @@ const buildings = [];
 layLots(PLACES().filter(o => o.y < SIZE));
 const shopfronts = t => { for (const [r, y] of t.rows.entries()) for (const side of [-1, 1]) for (let x = t.x0 - (side === (r ? 1 : -1) ? 330 : -98), n = 0; x < t.x1 + (side === (r ? 1 : -1) ? 330 : -98);) { // brick storefronts, shoulder to shoulder on the main streets
   const w = 42 + (n * 37 + r * 11) % 15, b = {x: x + w, y: y + side * 127, w, d: 38, h: [.04, .06, .1][n * 5 % 3], old: true, paint: PAINT[(n * 3 + r) % 7], seed: (n * 131 + r * 47 + side * 9 + 200) % 997, kind: ['office', 'taqueria', 'apartment', 'cantina'][(n + r) % 4]}; x += w * 2 + 5; n++;
-  if (segs.some(s => segDist(b, s) < s.w / 2 + w + 12 && Math.abs(s.a.y - s.b.y) > 5) || onLot(b, 60) || SHOPS.some(o => Math.abs(o.x - b.x) < SHOP_HALF(o) + w + 12 && b.y > o.y - 145 && b.y < o.y + (o.gas ? 220 : 80)) || LANDMARKS.some(o => Math.abs(o.x - b.x) < 130 + w && b.y > o.y - 190 && b.y < o.y + 90)) continue; buildings.push(b);
+  if (segs.some(s => segDist(b, s) < s.w / 2 + w + 12 && Math.abs(s.a.y - s.b.y) > 5) || onLot(b, 60) || SHOPS.some(o => { const q = inward(o, b), r = o.turn ? 10 : 0; return Math.abs(o.x - q.x) < SHOP_HALF(o) + w + 12 + r && q.y > o.y - 145 - r && q.y < o.y + (o.gas ? 220 : 80) + r; }) || LANDMARKS.some(o => Math.abs(o.x - b.x) < 130 + w && b.y > o.y - 190 && b.y < o.y + 90)) continue; buildings.push(b);
 } }; TOWNS.forEach(shopfronts);
 const RURAL = p => !cityAt(p) && (p.x + p.y > 20300 || p.x > 11900 || p.y > 11900), inTown = p => dist(p, N.EM) < 1000 || TOWNS.some(t => dist(p, t) < t.r);
 const EAST = segs.filter(s => s.b.x > SIZE), DOWN = segs.filter(s => s.a.y > SIZE || s.b.y > SIZE), UPPER = segs.filter(s => !DOWN.includes(s)), LONG = ['I-35 to Dallas', 'I-45', 'I-10 East', 'SH 71', 'US 77'], SETTLED = new Set(), squareOf = (x, y) => Math.floor(x / 1300) * 100 + Math.floor(y / 1300); // the squares of land that have a road in reach, so the empty rest can be skipped
@@ -335,8 +340,8 @@ settle(DOWN); for (let cx = SOUTH.x0 + 65; cx < SOUTH.x1; cx += 130) { const nea
   const THREADS = {room: 'threads', brand: 'Thread District', half: 104, high: 130, dot: '#e4572e', look: ['#e9e7e2', '#23252b', '#e4572e']}, CROCKETT = {room: 'crockett', brand: 'Crockett & Main', half: 104, high: 130, dot: '#1f3a34', look: ['#7a5233', '#1f3a34', '#c9a04a']}; // clothes.js runs these two
   const build = (seed, list, parking = true) => {
     const first = SHOPS.length; for (const [k, from, to, t = .5] of list) if (!fit(from, to, t, k.brand, {...k, late: true})) console.error('No room for', k.brand, from, to);
-    const fresh = SHOPS.slice(first), lots = LOTS.length; PUMPS.push(...fresh.filter(p => p.gas).flatMap(p => [-62, 62].map(x => ({x: p.x + x, y: p.y + 88, shop: p})))); seedCity(seed); if (parking) layLots(fresh); const paved = LOTS.slice(lots);
-    for (let i = buildings.length - 1; i >= 0; i--) { const b = buildings[i], w = b.tree ? 20 : b.w, d = b.tree ? 20 : b.d; if (fresh.some(p => Math.abs(b.x - p.x) < p.half + w + 30 && b.y > p.y - 100 - d && b.y < p.y + (p.gas ? 190 : 110) + d) || paved.some(l => (Math.abs(b.x - l.x) < l.w + w + 14 && Math.abs(b.y - l.y) < l.h + d + 14) || (l.way && segDist(b, l.way) < 30 + Math.max(w, d)))) buildings.splice(i, 1); }
+    const fresh = SHOPS.slice(first), lots = LOTS.length; PUMPS.push(...pumpsOf(fresh)); seedCity(seed); if (parking) layLots(fresh); const paved = LOTS.slice(lots);
+    for (let i = buildings.length - 1; i >= 0; i--) { const b = buildings[i], w = b.tree ? 20 : b.w, d = b.tree ? 20 : b.d; if (fresh.some(p => { const q = inward(p, b), r = p.turn ? Math.max(w, d) : 0; return Math.abs(q.x - p.x) < p.half + (r || w) + 30 && q.y > p.y - 100 - (r || d) && q.y < p.y + (p.gas ? 190 : 110) + (r || d); }) || paved.some(l => (Math.abs(b.x - l.x) < l.w + w + 14 && Math.abs(b.y - l.y) < l.h + d + 14) || (l.way && segDist(b, l.way) < 30 + Math.max(w, d)))) buildings.splice(i, 1); }
   };
   build(1977, [[GUNS, 'DE', 'NB'], [GUNS, 'EJ', 'CN'], [HEB, 'H1', 'H2'], [HEB, 'M2', 'M3'], [HEB, 'SE', 'EC'], [VAL, 'H2', 'H3'], [VAL, 'M1', 'M2'], [VAL, 'HW', 'H1'], [BASS, 'N1', 'N2'], [PEAKS, 'N2', 'N3'],
     [HEB, 'd6', 'n3'], [VAL, 'q5', 'm3'], [BASS, 't2', 'ap'], [PEAKS, 'l1', 'g1'], [GUNS, 'q4', 'e3'], [HEB, 'D22', 'D23'], [VAL, 'D41', 'D42'], [BASS, 'D40', 'D41'], [PEAKS, 'D13', 'D14'], [GUNS, 'D30', 'D31'],
@@ -505,13 +510,14 @@ function bump(me, r, gap) { // keep a car or a person out of buildings, cars and
   for (const c of [...traffic, ...RIVALS, ...cops, ...lotCars, ...(street?.still() || []), ...(me.foot && parked ? [parked] : []), ...(race?.live ? [] : net?.cars() || [])]) { if (crash?.above(c)) continue; const d = dist(c, me); if (d > 0 && d < gap) { push((me.x - c.x) / d, (me.y - c.y) / d, gap - d, 1.2); c.v *= .8; } }
 }
 function walls(me, r, push) { // everything that never moves
+  const shove = (o, nx, ny, deep, k) => { if (!o.turn) return push(nx, ny, deep, k); const c = Math.cos(o.turn), s = Math.sin(o.turn); push(nx * c - ny * s, nx * s + ny * c, deep, k); }; // turned walls push you straight back out of them
   for (const b of near9(me)) if (Math.abs(b.x - me.x) < 90 && Math.abs(b.y - me.y) < 90) {
-    const dx = me.x - clamp(me.x, b.x - b.w, b.x + b.w), dy = me.y - clamp(me.y, b.y - b.d, b.y + b.d), d = Math.hypot(dx, dy);
-    if (d > 0 && d < r) push(dx / d, dy / d, r - d, 1.4); else if (!d) push(Math.sign(me.x - b.x) || 1, 0, b.w + r - Math.abs(me.x - b.x), 1.4);
+    const q = inward(b, me), dx = q.x - clamp(q.x, b.x - b.w, b.x + b.w), dy = q.y - clamp(q.y, b.y - b.d, b.y + b.d), d = Math.hypot(dx, dy);
+    if (d > 0 && d < r) shove(b, dx / d, dy / d, r - d, 1.4); else if (!d) shove(b, Math.sign(q.x - b.x) || 1, 0, b.w + r - Math.abs(q.x - b.x), 1.4);
   }
   campus?.push(me, r, push);
-  for (const p of PUMPS) { const dx = me.x - clamp(me.x, p.x - 8, p.x + 8), dy = me.y - clamp(me.y, p.y - 20, p.y + 20), d = Math.hypot(dx, dy); if (d > 0 && d < r) push(dx / d, dy / d, r - d, 1.3); }
-  for (const p of SHOPS) if (p.type !== 'weed' && Math.abs(p.x - me.x) < SHOP_HALF(p) + 50 && Math.abs(p.y - me.y) < 130) { const half = SHOP_HALF(p), dx = me.x - clamp(me.x, p.x - half, p.x + half), dy = me.y - clamp(me.y, p.y - 76, p.y - 2), d = Math.hypot(dx, dy); if (d > 0 && d < r) push(dx / d, dy / d, r - d, 1.4); else if (!d) push(0, 1, p.y - 2 + r - me.y, 1.4); }
+  for (const p of PUMPS) if (Math.abs(p.x - me.x) < 80 && Math.abs(p.y - me.y) < 80) { const q = inward(p, me), dx = q.x - clamp(q.x, p.x - 8, p.x + 8), dy = q.y - clamp(q.y, p.y - 20, p.y + 20), d = Math.hypot(dx, dy); if (d > 0 && d < r) shove(p, dx / d, dy / d, r - d, 1.3); }
+  for (const p of SHOPS) if (p.type !== 'weed' && Math.abs(p.x - me.x) < 300 && Math.abs(p.y - me.y) < 300) { const q = inward(p, me), half = SHOP_HALF(p), dx = q.x - clamp(q.x, p.x - half, p.x + half), dy = q.y - clamp(q.y, p.y - 76, p.y - 2), d = Math.hypot(dx, dy); if (d > 0 && d < r) shove(p, dx / d, dy / d, r - d, 1.4); else if (!d) shove(p, 0, 1, p.y - 2 + r - q.y, 1.4); }
   for (const l of LANDMARKS) {
     const base = {x: l.x, y: l.y - 30}, d = dist(base, me); if (d > 0 && d < 110) push((me.x - base.x) / d, (me.y - base.y) / d, 110 - d, 1.4);
   }
@@ -701,7 +707,7 @@ function updatePeople(dt) {
 }
 // A bullet you aimed also climbs or drops: h is how high it is and up how much it climbs for every step forward. The others have neither, and fly flat
 const targets = () => [...[...people.filter(p => !p.down), ...(police?.alive() || []), ...(net?.targets() || [])].map(p => [p, 16, 38]), ...(hunting?.all().filter(q => !q.down) || []).map(q => [q, q.kind.wide * q.scale, q.kind.wide * q.scale * 1.7]), ...[...traffic, ...RIVALS, ...cops].map(c => [c, 22, 38])];
-const solidAt = (x, y, h = 23) => { const p = {x, y}; return (h < 34 && [...lotCars, ...(street?.still() || [])].some(c => dist(c, p) < 24)) || near9(p).some(o => !(h > o.tall) && Math.abs(o.x - x) < o.w && Math.abs(o.y - y) < o.d) || LANDMARKS.some(l => Math.hypot(l.x - x, l.y - 30 - y) < 90); };
+const solidAt = (x, y, h = 23) => { const p = {x, y}; return (h < 34 && [...lotCars, ...(street?.still() || [])].some(c => dist(c, p) < 24)) || near9(p).some(o => { const q = inward(o, p); return !(h > o.tall) && Math.abs(o.x - q.x) < o.w && Math.abs(o.y - q.y) < o.d; }) || LANDMARKS.some(l => Math.hypot(l.x - x, l.y - 30 - y) < 90); };
 const meets = (b, path, o, tall) => { if (b.up === undefined) return true; const h = path.a.h + b.up * clamp((o.x - path.a.x) * Math.cos(b.a) + (o.y - path.a.y) * Math.sin(b.a), 0, dist(path.a, b)); return h > -6 && h < tall; }; // is the bullet low enough to hit someone this tall when it passes them
 function updateBullets(dt) {
   arsenal.tick(dt);
@@ -1374,6 +1380,7 @@ function welcome() { if (story.on()) return story.begin(); say('Welcome to San A
 hud(); requestAnimationFrame(loop);
 </script>
 <script src="almanac.js"></script>
+<script src="weather.js"></script>
 <script src="roadside.js"></script>
 <script src="campus.js"></script>
 <script src="rivers.js"></script>
@@ -1389,6 +1396,7 @@ hud(); requestAnimationFrame(loop);
 <script src="hoops.js"></script>
 <script src="festival.js"></script>
 <script src="parks.js"></script>
+<script src="frontage.js"></script>
 <script src="cozy.js"></script>
 <script src="street.js"></script>
 <script src="gore.js"></script>
@@ -1502,6 +1510,7 @@ hud(); requestAnimationFrame(loop);
 <script src="campus3d.js"></script>
 <script src="parks3d.js"></script>
 <script src="streets3d.js"></script>
+<script src="rain3d.js"></script>
 <script src="rivers3d.js"></script>
 <script src="boats3d.js"></script>
 <script src="hunting3d.js"></script>
