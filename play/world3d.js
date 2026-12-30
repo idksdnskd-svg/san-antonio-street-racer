@@ -75,7 +75,7 @@
   // Things that would each hold up a frame the first time they are needed are made ready one at a time: quickly behind the menu, and now and then once you play
   const warmUp = []; const warmed = new Set(), warmTextures = g => g.traverse(o => { for (const m of [].concat(o.material || [])) for (const k of ['map', 'emissiveMap', 'bumpMap', 'roughnessMap']) { const t = m[k]; if (t && (t.painted || t.image) && !warmed.has(t)) { warmed.add(t); warmUp.push(() => renderer.initTexture(t)); } } });
   function getReady() {
-    if (clockwork++ === 1) { renderer.compile(scene, camera); const kinds = new Map([...traffic, ...RIVALS].map(c => [[c.color, c.stripe, c.kind].join(), c])); for (const c of [...kinds.values()].slice(0, 40)) for (const far of [false, true]) warmUp.push(() => discard(makeCar(c, far))); for (const p of LOOKS) warmUp.push(() => GFX.people.makeFar(p), () => GFX.people.makeNear(p)); }
+    if (clockwork++ === 1) { renderer.compile(scene, camera); const kinds = new Map([...traffic, ...RIVALS].map(c => [[c.color, c.stripe, c.kind].join(), c])); for (const c of [...kinds.values()].slice(0, 40)) for (const far of [false, true]) warmUp.push(() => discard(makeCar(c, far))); for (const p of [...LOOKS, ...(youngins?.CREW || [])]) warmUp.push(() => GFX.people.makeFar(p), () => GFX.people.makeNear(p)); }
     if (warmUp.length && (title?.shown() || clockwork % 6 === 0)) warmUp.pop()();
   }
   function forget() { // on a phone, let go of the signs of places you have left. They are painted again when you come back
@@ -450,7 +450,7 @@ corner(k, p);
     if (c === me || m.guest) GFX.passenger?.(m, c === me && !me.fares?.some(e => e.seat === 0) ? torta?.rider() : null); // your girlfriend, unless a friend already has that seat
     if (c.cop) { const on = Math.floor(clock * 6) % 2 && stars() && !(c.wreck > clock); m.red.visible = !!on; m.blue.visible = !on; }
   }
-  function posePerson(p) { const lo = farOff(p, pool.get(p)?.mesh.lo, 300) && !p.act && !p.leap && !p.fight && !p.hurt && !p.hero, m = show(p, lo ? q => Object.assign(GFX.people.makeFar(q), {lo}) : GFX.people.makeNear, lookKey(p) + lo); if (!m) return; m.position.set(p.x, settleTo(m, p) + (p.hop || 0), p.y); m.rotation.y = -p.a; if (p.big) m.scale.setScalar(p.big); if (p.boat && p.fishing) m.position.y += 4; pose(m, p); const near = p === me || dist(p, me) < 480; if (m.near !== near) { m.near = near; m.traverse(o => { if (o.isMesh) o.castShadow = near; }); } }
+  function posePerson(p) { const lo = farOff(p, pool.get(p)?.mesh.lo, p.lod || 300) && (!p.act || p.lod) && !p.leap && !p.fight && !p.hurt && !p.hero, m = show(p, lo ? q => Object.assign(GFX.people.makeFar(q), {lo}) : GFX.people.makeNear, lookKey(p) + lo); if (!m) return; m.position.set(p.x, settleTo(m, p) + (p.hop || 0), p.y); m.rotation.y = -p.a; if (p.big) m.scale.setScalar(p.big); if (p.boat && p.fishing) m.position.y += 4; pose(m, p); const near = p === me || dist(p, me) < 480; if (m.near !== near) { m.near = near; m.traverse(o => { if (o.isMesh) o.castShadow = near; }); } }
 
   // ---------- Small moving things reuse a fixed set of meshes ----------
   const stock = (n, geo, material) => Array.from({length: n}, () => { const m = new T.Mesh(geo, material()); m.visible = false; scene.add(m); return m; }), use = (list, items, place) => list.forEach((m, i) => { m.visible = i < items.length; if (m.visible) place(m, items[i]); });
