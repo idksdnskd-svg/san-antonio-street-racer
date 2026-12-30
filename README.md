@@ -70,4 +70,6 @@ A 3D open-world driving game that runs in the browser. Plain HTML and JavaScript
 - `play/rides.js` and `play/rides3d.js`: getting into a friend's car or onto the back of their motorcycle, and how a passenger sits, holds on and leans
 - `play/net.js`: multiplayer. `play/p2p.js` connects players directly to each other through [PeerJS](https://peerjs.com) and its free public matchmaking server
 
+Signs, walls and other painted pictures come from `canvasTex` in `play/world3d.js`. It paints each one only when it is needed and drops the canvas afterwards, because phones close the page when too many canvases are in memory. The paint function can run late and more than once, so it must not read anything that changes later.
+
 To run it on your own computer, start any web server in this folder, for example `python3 -m http.server`, and open the address it prints.
