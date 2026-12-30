@@ -164,6 +164,33 @@ vec3 goods(vec2 p, float seed) { float r = dice(p + seed); vec3 c = r < .2 ? vec
   add('emissivemap_fragment', `#ifdef SHOP
   totalEmissiveRadiance = totalEmissiveRadiance * (1. - glassy) + shopGlow;
 #endif`);
+  // INDOOR: the light in a room. Six lamps under the ceiling, the sun through the windows with its bars drawn on the floor, darker corners, floors that mirror lamps and windows, and grain in anything the colour of wood. It is all sums, so it needs no more lights and no more shadows
+  const indoors = {lampK: {value: 0}, dayK: {value: 0}, beam: {value: new THREE.Vector3(-.7, .62, .3)}, lampHue: {value: new THREE.Color('#ffe2b8')}, sunHue: {value: new THREE.Color('#ffe3b5')}, winW: {value: new THREE.Vector2(-999, -999)}, winE: {value: new THREE.Vector2(-999, -999)}, winN: {value: new THREE.Vector2(-999, -999)}, polish: {value: 0}};
+  add('uv_pars_vertex', '#ifdef INDOOR\nvarying vec3 vRoom;\n#endif'); add('project_vertex', '#ifdef INDOOR\nvRoom = (modelMatrix * vec4(transformed, 1.)).xyz;\n#endif');
+  add('uv_pars_fragment', `#ifdef INDOOR
+varying vec3 vRoom; uniform float lampK, dayK, polish; uniform vec3 beam, lampHue, sunHue; uniform vec2 winW, winE, winN;
+float gridOf(float u, vec2 at, float y, float soft) { float near = min(abs(u - at.x), abs(u - at.y)), w = 31., h = 28., v = abs(y - 101.); return smoothstep(w + soft, w - soft, near) * smoothstep(h + soft, h - soft, v) * (1. - .8 * smoothstep(2.6 + soft * .3, 1.2, near)) * (1. - .8 * smoothstep(2.6 + soft * .3, 1.2, v)); }
+float sunIn(vec3 p, vec3 l, float soft) { float s = 0.; float t = l.x < 0. ? p.x / -l.x : (640. - p.x) / max(l.x, .001); vec3 q = p + l * t; if (q.z > 0. && q.z < 420.) s = gridOf(q.z, l.x < 0. ? winW : winE, q.y, soft); if (l.z < 0.) { q = p + l * (p.z / -l.z); s = max(s, gridOf(q.x, winN, q.y, soft)); } return s; }
+float hashIn(vec2 p) { return fract(sin(dot(floor(p), vec2(127.1, 311.7))) * 43758.5453); }
+float softIn(vec2 p) { vec2 f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(hashIn(p), hashIn(p + vec2(1., 0.)), f.x), mix(hashIn(p + vec2(0., 1.)), hashIn(p + 1.), f.x), f.y); }
+#endif`);
+  add('metalnessmap_fragment', `#if defined(INDOOR) && defined(USE_COLOR)
+  { vec3 c = diffuseColor.rgb; float a = c.r / max(c.g, .001), b = c.g / max(c.b, .001), wood = smoothstep(1.35, 1.6, a) * smoothstep(4.2, 3.4, a) * smoothstep(1.2, 1.5, b) * smoothstep(.55, .35, c.r);
+    if (wood > .01) { vec3 n = abs(inverseTransformDirection(normalize(vNormal), viewMatrix)); vec2 q = n.y > .6 ? vRoom.zx : n.x > n.z ? vec2(vRoom.y, vRoom.z) : vec2(vRoom.y, vRoom.x); float ring = softIn(vec2(q.x * .55 + softIn(q * .06) * 5., q.y * .035)), line = softIn(vec2(q.x * 2.6, q.y * .09)); diffuseColor.rgb *= mix(1., .66 + .42 * ring + .2 * line, wood); roughnessFactor = mix(roughnessFactor, .5 + .2 * line, wood); } }
+#endif`);
+  add('lights_fragment_end', `#ifdef INDOOR
+  if (lampK + dayK > .001) { vec3 n = inverseTransformDirection(geometry.normal, viewMatrix); vec3 glowIn = vec3(0.);
+    for (int i = 0; i < 6; i++) { float k = float(i); vec3 to = vec3(160. + mod(k, 3.) * 160., 128., k < 3. ? 110. : 300.) - vRoom; float d2 = dot(to, to); vec3 l = to / sqrt(d2 + 1.); float down = .35 + .65 * smoothstep(-.1, .75, l.y); glowIn += lampHue * max(0., dot(n, l)) * down / (1. + d2 / 5200.); }
+    float sunny = dayK > .01 ? sunIn(vRoom, beam, 1.6) * max(0., dot(n, beam)) : 0.; glowIn = glowIn * lampK + sunHue * sunny * dayK;
+    reflectedLight.directDiffuse += glowIn * material.diffuseColor;
+    vec3 e = min(vRoom, vec3(640., 156., 420.) - vRoom); vec3 ao = 1. - vec3(.42, .34, .42) * exp(-max(e, 0.) / vec3(22., 26., 22.)) * (1. - abs(n)); float dim = ao.x * ao.y * ao.z; reflectedLight.indirectDiffuse *= dim; reflectedLight.directDiffuse *= .4 + .6 * dim;
+#ifdef FLOOR
+    { vec3 v = normalize(vRoom - cameraPosition), r = vec3(v.x, -v.y, v.z); float face = pow(1. - clamp(r.y, 0., 1.), 4.), t = (152. - vRoom.y) / max(r.y, .02), blur = 5. + t * .035; vec2 q = vRoom.xz + r.xz * t; vec2 cell = vec2(abs(mod(q.x - 80., 160.) - 80.), min(abs(q.y - 110.), abs(q.y - 300.))); float lamps = q.x > 80. && q.x < 560. ? smoothstep(26. + blur, 26. - blur, cell.x) * smoothstep(9. + blur, 9. - blur, cell.y) : 0.;
+      float win = 0.; if (r.x < -.001) { float k = vRoom.x / -r.x; vec3 w = vRoom + r * k; win = gridOf(w.z, winW, w.y, 5.); } else { float k = (640. - vRoom.x) / max(r.x, .001); vec3 w = vRoom + r * k; win = gridOf(w.z, winE, w.y, 5.); } if (r.z < -.001) { vec3 w = vRoom + r * (vRoom.z / -r.z); win = max(win, gridOf(w.x, winN, w.y, 5.)); }
+      reflectedLight.directSpecular += polish * (.1 + .9 * face) * (lampHue * lamps * lampK * 1.1 + vec3(.75, .87, 1.) * win * (.15 + dayK) * .8); }
+#endif
+  }
+#endif`);
   add('uv_pars_vertex', '#ifdef GRIME\nvarying vec3 vGrime;\n#endif\n#ifdef LANES\nattribute vec2 lane; varying vec2 vLane;\n#endif'); add('begin_vertex', '#ifdef LANES\nvLane = lane;\n#endif'); add('project_vertex', '#ifdef GRIME\n#ifdef USE_INSTANCING\nvGrime = (modelMatrix * instanceMatrix * vec4(transformed, 1.)).xyz;\n#else\nvGrime = (modelMatrix * vec4(transformed, 1.)).xyz;\n#endif\n#endif');
   add('uv_pars_fragment', `#ifdef GRIME
 varying vec3 vGrime; uniform sampler2D grimeMap; uniform vec2 wetness;
@@ -281,6 +308,7 @@ float relief(vec3 p) {
   S.lights_fragment_begin = S.lights_fragment_begin.replace(/(getPointDirectLightIrradiance\([^;]*;[\s\S]*?)RE_Direct\(/, '$1if (directLight.visible) RE_Direct(').replace(/(getSpotDirectLightIrradiance\([^;]*;[\s\S]*?)RE_Direct\(/, '$1if (directLight.visible) RE_Direct(');
   const late = {value: 0}, rooms = (m, office, [a, b, w, h]) => { m.defines.HOLE = `vec4(${[a / 128, 1 - (b + h) / 128, (a + w) / 128, 1 - b / 128].map(n => n.toFixed(4)).join()})`; m.defines.GRIME = ''; m.defines.WINDOWS = ''; m.defines.PANES = ''; if (office) m.defines.OFFICE = ''; m.onBeforeCompile = s => { s.uniforms.late = late; }; return m; };
   const shop = (m, kind, painted) => { m.defines.GRIME = ''; m.defines.SHOP = kind; if (painted) m.defines.PAINTED = ''; m.onBeforeCompile = s => { s.uniforms.late = late; }; m.customProgramCacheKey = () => 'shop' + kind; return m; };
+  const indoor = (m, floor) => { m.defines = {...m.defines, INDOOR: '', ...(floor ? {FLOOR: ''} : {})}; m.onBeforeCompile = s => { for (const k in indoors) s.uniforms[k] = indoors[k]; }; return m; };
   const CLADS = {}, clad = kind => CLADS[kind] ||= (() => { const m = new Matte({vertexColors: true}); m.plain = false; m.defines.CLAD = ['brick', 'block', 'boards', 'stucco'].indexOf(kind); return m; })();
   const T = {...THREE, MeshLambertMaterial: Matte, MeshPhongMaterial: Glossy};
 
@@ -451,5 +479,5 @@ float relief(vec3 p) {
       sorted.forEach((p, i) => { const t = 1 - p.life / p.full, soft = p.soft ?? .75, size = p.soft ? 7 + 30 * Math.sqrt(t) : 8 + t * 22; p.roll ??= Math.random() * 6.3; at.setXYZW(i, p.x, 5 + t * (p.soft ? 20 : 36), p.y, size); c.set(p.color); dye.setXYZW(i, c.r, c.g, c.b, soft * Math.min(1, t * 9 + .25) * (1 - t) ** 1.4); roll.setX(i, p.roll + t * .9 * (p.roll > 3 ? 1 : -1)); });
       geo.instanceCount = sorted.length; for (const [a, k] of [[at, 4], [dye, 4], [roll, 1]]) { a.updateRange.count = sorted.length * k; a.needsUpdate = true; } mesh.material.uniforms.light.value.copy(sun.color).multiplyScalar(sun.intensity * .55); mesh.material.uniforms.sky.value.copy(hemi.color).multiplyScalar(hemi.intensity * .62); }}; }
 
-  return {T, wetness, bark, wind, worn, smoke, rubber, late, rooms, shop, clad, detail, pack, settle, ground, asphalt, concrete, waterNormal, makeSky, reflections, film, HEAD, HAIRCAP, HAIR: hairShape, mould, headPoint, CROWN, CROWNLET, TRUNK, TUFT, leafMat, grassMat, leafShadow, step, lerp, tex};
+  return {T, wetness, bark, wind, worn, smoke, rubber, late, rooms, shop, clad, indoor, indoors, detail, pack, settle, ground, asphalt, concrete, waterNormal, makeSky, reflections, film, HEAD, HAIRCAP, HAIR: hairShape, mould, headPoint, CROWN, CROWNLET, TRUNK, TUFT, leafMat, grassMat, leafShadow, step, lerp, tex};
 })();
