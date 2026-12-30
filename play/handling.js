@@ -32,7 +32,7 @@ handling = (() => {
     for (const [x, k] of [[-18, rear], [19, front]]) for (const z of bike ? [0] : [-11, 11]) now.push({x: me.x + c * x - s * z, y: me.y + s * x + c * z, k: dry ? k : 0});
     if (last && last.length === now.length && Math.hypot(now[0].x - last[0].x, now[0].y - last[0].y) < 60) now.forEach((p, i) => { if (p.k > .06 && road) { skids.push([{x: last[i].x, y: last[i].y}, {x: p.x, y: p.y}, p.k * (i < now.length / 2 ? 1 : .8), clock]); } }); last = now;
     if (skids.length > 600) skids.splice(0, skids.length - 600); if (!dry) return hush();
-    for (const p of now) if (p.k > .15 && Math.random() < dt * 34 * p.k) smoke(p.x - c * 4, p.y - s * 4, road ? '#d9d7d4' : '#b59a72', .7 + p.k * .7, road ? .5 : .6);
+    const plume = slip.lock && !keys.drift ? 9 : 34; /* braking hard leaves a wisp, a slide leaves a cloud */ for (const p of now) if (p.k > .15 && Math.random() < dt * plume * p.k) smoke(p.x - c * 4, p.y - s * 4, road ? '#d9d7d4' : '#b59a72', .7 + p.k * .7, road ? .5 : .6);
     if (!road && v > 90 && Math.random() < dt * v / 16) { const p = now[Math.random() * now.length | 0]; smoke(p.x, p.y, '#b9a07a', .9 + Math.random() * .7, clamp(v / 900, .15, .55)); } // dust off the road
     screech(road ? clamp(Math.max(rear, front) * past(v, 20, 160), 0, 1) : 0);
   }
