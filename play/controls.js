@@ -60,6 +60,7 @@ controls = (() => {
   const chatting = () => !$('chat').hidden, layer = () => !$('no3d').hidden ? $('no3d') : !$('finale').hidden ? $('finale') : $('era') && !$('era').hidden ? $('era') : title?.shown() ? $('title') : !$('talk').hidden ? $('talk') : !$('menu').hidden ? $('menu') : null;
   function walk(box, dir) { // move the highlight to the nearest button that way
     const all = [...box.querySelectorAll('button,input')].filter(b => !b.disabled && b.offsetParent), at = document.activeElement; if (!all.length) return; if (!all.includes(at)) return all[0].focus();
+    if (at.type === 'range' && box === $('phone') && (dir === 'left' || dir === 'right')) { at.value = +at.value + (dir === 'left' ? -1 : 1) * Math.max(1, Math.round(at.max / 20)); return at.dispatchEvent(new Event('input', {bubbles: true})); }
     const a = at.getBoundingClientRect(), flat = dir === 'left' || dir === 'right', sign = dir === 'left' || dir === 'up' ? -1 : 1; let best = null, far = 1e9;
     for (const b of all) { if (b === at) continue; const r = b.getBoundingClientRect(), ahead = sign * (flat ? r.x + r.width / 2 - a.x - a.width / 2 : r.y + r.height / 2 - a.y - a.height / 2); if (ahead < 4) continue; const apart = flat ? Math.max(0, r.top - a.bottom, a.top - r.bottom) : Math.max(0, r.left - a.right, a.left - r.right); if (flat && apart > 0) continue; if (ahead + apart * 3 < far) { far = ahead + apart * 3; best = b; } }
     (best || (flat ? null : all[(all.indexOf(at) + sign + all.length) % all.length]))?.focus();
