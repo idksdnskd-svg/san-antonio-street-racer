@@ -5,9 +5,9 @@ const DAYLIGHT = (() => {
   const RISE = 6.2, SET = 19.6, HIGH = 64 * Math.PI / 180, C = c => new THREE.Color(c), V = () => new THREE.Vector3();
   // hour, top of the sky, horizon, sunlight or moonlight, its strength, light from the sky, its strength, camera exposure, haze (how near things fade), warmth of the sky around the sun
   const TABLE = [
-    [0, '#0a1026', '#232d4c', '#8ea6ee', .62, '#6f82cc', .36, 1.3, 1, 0],
-    [4.9, '#0a1026', '#232d4c', '#8ea6ee', .62, '#6f82cc', .36, 1.3, 1, 0],
-    [5.7, '#1b2a56', '#6f6288', '#8ea6ee', 0, '#8590cc', .5, 1.14, 1.25, .5],
+    [0, '#090d18', '#2a2b36', '#a3b2dc', .6, '#7c86ac', .36, 1.3, 1, 0],
+    [4.9, '#090d18', '#2a2b36', '#a3b2dc', .6, '#7c86ac', .36, 1.3, 1, 0],
+    [5.7, '#1c2a48', '#75687c', '#a3b2dc', 0, '#888fb4', .5, 1.14, 1.25, .5],
     [6.3, '#4a6a98', '#dca690', '#ff8a5e', .5, '#afb2ca', .62, .94, 1.4, 1],
     [6.9, '#5681b8', '#f0bfa2', '#ffa262', 2.1, '#bcc4e0', .78, .78, 1.35, .85],
     [8.2, '#4c84c0', '#d9dcd8', '#ffd3a0', 3.2, '#d2e2f6', .82, .65, 1.1, .3],
@@ -18,8 +18,8 @@ const DAYLIGHT = (() => {
     [18.5, '#4a6c98', '#f0b078', '#ff9a50', 2.6, '#bcc0cc', .66, .76, 1.15, 1],
     [19.2, '#3a5480', '#e58d62', '#ff7a40', 1.3, '#a6abc0', .64, .9, 1.2, 1],
     [19.8, '#22375f', '#8a7280', '#ff6c34', 0, '#858db4', .54, 1.08, 1.2, .8],
-    [20.8, '#0c142e', '#2c3558', '#8ea6ee', .5, '#7084cc', .38, 1.28, 1.05, 0],
-    [24, '#0a1026', '#232d4c', '#8ea6ee', .62, '#6f82cc', .36, 1.3, 1, 0],
+    [20.8, '#0b111f', '#33343f', '#a3b2dc', .5, '#7c88ae', .38, 1.28, 1.05, 0],
+    [24, '#090d18', '#2a2b36', '#a3b2dc', .6, '#7c86ac', .36, 1.3, 1, 0],
   ].map(([at, hi, lo, sun, ...rest]) => ({at, hi: C(hi), lo: C(lo), sun: C(sun), power: rest[0], fill: C(rest[1]), fillPower: rest[2], expo: rest[3], haze: rest[4], warmth: rest[5]}));
   const now = {hi: C(), lo: C(), sun: C(), fill: C(), dir: V(), disc: V(), moon: V(), key: ''};
   const arc = (v, k) => { const a = k * Math.PI, up = Math.sin(a); return v.set(Math.cos(a), up * Math.sin(HIGH), up * Math.cos(HIGH) + .16).normalize(); }; // k from 0 in the east to 1 in the west
