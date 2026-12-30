@@ -3,7 +3,7 @@
 // Each player's own page decides what happens to that player. All that travels is a small "here I am" note, sent about 12 times a second.
 // Whatever arrives comes from someone else's page, so it is cleaned before use and only ever drawn as text
 net = (() => {
-  const VERSION = 7; // sent with every note. Raise it when friends with an older copy of the game still open would see something wrong, such as a new way to move around. rides.js checks it
+  const VERSION = 8; // sent with every note. Raise it when friends with an older copy of the game still open would see something wrong, such as a new way to move around. rides.js checks it
   const KINDS = ['car', 'pickup', 'low', 'sport', 'c1500', ...VEHICLES.map(v => v.kind), ...MARKET_CARS.map(v => v.kind)], OPEN = 'city', GREEN = '#7dffa8', KEYS = Object.keys(N), KEYOF = new Map(KEYS.map(k => [N[k], k]));
   const mates = new Map(), muted = new Set(), log = []; let room = null, code = '', mine = '', state = 'off', off = [], sentAt = 0, was = '', count = 0, invite = null, asked = null, waveUntil = 0, safe = 0, score = 0, lastTime = 0, lastWhere = '', sayUntil = 0, held = null, session = 0, since = 0;
   const line = (v, max) => String(v ?? '').replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]/g, '').trim().slice(0, max);
